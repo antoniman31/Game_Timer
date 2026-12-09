@@ -80,7 +80,9 @@ jobs:
     name: Interface
     needs: changements
     if: needs.changements.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    # Image fixée : `ubuntu-latest` est passé à 26.04, où les paquets de polices demandés par `playwright install --with-deps` n'existent
+    # pas (échec vu sur main le 09/12/2026). À remonter quand Playwright prendra en charge cette version.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
