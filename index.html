@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Game Timer</title>
+    <meta name="description" content="Compte à rebours des sorties de jeux vidéo, console par console." />
+    <!-- Valeur de départ, remplacée par le script ci-dessous dès que le thème est connu. -->
+    <meta name="theme-color" content="#0a0d0f" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
+    <link rel="apple-touch-icon" href="%BASE_URL%icon-192.png" />
+    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+
+    <!-- Le thème est posé avant le premier rendu : appliqué par React dans un effet, la page s'afficherait un instant dans
+         le mauvais thème. Ce script duplique volontairement resoudreTheme() de src/lib/theme.js, parce qu'il doit
+         s'exécuter avant tout module. Valeurs de gt_theme : « systeme » (ou rien), « clair », « sombre ». -->
+    <script>
+      try {
+        var t = localStorage.getItem("gt_theme");
+        if (t !== "clair" && t !== "sombre") {
+          t = matchMedia("(prefers-color-scheme: light)").matches ? "clair" : "sombre";
+        }
+        document.documentElement.dataset.theme = t;
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.content = t === "clair" ? "#f4f7fa" : "#0a0d0f";
+      } catch (e) { /* stockage indisponible : on reste sur le thème sombre du CSS */ }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

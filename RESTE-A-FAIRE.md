@@ -2,11 +2,13 @@
 
 ## Par quoi reprendre
 
-1. **Antoni met `main` en branche par défaut** (GitHub, Settings > Branches) : la spec et le plan sont validés
-   (21/11/2026) et `main` est créée à partir de la branche de session. La PR 1 part de `main`, en brouillon.
-2. **T0, le socle** (PR 1) : `package.json`, Vite, oxlint, `node --test`, manifeste PWA, thème et jetons, `deploy.yml`,
-   `dependabot.yml`, `LICENSE`. Les règles et les fichiers de suivi sont déjà faits.
-3. Puis les PR 2 à 6 du plan, dans l'ordre : recherche, liste, grille et fiche, Discord, mise en service.
+1. **Antoni relit la PR 1** (le socle, T0), la passe de brouillon à prête et donne son « go » pour la fusion.
+2. **Activer GitHub Pages** (Settings > Pages > Source : GitHub Actions), sinon le déploiement échoue après la fusion.
+   Puis vérifier sur le S26 et le PC : installation de la PWA, thème qui suit l'appareil, démarrage hors ligne, bouton
+   AM.31 (double appui).
+3. **Le contrôle d'interface** (`verif:ui` : tactile, contraste, focus, deux thèmes) et son job CI « Interface » : il demande
+   Playwright comme dépendance, donc l'accord d'Antoni. En attendant, les mesures de la PR 1 ont été faites à la main.
+4. Puis les PR 2 à 6 du plan, dans l'ordre : recherche, liste, grille et fiche, Discord, mise en service.
 
 ## Questions ouvertes (spec)
 

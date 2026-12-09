@@ -32,11 +32,11 @@ Décidées par Antoni le 16/11/2026, mises à jour le 03/12/2026. Les règles pr
 
 Compte à rebours des sorties de jeux vidéo, console par console, pour les seules machines cochées d'Antoni, avec un
 message Discord à 5 h 30 (heure de Paris) quand une sortie approche ou bouge. PWA sur GitHub Pages
-(`base: "/Game_Timer/"`), même stack que game-library (React 19, Vite, oxlint, `node --test`), pas d'APK. **Rien n'est
-codé** : la spec (`tasks/spec.md`) et le plan (`tasks/plan.md`) ont été validés par Antoni le 21/11/2026 ; le code démarre
-avec la PR 1 (le socle). État : `README.md` ; ce qui reste : `RESTE-A-FAIRE.md` ; l'histoire : `JOURNAL.md`.
+(`base: "/Game_Timer/"`), même stack que game-library (React 19, Vite, oxlint, `node --test`), pas d'APK. Le code avance
+par PR (`tasks/plan.md`) : la spec (`tasks/spec.md`) et le plan ont été validés par Antoni le 21/11/2026 ; la PR 1 (le socle)
+est écrite. État : `README.md` ; ce qui reste : `RESTE-A-FAIRE.md` ; l'histoire : `JOURNAL.md`.
 
-## Commandes (prévues par la spec, aucune n'existe encore)
+## Commandes (`dev`, `build`, `lint` et `test` existent ; `verif:ui` pas encore)
 
 - `npm run dev`, `npm run build`, `npm run lint` (oxlint), `npm test` (`node --test`, modules et Worker) : lint et tests
   avant tout commit.
