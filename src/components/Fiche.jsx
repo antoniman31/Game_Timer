@@ -5,6 +5,7 @@ import { Compteur } from './Compteur.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
 import { lignesJeu } from '../lib/lignes.js'
 import { aCompteARebours, aujourdhuiParis, texteDate } from '../lib/dates.js'
+import { prochainMessage, texteMessage } from '../lib/agenda.js'
 
 // Fiche d'un jeu : une ligne par console avec sa date et son compteur, puis la frise des 14 prochains jours pour la sortie la
 // plus proche (du texte au-delà). C'est un <dialog> natif : le focus y reste, Échap le ferme.
@@ -21,6 +22,7 @@ export default function Fiche({ jeu, machines, region, maintenant, onFermer, onR
   const parConsole = cles.map((cle) => lignesJeu(jeu, machines, { ...options, filtre: cle })[0])
   const aujourdhui = aujourdhuiParis(maintenant)
   const proche = parConsole.filter((l) => aCompteARebours(l) && l.date >= aujourdhui).sort((a, b) => a.date.localeCompare(b.date))[0]
+  const message = proche ? texteMessage(prochainMessage(proche.date, maintenant), maintenant) : ''
   const url = jaquetteDe(jeu, 'cover_big')
 
   return (
@@ -41,6 +43,7 @@ export default function Fiche({ jeu, machines, region, maintenant, onFermer, onR
             <h3>Prochaine sortie : {texteDate(proche)}</h3>
             <Frise iso={proche.date} maintenant={maintenant} />
             <p className="dim">Dans <Compteur iso={proche.date} maintenant={maintenant} /></p>
+            {message && <p className="dim">Prochain message Discord : {message}</p>}
           </div>
         )}
         <div className="choix">

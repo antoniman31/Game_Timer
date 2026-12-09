@@ -174,3 +174,21 @@ l'appli et la zone sûre du haut ; boutons en pilule. Le texte courant passe à 
 Mono reste pour le titre, les titres de section et les chiffres des compteurs, comme dans gta6-backend. La couleur d'une console
 active reste pleine : c'est son identité. Essai local, 412 px, deux thèmes : pire contraste de texte de bouton 10,04:1 et 10,13:1,
 pire contour 4,30:1 et 4,02:1 sur le fond du bloc, aucune zone sous 48 px, aucun débordement, en-tête collé en haut après défilement.
+
+### Écran « À venir » : héros, agenda, console, feuilles — 09/12/2026
+
+Maquette validée par Antoni (trois versions), puis codée en une PR. Un héros en haut : la prochaine sortie à date exacte, avec tuiles
+(jours, heures, minutes au-delà de 24 h ; heures, minutes, secondes en dessous, ce qui respecte la règle de l'horloge unique), barre
+de progression et « Prochain message Discord : J-7, le 14/12 à 5 h 30 » ; on glisse de côté pour les deux suivantes si elles tombent
+dans les 30 jours ; le jour J il dit « Sort aujourd'hui » ; sans date exacte il disparaît. Quand il quitte l'écran, une barre fine
+« Titre · compteur » se pose sous l'en-tête, en position absolue pour ne pas déplacer la page (sinon l'observateur oscillerait).
+Quatre affichages mémorisés : Liste, Grille, Agenda (groupes par jours civils de Paris : 0 à 7, 8 à 30, au-delà, puis date vague et à
+annoncer, sans compte à rebours pour ces deux-là ; « Plus tard » replié) et Console (un bouton par machine cochée, « Aussi sur… »
+sous un jeu qui sort ailleurs). Dans « Sortis », seuls Liste et Grille existent. La recherche (« + » de l'en-tête) et le tri et filtre
+(bouton « Filtres » avec pastille) passent en feuilles du bas ; la fiche montre aussi le prochain message Discord. Logique dans
+`src/lib/agenda.js` (15 tests, dont les bornes 7/8 et 30/31, les nuits de changement d'heure et la frontière de 5 h 30 ; quatre
+versions cassées exprès ont fait échouer un test, et la limite de trois sorties du héros, que rien ne couvrait, a reçu le sien).
+Les tuiles ne vont plus sur la première carte de la liste : le héros les porte. Icônes « + » et « Filtres » : tracés officiels
+Material Symbols (arrondi), copiés comme ceux de la navigation. Essai local, 360 / 412 / 900 px, deux thèmes : sélecteur sur une
+ligne de 48 px dès 320 px, aucune zone sous 48 px, aucun débordement, pire contraste de texte 4,64:1 en sombre et 4,88:1 en clair,
+aucune erreur de console. Rien vu sur un appareil réel.

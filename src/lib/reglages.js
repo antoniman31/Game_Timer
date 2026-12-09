@@ -55,8 +55,11 @@ export const ecrireFiltre = (cle, stockage = globalThis.localStorage) => ecrire(
 export const lireRegion = (stockage = globalThis.localStorage) => (lire(CLE_REGION, stockage) === 'monde' ? 'monde' : 'europe');
 export const ecrireRegion = (region, stockage = globalThis.localStorage) => ecrire(CLE_REGION, region === 'monde' ? 'monde' : '', stockage);
 
-export const lireAffichage = (stockage = globalThis.localStorage) => (lire(CLE_AFFICHAGE, stockage) === 'grille' ? 'grille' : 'liste');
-export const ecrireAffichage = (mode, stockage = globalThis.localStorage) => ecrire(CLE_AFFICHAGE, mode === 'grille' ? 'grille' : '', stockage);
+// Modes d'affichage de « À venir » ; une valeur inconnue (stockage abîmé, ancienne version) retombe sur la liste.
+export const AFFICHAGES = ['liste', 'grille', 'agenda', 'console'];
+export const affichageValide = (v) => (AFFICHAGES.includes(v) ? v : 'liste');
+export const lireAffichage = (stockage = globalThis.localStorage) => affichageValide(lire(CLE_AFFICHAGE, stockage));
+export const ecrireAffichage = (mode, stockage = globalThis.localStorage) => ecrire(CLE_AFFICHAGE, mode === 'liste' ? '' : affichageValide(mode), stockage);
 
 // Clé RAWG, saisie par Antoni dans l'appli (règle « Secrets ») : jamais dans le dépôt, jamais renvoyée par un journal.
 export function lireCleRawg(stockage = globalThis.localStorage) {

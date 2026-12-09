@@ -19,15 +19,19 @@
    dans la liste copiée. Vérifier la sonnerie du S26 à 5 h 30 en mode Ne pas déranger.
 6. **Le contrôle d'interface** (`verif:ui`) et son job CI « Interface » : demandent Playwright, donc l'accord d'Antoni. Les
    mesures ont été faites à la main (zones de 48 px, contraste, débordement, deux thèmes).
-7. **Icônes Material Symbols** : seules celles de la barre de navigation sont embarquées (`Icone.jsx`) ; les autres boutons
-   restent en texte.
+7. **Icônes Material Symbols** : seules celles de la barre de navigation, du « + » et de « Filtres » sont embarquées (`Icone.jsx`) ;
+   les autres boutons restent en texte.
+8. **Écran « À venir » (héros, agenda, console, feuilles)** : à essayer sur le S26 et le PC : glisser le héros, la barre réduite
+   qui apparaît puis disparaît au défilement, les titres de l'agenda collés, les quatre boutons d'affichage sur une ligne, les deux
+   feuilles, le clavier sur le héros (flèches).
 
 - **Contraste des compteurs en clair** : la spec prévoit un trait de contour de 1,5 px sur les chiffres colorés ; il ne se mesure pas
   avec l'outil du dépôt, donc le thème clair utilise des couleurs de palier assombries (4,5:1 mesuré à la main). À valider par
   Antoni sur le S26.
 - **Esthétique** : à regarder sur le S26 (sélection tonale, boutons en pilule, en-tête collant, police du système) ; une valeur
   de jeton qui déplaît se change dans `index.css`, un seul endroit par thème.
-- **Horloge** : « carte visible » est approché par « carte de la liste » (pas d'IntersectionObserver).
+- **Horloge** : « carte visible » est approché par « carte de la liste » (la page n'a qu'une horloge ; l'IntersectionObserver ne sert qu'à la barre réduite du héros).
+- **Console et filtre** : les boutons de l'affichage Console écrivent le même réglage que le filtre par console ; en revenant à Liste, la console choisie reste filtrée (la pastille de « Filtres » le montre).
 - **Champs RAWG** (`platforms`, `tba`, `background_image`) : seul `released` est connu par game-library en production ; la doc RAWG
   est illisible ici. À confirmer sur une vraie réponse, comme les réponses fabriquées de `rawg.test.mjs`.
 

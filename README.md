@@ -8,7 +8,7 @@ Xbox Series X|S et PC), avec un message Discord à 5 h 30, heure de Paris, quand
 **Tout le code du plan est fusionné (PR 1 à 5) : recherche IGDB avec repli RAWG, liste, grille, fiche, onglet « Sortis »,
 copie de la liste en KV, message Discord quotidien (jalons, reports, « Cette semaine »), cron 5 h 30 heure de Paris, « Message
 TEST ».** Rien n'a tourné pour de vrai : pas de secrets Twitch ni Discord, Worker non déployé ; tout a été essayé avec un relais et
-un Discord simulés. L'appli a trois vues (À venir, Sortis, Réglages) dans une barre de navigation basse, ou un rail à gauche dès 600 px. La mise en service attend tes secrets (voir `RESTE-A-FAIRE.md`).
+un Discord simulés. L'appli a trois vues (À venir, Sortis, Réglages) dans une barre de navigation basse, ou un rail à gauche dès 600 px. « À venir » montre en haut un héros (la prochaine sortie à date exacte, avec compteur en tuiles, barre de progression et prochain message Discord ; on glisse de côté pour les deux suivantes des 30 jours), qui se réduit en barre fine sous l'en-tête quand on défile. Dessous, quatre affichages : Liste, Grille, Agenda (cette semaine, ce mois-ci, plus tard, date vague, à annoncer) et Console (un bouton par machine cochée). La recherche (bouton « + » de l'en-tête) et les filtres s'ouvrent en feuilles du bas. La mise en service attend tes secrets (voir `RESTE-A-FAIRE.md`).
 
 Prévu par la spec : une PWA sur GitHub Pages (`antoniman31.github.io/Game_Timer/`, React 19 et Vite), un Worker Cloudflare
 `game-timer-proxy` qui interroge IGDB (RAWG en repli) et envoie les messages Discord par son cron.
