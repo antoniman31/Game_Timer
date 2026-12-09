@@ -1,0 +1,39 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { lireMachines, ecrireMachines, adresseRelaisValide, ecrireRelais, lireRelais, CLE_MACHINES } from './reglages.js';
+import { MACHINES_DEFAUT } from './plateformes.js';
+
+const faux = (init = {}) => { const m = new Map(Object.entries(init)); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
+
+test('machines : défaut si rien, si illisible ou si vide ; valeurs inconnues écartées', () => {
+  assert.deepEqual(lireMachines(faux()), MACHINES_DEFAUT);
+  assert.deepEqual(lireMachines(faux({ [CLE_MACHINES]: '{abc' })), MACHINES_DEFAUT);
+  assert.deepEqual(lireMachines(faux({ [CLE_MACHINES]: '[]' })), MACHINES_DEFAUT);
+  assert.deepEqual(lireMachines(faux({ [CLE_MACHINES]: '["PS5","Atari","PS5"]' })), ['PS5']);
+  assert.deepEqual(lireMachines({ getItem() { throw new Error('x'); } }), MACHINES_DEFAUT);
+});
+
+test('écrire les machines : succès rendu, échec rendu avec une raison', () => {
+  assert.deepEqual(ecrireMachines(['PC', 'PS5'], faux()), { ok: true, machines: ['PC', 'PS5'] });
+  const r = ecrireMachines(['PC'], { setItem() { throw new Error('plein'); } });
+  assert.equal(r.ok, false);
+  assert.match(r.raison, /réessaie/);
+});
+
+test('adresse du relais : https seulement (http sur localhost), sans chemin, identifiants ni paramètres', () => {
+  assert.equal(adresseRelaisValide('https://game-timer-proxy.mon-compte.workers.dev/'), 'https://game-timer-proxy.mon-compte.workers.dev');
+  assert.equal(adresseRelaisValide(' https://relais.test '), 'https://relais.test');
+  assert.equal(adresseRelaisValide('http://localhost:8787'), 'http://localhost:8787');
+  for (const mauvais of ['http://relais.test', 'ftp://x.test', 'https://u:p@relais.test', 'https://relais.test/igdb', 'https://relais.test/?a=1', 'relais.test', '', null, 5, 'javascript:alert(1)']) assert.equal(adresseRelaisValide(mauvais), '', String(mauvais));
+});
+
+test('écrire le relais : adresse invalide refusée avec une phrase, vide efface, échec du stockage rendu', () => {
+  const s = faux();
+  assert.deepEqual(ecrireRelais('https://relais.test', s), { ok: true, adresse: 'https://relais.test' });
+  assert.equal(lireRelais(s), 'https://relais.test');
+  assert.match(ecrireRelais('pas une adresse', s).raison, /adresse https complète/);
+  assert.equal(lireRelais(s), 'https://relais.test', 'une adresse refusée n\'écrase rien');
+  assert.deepEqual(ecrireRelais('  ', s), { ok: true, adresse: '' });
+  assert.equal(lireRelais(s), '');
+  assert.equal(ecrireRelais('https://relais.test', { setItem() { throw new Error('x'); } }).ok, false);
+});

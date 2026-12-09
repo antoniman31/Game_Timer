@@ -71,3 +71,20 @@ erreur console, page rechargée hors ligne. Le test de `theme.js` a été vu éc
 ni de job « Interface » : Playwright est une dépendance de plus, à demander. Erreur corrigée en route : j'avais annoncé
 oxlint 2.0.0 à Antoni, la version courante est 1.97.0 (2.0.0 est celle de vite-plugin-pwa).
 
+### La recherche, PR 2 (T1 à T3) — 09/12/2026
+
+PR 1 fusionnée sur ton go, la PR 2 repart de `main`. Doc IGDB relue en entier (une première lecture par l'agent de lecture était
+tronquée avant Release Date ; relue à la main) : `date_format` 0 à 7, régions 1 à 10, URL de jaquette `t_cover_big`, 4 requêtes par
+seconde et 8 ouvertes en même temps ; pas de date d'annonce ; aucun identifiant de plateforme (seul « 48 = PS4 » en exemple). Les
+plateformes sont donc reconnues par leur nom, à confirmer sur une vraie réponse. Les jours viennent de `y`, `m`, `d`, pas de
+l'horodatage à minuit UTC. Le Worker construit lui-même le corps IGDB (texte borné à 80 caractères, guillemets, antislash,
+point-virgule et caractères de contrôle retirés ; 1 à 50 identifiants entiers), refuse toute origine hors GitHub Pages et
+localhost, garde le jeton Twitch en KV et le renouvelle une seule fois sur un 401. Le KV se crée au premier déploiement (Wrangler,
+« Automatic provisioning »). `worker.yml` lance `wrangler@4.172.1` par npx, sans dépendance ajoutée, et saute le déploiement
+tant que `CLOUDFLARE_API_TOKEN` manque. L'adresse du relais se règle dans Réglages (`gt_relais`), pas dans le code. Les tests ont
+été vus échouer sur des versions cassées (origine, antislash, doublon, hors machines, annulation, adresse du relais, paliers du
+compteur). Les réponses IGDB des tests sont fabriquées d'après la doc, pas enregistrées. Essai local avec un relais simulé, 412 px,
+deux thèmes : zones de 48 px, pire contraste 4,88:1 (pastille Switch 2), aucun débordement. Erreur de mon côté en route : un
+SHA d'action écrit de mémoire, remplacé avant tout commit par celui de game-library ; et un premier push sur une branche
+`socle-pr1` que la session n'impose pas (sa suppression distante a été refusée, à retirer à la main).
+

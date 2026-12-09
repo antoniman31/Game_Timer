@@ -1,0 +1,31 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { rechercherJeux, chargerJeux, ErreurApi } from './api.js';
+
+const reponse = (corps, statut = 200) => async () => new Response(JSON.stringify(corps), { status: statut });
+
+test('une recherche normalise la réponse du relais', async () => {
+  const r = await rechercherJeux('https://relais.test', 'zelda', { fetchFn: reponse([{ id: 7, name: 'Zelda', release_dates: [] }]) });
+  assert.equal(r.length, 1);
+  assert.equal(r[0].igdbId, 7);
+});
+
+test('le client n\'envoie que q (ou les ids) au bon chemin', async () => {
+  let vu;
+  await rechercherJeux('https://relais.test', 'zelda', { fetchFn: async (url, init) => { vu = { url, corps: JSON.parse(init.body) }; return new Response('[]'); } });
+  assert.deepEqual(vu, { url: 'https://relais.test/igdb/recherche', corps: { q: 'zelda' } });
+  await chargerJeux('https://relais.test', [1, 2], { fetchFn: async (url, init) => { vu = { url, corps: JSON.parse(init.body) }; return new Response('[]'); } });
+  assert.deepEqual(vu, { url: 'https://relais.test/igdb/jeux', corps: { ids: [1, 2] } });
+});
+
+test('relais absent, injoignable ou en erreur : une phrase qui dit quoi faire', async () => {
+  await assert.rejects(rechercherJeux('', 'x'), (e) => e instanceof ErreurApi && /renseigne son adresse/.test(e.message));
+  await assert.rejects(rechercherJeux('https://relais.test', 'x', { fetchFn: async () => { throw new TypeError('réseau'); } }), /injoignable/);
+  await assert.rejects(rechercherJeux('https://relais.test', 'x', { fetchFn: reponse({ erreur: 'IGDB limite les requêtes à 4 par seconde : réessaie dans un instant.' }, 429) }), /4 par seconde/);
+  await assert.rejects(rechercherJeux('https://relais.test', 'x', { fetchFn: async () => new Response('<html>', { status: 502 }) }), /injoignable/);
+});
+
+test('une recherche annulée rend l\'AbortError tel quel, pas une erreur d\'API', async () => {
+  const annule = async () => { throw new DOMException('annulée', 'AbortError'); };
+  await assert.rejects(rechercherJeux('https://relais.test', 'x', { fetchFn: annule }), (e) => e.name === 'AbortError' && !(e instanceof ErreurApi));
+});

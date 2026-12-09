@@ -2,19 +2,24 @@
 
 ## Par quoi reprendre
 
-1. **Antoni relit la PR 1** (le socle, T0), la passe de brouillon à prête et donne son « go » pour la fusion.
-2. **Activer GitHub Pages** (Settings > Pages > Source : GitHub Actions), sinon le déploiement échoue après la fusion.
-   Puis vérifier sur le S26 et le PC : installation de la PWA, thème qui suit l'appareil, démarrage hors ligne, bouton
-   AM.31 (double appui).
-3. **Le contrôle d'interface** (`verif:ui` : tactile, contraste, focus, deux thèmes) et son job CI « Interface » : il demande
-   Playwright comme dépendance, donc l'accord d'Antoni. En attendant, les mesures de la PR 1 ont été faites à la main.
-4. Puis les PR 2 à 6 du plan, dans l'ordre : recherche, liste, grille et fiche, Discord, mise en service.
+1. **Antoni relit la PR 2** (recherche : T1, T2, T3) et donne son « go » pour la fusion.
+2. **Avant d'essayer pour de vrai** : créer l'application Twitch, saisir `TWITCH_CLIENT_ID` et `TWITCH_CLIENT_SECRET` dans les
+   secrets du Worker (`wrangler secret put`), `CLOUDFLARE_API_TOKEN` dans les secrets GitHub (sinon `worker.yml` saute le
+   déploiement avec un avertissement), puis coller l'adresse du Worker dans Réglages › Relais. Activer GitHub Pages.
+3. **Première vraie recherche** : relever les noms et slugs de plateformes renvoyés (Switch 2, Xbox Series X|S, PC) et corriger
+   `plateformes.js` si besoin ; remplacer les réponses fabriquées de `igdb.test.mjs` par des réponses enregistrées ; vérifier
+   trois jeux à la main contre leur page IGDB.
+4. **Le contrôle d'interface** (`verif:ui`) et son job CI « Interface » : demandent Playwright, donc l'accord d'Antoni. Les
+   mesures de la PR 2 ont été faites à la main (zones de 48 px, contraste, débordement, deux thèmes).
+5. **Icônes Material Symbols** (règle « Design ») : aucune icône pour l'instant, les boutons sont en texte. À embarquer quand
+   un bouton en aura besoin.
+6. Puis les PR 3 à 6 du plan : liste détaillée et compteurs, grille et fiche, Discord, mise en service.
 
 ## Questions ouvertes (spec)
 
-- IGDB expose-t-il une date d'annonce fiable ? À vérifier dans la doc avant T2 ; sinon, la barre de la grille se cale sur
-  les 30 derniers jours avant la sortie.
-- Les identifiants IGDB exacts de Switch 2, Xbox Series X|S et PC, et ce que l'API renvoie pour Steam et Epic.
+- Tranchées par la doc IGDB (09/12/2026) : pas de date d'annonce, donc barre sur les 30 derniers jours ; pas d'identifiants
+  de plateformes dans la doc, reconnaissance par le nom (à confirmer, voir plus haut).
+- La sonnerie du S26 à 5 h 30 en mode Ne pas déranger (avant la PR 5).
 
 ## À faire par Antoni
 

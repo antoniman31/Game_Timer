@@ -1,0 +1,145 @@
+// Dates et compte à rebours. Règle de fond (spec, « Dates en jours civils ») : une date de sortie est un jour civil de Paris,
+// jamais un instant UTC ; le compte à rebours vise 00:00 heure de Paris ce jour-là. J-N et les mois se comptent en jours et
+// mois civils, jamais en divisant par 24 h, sinon les nuits de changement d'heure (28/03/2027, 31/10/2027) décalent d'un jour.
+
+const FUSEAU = 'Europe/Paris';
+const MS_H = 3600000;
+const MS_J = 24 * MS_H;
+
+const PARTIES = new Intl.DateTimeFormat('en-GB', {
+  timeZone: FUSEAU, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+});
+
+// Les parties de date lues à Paris pour un instant donné.
+export function partiesParis(ms) {
+  const p = {};
+  for (const { type, value } of PARTIES.formatToParts(new Date(ms))) p[type] = Number(value);
+  return { an: p.year, mois: p.month, jour: p.day, h: p.hour, min: p.minute, s: p.second };
+}
+
+const deux = (n) => String(n).padStart(2, '0');
+export const versISO = (an, mois, jour) => `${an}-${deux(mois)}-${deux(jour)}`;
+
+// Entrée non fiable : seule la forme AAAA-MM-JJ d'un jour qui existe est acceptée (pas de 2027-02-30).
+export function jourValide(iso) {
+  if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const [a, m, j] = iso.split('-').map(Number);
+  const d = new Date(Date.UTC(a, m - 1, j));
+  return d.getUTCFullYear() === a && d.getUTCMonth() === m - 1 && d.getUTCDate() === j;
+}
+
+const civil = (iso) => { const [a, m, j] = iso.split('-').map(Number); return { a, m, j }; };
+const numeroJour = (iso) => { const { a, m, j } = civil(iso); return Date.UTC(a, m - 1, j) / MS_J; };
+
+export const aujourdhuiParis = (ms) => { const p = partiesParis(ms); return versISO(p.an, p.mois, p.jour); };
+
+// Instant de 00:00 Paris pour un jour civil. On part de minuit UTC, on retranche le décalage de Paris à cet instant, puis on
+// revérifie : le décalage peut différer entre minuit UTC et minuit Paris les nuits de changement d'heure.
+export function minuitParis(iso) {
+  const { a, m, j } = civil(iso);
+  const utc = Date.UTC(a, m - 1, j);
+  const decalage = (instant) => { const p = partiesParis(instant); return Date.UTC(p.an, p.mois - 1, p.jour, p.h, p.min, p.s) - Math.floor(instant / 1000) * 1000; };
+  let candidat = utc - decalage(utc);
+  candidat = utc - decalage(candidat);
+  return candidat;
+}
+
+// J-N en jours civils de Paris : 0 le jour même, négatif une fois passé.
+export const joursRestants = (iso, maintenantMs) => numeroJour(iso) - numeroJour(aujourdhuiParis(maintenantMs));
+
+// Ajoute des mois civils en bornant le jour (31/01 + 1 mois = 28/02 ou 29/02), comme un calendrier.
+export function ajouterMois(iso, n) {
+  const { a, m, j } = civil(iso);
+  const total = a * 12 + (m - 1) + n;
+  const an = Math.floor(total / 12);
+  const mois = (total % 12) + 1;
+  const dernier = new Date(Date.UTC(an, mois, 0)).getUTCDate();
+  return versISO(an, mois, Math.min(j, dernier));
+}
+
+// Mois civils pleins puis jours restants entre deux jours civils (depuis <= vers).
+export function moisEtJours(depuis, vers) {
+  let mois = (civil(vers).a - civil(depuis).a) * 12 + (civil(vers).m - civil(depuis).m);
+  if (ajouterMois(depuis, mois) > vers) mois -= 1;
+  return { mois, jours: numeroJour(vers) - numeroJour(ajouterMois(depuis, mois)) };
+}
+
+// --- Précision et texte d'une date ---
+export const PRECISIONS = ['jour', 'mois', 'trimestre', 'annee', 'tbd'];
+const MOIS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const MOIS_COURT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+
+// Texte lisible de la date d'une sortie. Une date vague n'affiche jamais de jour inventé.
+export function texteDate(sortie) {
+  if (!sortie || !sortie.date || sortie.precision === 'tbd') return 'TBD';
+  const { a, m, j } = civil(sortie.date);
+  switch (sortie.precision) {
+    case 'jour': return `${j === 1 ? '1er' : j} ${MOIS_LONG[m - 1]} ${a}`;
+    case 'mois': return `${MOIS_LONG[m - 1][0].toUpperCase()}${MOIS_LONG[m - 1].slice(1)} ${a}`;
+    case 'trimestre': return `T${Math.ceil(m / 3)} ${a}`;
+    case 'annee': return String(a);
+    default: return 'TBD';
+  }
+}
+
+// Seule une date exacte au jour a un compte à rebours (convention du dépôt).
+export const aCompteARebours = (sortie) => !!sortie && sortie.precision === 'jour' && jourValide(sortie.date);
+
+// --- Date retenue pour une console ---
+const NOM_REGION = { europe: 'Europe', monde: 'Monde', 'amerique-du-nord': 'Amérique du Nord', australie: 'Australie', 'nouvelle-zelande': 'Nouvelle-Zélande', japon: 'Japon', chine: 'Chine', asie: 'Asie', coree: 'Corée', bresil: 'Brésil' };
+export const nomRegion = (r) => NOM_REGION[r] || (typeof r === 'string' && r ? r : '');
+
+// Entre les sorties d'une même console : Europe, sinon Monde, sinon la plus précoce des autres (spec 11). Avec
+// `preferMonde`, Monde passe avant Europe. La région n'est écrite que si ce n'est pas l'Europe.
+export function dateRetenue(sorties, { preferMonde = false } = {}) {
+  if (!Array.isArray(sorties) || sorties.length === 0) return null;
+  const ordre = preferMonde ? ['monde', 'europe'] : ['europe', 'monde'];
+  const plusTot = (liste) => [...liste].sort((x, y) => {
+    if (!x.date !== !y.date) return x.date ? -1 : 1; // une date vague sans jour passe après une date connue
+    return String(x.date).localeCompare(String(y.date));
+  })[0];
+  for (const region of ordre) {
+    const dans = sorties.filter((s) => s.region === region);
+    if (dans.length) return { ...plusTot(dans), regionEcrite: region === 'europe' ? '' : nomRegion(region) };
+  }
+  const choix = plusTot(sorties);
+  return { ...choix, regionEcrite: nomRegion(choix.region) };
+}
+
+// --- Compteur à unités progressives (spec 5) ---
+// Paliers : mois ≥ 1 mois civil ; semaine 7 j à 1 mois ; jours 24 h à 7 j ; heures 1 h à 24 h ; minutes < 1 h ; sorti.
+export const PALIERS = ['mois', 'semaine', 'jours', 'heures', 'minutes', 'sorti'];
+
+export function compteur(iso, maintenantMs) {
+  const cible = minuitParis(iso);
+  const reste = cible - maintenantMs;
+  const aujourdhui = aujourdhuiParis(maintenantMs);
+  if (reste <= 0) {
+    const { m, j } = civil(iso);
+    return { palier: 'sorti', texte: `Sorti le ${j} ${MOIS_COURT[m - 1]}`, secondes: false };
+  }
+  if (ajouterMois(aujourdhui, 1) <= iso) {
+    const { mois, jours } = moisEtJours(aujourdhui, iso);
+    return { palier: 'mois', texte: `${mois} mois ${jours} j`, secondes: false };
+  }
+  const j = Math.floor(reste / MS_J);
+  const h = Math.floor((reste % MS_J) / MS_H);
+  const min = Math.floor((reste % MS_H) / 60000);
+  const s = Math.floor((reste % 60000) / 1000);
+  if (reste >= 7 * MS_J) return { palier: 'semaine', texte: `${j} j ${h} h`, secondes: false };
+  if (reste >= MS_J) return { palier: 'jours', texte: `${j} j ${h} h ${deux(min)} min`, secondes: false };
+  if (reste >= MS_H) return { palier: 'heures', texte: `${h} h ${deux(min)} min ${deux(s)} s`, secondes: true };
+  return { palier: 'minutes', texte: `${min} min ${deux(s)} s`, secondes: true };
+}
+
+// Fréquence de l'horloge unique de la page : une seconde seulement si une carte visible est à moins de 24 h.
+export function periodeHorloge(isos, maintenantMs) {
+  return isos.some((iso) => { const r = minuitParis(iso) - maintenantMs; return r > 0 && r < MS_J; }) ? 1000 : 60000;
+}
+
+// Frise de 14 jours de la fiche : une case par jour à partir d'aujourd'hui, le jour de sortie marqué. Au-delà, null (du texte).
+export function frise14(iso, maintenantMs) {
+  const reste = joursRestants(iso, maintenantMs);
+  if (reste < 0 || reste > 13) return null;
+  return Array.from({ length: 14 }, (_, i) => ({ decalage: i, sortie: i === reste }));
+}

@@ -1,0 +1,59 @@
+// La liste des jeux suivis (gt_v1). Tout ce qui est relu du stockage passe par `validerEntree` : une entrée invalide est
+// écartée et comptée, le nombre de corrections est annoncé à l'écran (spec).
+import { jourValide, PRECISIONS } from './dates.js';
+
+export const CLE = 'gt_v1';
+const ERREUR_ECRITURE = "La liste n'a pas pu être enregistrée : le stockage du navigateur est indisponible ou plein. Libère de la place ou autorise-le, puis réessaie.";
+const IMAGE_ID = /^[a-z0-9]{6,40}$/i;
+
+function validerSortie(s) {
+  if (!s || typeof s !== 'object' || typeof s.plateforme !== 'string' || !s.plateforme || !PRECISIONS.includes(s.precision)) return null;
+  if (s.precision !== 'tbd' && !jourValide(s.date)) return null;
+  return { plateforme: s.plateforme.slice(0, 40), date: s.precision === 'tbd' ? null : s.date, precision: s.precision, region: typeof s.region === 'string' ? s.region.slice(0, 30) : 'monde' };
+}
+
+export function validerEntree(e) {
+  if (!e || typeof e !== 'object' || !Number.isSafeInteger(e.igdbId) || e.igdbId <= 0) return null;
+  const titre = typeof e.titre === 'string' ? e.titre.trim().slice(0, 200) : '';
+  if (!titre) return null;
+  const source = e.source === 'rawg' ? 'rawg' : 'igdb';
+  const jaquette = typeof e.jaquette === 'string' && (source === 'igdb' ? IMAGE_ID.test(e.jaquette) : e.jaquette.startsWith('https://')) ? e.jaquette : '';
+  const ajouteLe = typeof e.ajouteLe === 'string' && !Number.isNaN(Date.parse(e.ajouteLe)) ? e.ajouteLe : new Date(0).toISOString();
+  const sorties = Array.isArray(e.sorties) ? e.sorties.map(validerSortie).filter(Boolean) : [];
+  return { igdbId: e.igdbId, titre, jaquette, source, ajouteLe, horsMachines: e.horsMachines === true, sorties };
+}
+
+// Lit la liste ; renvoie aussi le nombre d'entrées écartées et une alerte si le stockage est illisible.
+export function lireListe(stockage = globalThis.localStorage) {
+  let brut;
+  try { brut = stockage.getItem(CLE); } catch { return { jeux: [], ecartees: 0, alerte: "Le stockage du navigateur est illisible : la liste n'a pas pu être chargée. Autorise le stockage du site, puis recharge la page." }; }
+  if (brut === null) return { jeux: [], ecartees: 0, alerte: '' };
+  let donnees;
+  try { donnees = JSON.parse(brut); } catch { return { jeux: [], ecartees: 0, alerte: "La liste enregistrée est abîmée et n'a pas été chargée : exporte-la ou vide-la dans Réglages avant d'ajouter des jeux." }; }
+  if (!Array.isArray(donnees)) return { jeux: [], ecartees: 0, alerte: "La liste enregistrée est abîmée et n'a pas été chargée : exporte-la ou vide-la dans Réglages avant d'ajouter des jeux." };
+  const vus = new Set();
+  const jeux = [];
+  for (const e of donnees) {
+    const v = validerEntree(e);
+    if (v && !vus.has(v.igdbId)) { vus.add(v.igdbId); jeux.push(v); }
+  }
+  return { jeux, ecartees: donnees.length - jeux.length, alerte: '' };
+}
+
+export function ecrireListe(jeux, stockage = globalThis.localStorage) {
+  try { stockage.setItem(CLE, JSON.stringify(jeux)); return { ok: true }; } catch { return { ok: false, raison: ERREUR_ECRITURE }; }
+}
+
+// Vrai si aucune sortie du jeu n'est sur une des machines cochées (spec 3 : avertissement avant d'ajouter).
+export const horsMachines = (jeu, machines) => !jeu.sorties.some((s) => machines.includes(s.plateforme));
+
+// Ajoute un jeu ; un doublon (même id IGDB) est refusé avec une raison. N'écrit pas : l'appelant écrit puis affiche l'échec.
+export function ajouter(jeux, jeu, { machines, quandMeme = false, maintenant = new Date() } = {}) {
+  if (jeux.some((j) => j.igdbId === jeu.igdbId)) return { ok: false, raison: `« ${jeu.titre} » est déjà dans ta liste.` };
+  const hors = horsMachines(jeu, machines);
+  if (hors && !quandMeme) return { ok: false, horsMachines: true, raison: `« ${jeu.titre} » ne sort sur aucune de tes machines : choisis de le suivre quand même ou de l'ignorer.` };
+  const { ecartees: _ecartees, ...propre } = jeu;
+  return { ok: true, jeux: [...jeux, { ...propre, ajouteLe: maintenant.toISOString(), horsMachines: hors }] };
+}
+
+export const retirer = (jeux, igdbId) => jeux.filter((j) => j.igdbId !== igdbId);

@@ -5,10 +5,12 @@ Xbox Series X|S et PC), avec un message Discord à 5 h 30, heure de Paris, quand
 
 ## État actuel
 
-**Le socle (PR 1) est écrit, pas encore fusionné ni en ligne.** Une page vide avec les Réglages : choix du thème
-(Système, Clair, Sombre, qui suit l'appareil), signature AM.31 avec version et date du build, JetBrains Mono embarquée,
-manifeste PWA et service worker écrit à la main pour démarrer hors ligne. Lint, tests unitaires (`theme.js`, `mention.js`)
-et build passent en local. Rien n'a été vu sur un appareil réel. Pas de recherche, pas de Worker, pas de Discord.
+**Socle en ligne (PR 1) ; la recherche (PR 2) est écrite, pas encore fusionnée.** Le champ de recherche interroge le Worker
+`game-timer-proxy` (relais IGDB), les suggestions s'ajoutent à la liste (gt_v1), un jeu hors de tes machines demande un choix
+avant d'être ajouté, les machines et l'adresse du relais se règlent dans Réglages. Le Worker, la normalisation IGDB, les dates
+et le compteur, la liste et les réglages ont leurs tests ; la page a été essayée en local avec un relais simulé. **Jamais
+essayé contre le vrai IGDB** : les secrets Twitch n'existent pas encore, et le Worker n'est pas déployé. Pas encore de
+compteurs à l'écran, de grille, de fiche ni de Discord.
 
 Prévu par la spec : une PWA sur GitHub Pages (`antoniman31.github.io/Game_Timer/`, React 19 et Vite), un Worker Cloudflare
 `game-timer-proxy` qui interroge IGDB (RAWG en repli) et envoie les messages Discord par son cron.
