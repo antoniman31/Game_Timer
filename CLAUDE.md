@@ -33,8 +33,8 @@ Décidées par Antoni le 16/11/2026, mises à jour le 03/12/2026. Les règles pr
 Compte à rebours des sorties de jeux vidéo, console par console, pour les seules machines cochées d'Antoni, avec un
 message Discord à 5 h 30 (heure de Paris) quand une sortie approche ou bouge. PWA sur GitHub Pages
 (`base: "/Game_Timer/"`), même stack que game-library (React 19, Vite, oxlint, `node --test`), pas d'APK. Le code avance
-par PR (`tasks/plan.md`) : la spec (`tasks/spec.md`) et le plan ont été validés par Antoni le 21/11/2026 ; les PR 1 à 4 (socle, recherche,
-liste, grille/fiche/Sortis) sont fusionnées, la PR 5 (Discord) écrite. État : `README.md` ; ce qui reste : `RESTE-A-FAIRE.md` ; l'histoire : `JOURNAL.md`.
+par PR (`tasks/plan.md`) : la spec (`tasks/spec.md`) et le plan ont été validés par Antoni le 21/11/2026 ; les PR 1 à 5 (socle, recherche,
+liste, grille/fiche/Sortis, Discord) sont fusionnées ; reste la mise en service (secrets d'Antoni, essais sur appareil). État : `README.md` ; ce qui reste : `RESTE-A-FAIRE.md` ; l'histoire : `JOURNAL.md`.
 
 ## Commandes (`dev`, `build`, `lint` et `test` existent ; `verif:ui` pas encore)
 
