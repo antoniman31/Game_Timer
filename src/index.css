@@ -86,3 +86,24 @@ h3 { font-size: 0.8125rem; margin: var(--e-4) 0 var(--e-2); color: var(--dim); t
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Recherche, liste, pastilles. */
+.dim { color: var(--dim); margin: var(--e-2) 0 0; }
+.recherche, .liste { margin-top: var(--e-5); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); padding: var(--e-4); }
+.champ { display: grid; gap: var(--e-1); }
+.champ__libelle { font-size: 0.8125rem; color: var(--dim); }
+.champ input { min-height: var(--tap); padding: 0 var(--e-3); font: inherit; color: var(--text); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); width: 100%; }
+.relais { display: grid; gap: var(--e-2); }
+.relais .bouton { justify-self: start; }
+.alerte { background: var(--elevated); border: 1px solid var(--accent); border-radius: var(--r-m); padding: var(--e-3); margin: var(--e-3) 0; }
+.suggestions, .jeux, .sorties { list-style: none; margin: 0; padding: 0; }
+.suggestions { display: grid; gap: var(--e-2); margin-top: var(--e-3); }
+.suggestion { display: flex; gap: var(--e-3); width: 100%; min-height: var(--tap); padding: var(--e-2); text-align: left; font: inherit; color: var(--text); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); cursor: pointer; }
+.suggestion__texte, .jeu__texte { display: grid; gap: var(--e-1); align-content: start; min-width: 0; }
+.suggestion img, .jeu img, .sans-jaquette { flex: none; width: 45px; height: 64px; border-radius: var(--r-s); object-fit: cover; background: var(--line); }
+.jeux { display: grid; gap: var(--e-3); }
+.jeu { display: flex; gap: var(--e-3); align-items: flex-start; }
+.jeu__texte { flex: 1; }
+.sorties { display: grid; gap: var(--e-1); }
+.sorties li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
+.pastille { display: inline-block; padding: 0 var(--e-2); border-radius: var(--r-s); background: var(--console); color: #ffffff; font-size: 0.75rem; font-weight: 700; line-height: 1.5rem; }

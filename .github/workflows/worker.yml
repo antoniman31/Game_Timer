@@ -1,0 +1,39 @@
+name: Déployer le Worker
+
+# Le Worker `game-timer-proxy` se déploie ici, jamais à la main. Seulement sur main, et seulement si worker/ a changé :
+# les tests du Worker tournent déjà sur chaque PR dans « Vérification et déploiement ».
+on:
+  push:
+    branches: [main]
+    paths: ['worker/**', '.github/workflows/worker.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: worker
+  cancel-in-progress: false
+
+jobs:
+  deployer:
+    name: Déployer sur Cloudflare
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Déployer
+        # Tant qu'Antoni n'a pas saisi CLOUDFLARE_API_TOKEN dans les secrets GitHub, le déploiement est sauté avec un message,
+        # plutôt que de faire échouer chaque fusion. Wrangler est lancé par npx à une version fixe (aucune dépendance ajoutée).
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::CLOUDFLARE_API_TOKEN absent des secrets GitHub : le Worker n'est pas déployé."
+            exit 0
+          fi
+          npx --yes wrangler@4.172.1 deploy --config worker/wrangler.toml

@@ -122,7 +122,7 @@ PWA (GitHub Pages) ──/igdb───▶ Worker Cloudflare ──▶ api.igdb.
   (état en KV). Cela règle l'heure d'été sans rien changer deux fois par an.
 - **Discord** : `DISCORD_WEBHOOK_URL` en secret Cloudflare, masquée dans tout journal
   (leçon de `masquer_urls` dans gta6-backend).
-- **Jaquette** : `images.igdb.com/igdb/image/upload/t_cover_big/<image_id>.jpg`, déjà en 2:3.
+- **Jaquette** : `images.igdb.com/igdb/image/upload/t_cover_big/<image_id>.jpg`, 264 × 374 px d'après la doc IGDB, soit environ 0,71 de rapport : le cadre est réservé à ce rapport, pas à 2:3.
 
 ## Style (repris de gta6-backend, couleurs de console de game-library)
 
@@ -262,10 +262,10 @@ obligatoires :
 
 ## Questions ouvertes
 
-1. **Date d'annonce** : à ma connaissance IGDB n'en expose pas de fiable (`created_at` dit
-   quand la fiche a été créée, pas quand le jeu a été annoncé). À vérifier dans la doc
-   avant d'écrire le relais (tâche T2). Si elle manque, la barre de la grille se cale sur
-   les 30 derniers jours.
-2. **Correspondance des plateformes** : relever les identifiants IGDB exacts de Switch 2,
-   Xbox Series X|S et PC, et ce que l'API renvoie pour les versions Steam / Epic.
+1. **Date d'annonce** : tranché le 09/12/2026 d'après la doc IGDB. Aucun champ ne donne une date d'annonce (`created_at`
+   dit quand la fiche a été créée, `first_release_date` est une date de sortie). La barre de la grille se cale donc sur les
+   30 derniers jours avant la sortie ; le champ facultatif `annonce` du modèle reste inutilisé.
+2. **Correspondance des plateformes** : la doc IGDB ne donne aucun identifiant pour Switch 2, Xbox Series X|S ni PC. On les
+   reconnaît par leur nom (`src/lib/plateformes.js`), hypothèses à confirmer sur une vraie réponse, avec aussi ce que l'API
+   renvoie pour les versions Steam / Epic.
 3. **Sonnerie à 5 h 30** : confirmer que le mode « Ne pas déranger » couvre cette heure.
