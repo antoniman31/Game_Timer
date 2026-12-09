@@ -253,3 +253,7 @@ Playwright ajouté en dépendance de développement (accord d'Antoni), `scripts/
 ### Job Interface sur Ubuntu 24.04 — 09/12/2026
 
 Après la fusion de `verif:ui`, le job « Interface » a échoué sur `main` : `ubuntu-latest` était passé à Ubuntu 26.04, où `playwright install --with-deps` ne trouve plus les paquets de polices (`fonts-unifont`, `fonts-freefont-ttf`…). Ce n'était pas un test instable : la PR avait tourné sur l'ancienne image. Le job est fixé sur `ubuntu-24.04` ; le déploiement, bloqué par ce job, repart avec cette correction.
+
+### Icônes sur les boutons utiles — 09/12/2026
+
+Neuf Material Symbols arrondis ajoutés à `Icone.jsx` (modifier, supprimer, fermer, enregistrer, liste, grille, agenda, console, chercher), copiés de game-library (même source, `@material-symbols/svg-400` 0.49.0) : aucune dépendance, aucune requête. Posés sur les quatre affichages de « À venir » (icône au-dessus du libellé, sinon quatre boutons ne tiennent pas à 360 px), « Chercher » et « À la main » de la feuille d'ajout, « Fermer », « Modifier », « Supprimer » et « Enregistrer ». Les boutons dont le libellé suffit n'ont pas d'icône. Icônes décoratives : le nom accessible reste le libellé. Premier rendu à 360 px : « Agenda » et « Console » touchaient le contour des boutons, libellé ramené à 14 px dans ces segments. `verif:ui` propre aux trois largeurs dans les deux thèmes. Pas de test unitaire (aucune logique) ; un nom d'icône inconnu afficherait un trou sans erreur, noté comme risque. Rien vu sur un appareil réel.

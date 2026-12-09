@@ -190,7 +190,7 @@ export default function App() {
               <div className="barre-vue">
                 <div className="choix choix--segments" role="group" aria-label="Affichage">
                   {[['liste', 'Liste'], ['grille', 'Grille'], ...(onglet === 'avenir' ? [['agenda', 'Agenda'], ['console', 'Console']] : [])].map(([cle, libelle]) => (
-                    <button key={cle} type="button" className="bouton" aria-pressed={mode === cle} onClick={() => choisirAffichage(cle)}>{libelle}</button>
+                    <button key={cle} type="button" className="bouton bouton--avec-icone" aria-pressed={mode === cle} onClick={() => choisirAffichage(cle)}><Icone nom={cle} taille={20} />{libelle}</button>
                   ))}
                 </div>
                 {(avecTri || avecConsole) && (
@@ -221,8 +221,8 @@ export default function App() {
       {feuille === 'recherche' && (
         <Feuille libelle="Ajouter un jeu" onFermer={() => setFeuille(null)}>
           <div className="choix choix--segments" role="group" aria-label="Façon d'ajouter">
-            <button type="button" className="bouton" aria-pressed="true">Chercher</button>
-            <button type="button" className="bouton" aria-pressed="false" onClick={() => { setTitreManuel(''); setFeuille('manuel') }}>À la main</button>
+            <button type="button" className="bouton bouton--avec-icone" aria-pressed="true"><Icone nom="chercher" taille={20} />Chercher</button>
+            <button type="button" className="bouton bouton--avec-icone" aria-pressed="false" onClick={() => { setTitreManuel(''); setFeuille('manuel') }}><Icone nom="modifier" taille={20} />À la main</button>
           </div>
           <Recherche relais={relais} cleRawg={cleRawg} machines={machines} onAjouter={ajouterJeu} onMain={(titre) => { setTitreManuel(titre); setFeuille('manuel') }} />
         </Feuille>

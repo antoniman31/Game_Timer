@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Feuille from './Feuille.jsx'
+import Icone from './Icone.jsx'
 import CompleterFiche from './CompleterFiche.jsx'
 import { PRECISIONS_SAISIE, ANNEE_MIN, ANNEE_MAX, ligneVide, validerEdition, brouillonModifie } from '../lib/edition.js'
 import { CLES } from '../lib/plateformes.js'
@@ -126,7 +127,7 @@ export default function EditionJeu({ libelle, initial, machines, cleRawg, relais
           </div>
         )}
         <div className="choix">
-          <button type="submit" className="bouton bouton--principal">Enregistrer</button>
+          <button type="submit" className="bouton bouton--principal bouton--avec-icone"><Icone nom="enregistrer" /> Enregistrer</button>
           <button type="button" className="bouton" onClick={demanderFermeture}>Annuler</button>
         </div>
       </form>

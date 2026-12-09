@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import Icone from './Icone.jsx'
 
 // Feuille du bas (recherche, filtres, formulaire) : un <dialog> natif, comme la fiche. Le focus y reste, Échap ou un tap hors de la
 // feuille la ferme, et le bouton « Fermer » est toujours au bout pour qui n'a ni clavier ni geste.
@@ -18,7 +19,7 @@ export default function Feuille({ libelle, onFermer, onDemandeFermeture, sansFer
       onClick={(e) => { if (e.target === ref.current) demander() }}>
       <div className="feuille__contenu">
         {children}
-        {!sansFermer && <button type="button" className="bouton" onClick={onFermer}>Fermer</button>}
+        {!sansFermer && <button type="button" className="bouton bouton--avec-icone" onClick={onFermer}><Icone nom="fermer" /> Fermer</button>}
       </div>
     </dialog>
   )
