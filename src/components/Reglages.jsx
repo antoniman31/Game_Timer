@@ -8,7 +8,7 @@ import { genererCode, normaliserCode } from '../lib/synchro.js'
 
 const LIBELLE = { systeme: 'Système', clair: 'Clair', sombre: 'Sombre' }
 
-export default function Reglages({ choixTheme, onTheme, machines, onMachines, region, onRegion, relais, onRelais, code, onCode, synchro, onEssai, cleRawg, onCleRawg, erreur }) {
+export default function Reglages({ choixTheme, onTheme, machines, onMachines, region, onRegion, relais, onRelais, code, onCode, synchro, onEssai, cleRawg, onCleRawg }) {
   const [adresse, setAdresse] = useState(relais)
   const [retourRelais, setRetourRelais] = useState('')
   const [cle, setCle] = useState(cleRawg)
@@ -57,13 +57,16 @@ export default function Reglages({ choixTheme, onTheme, machines, onMachines, re
     <section className="reglages" aria-labelledby="t-reglages">
       <h2 id="t-reglages">Réglages</h2>
 
+      <section className="carte">
       <h3 id="t-theme">Thème</h3>
       <div className="choix" role="group" aria-labelledby="t-theme">
         {CHOIX.map((c) => (
           <button key={c} type="button" className="bouton" aria-pressed={choixTheme === c} onClick={() => onTheme(c)}>{LIBELLE[c]}</button>
         ))}
       </div>
+      </section>
 
+      <section className="carte">
       <h3 id="t-machines">Mes machines</h3>
       <div className="choix" role="group" aria-labelledby="t-machines">
         {CLES.map((cle) => {
@@ -75,13 +78,17 @@ export default function Reglages({ choixTheme, onTheme, machines, onMachines, re
           )
         })}
       </div>
+      </section>
 
+      <section className="carte">
       <h3 id="t-region">Région prioritaire</h3>
       <div className="choix" role="group" aria-labelledby="t-region">
         <button type="button" className="bouton" aria-pressed={region === 'europe'} onClick={() => onRegion('europe')}>Europe</button>
         <button type="button" className="bouton" aria-pressed={region === 'monde'} onClick={() => onRegion('monde')}>Monde</button>
       </div>
+      </section>
 
+      <section className="carte">
       <h3 id="t-relais">Relais</h3>
       <form onSubmit={enregistrer} className="relais">
         <label className="champ">
@@ -91,7 +98,9 @@ export default function Reglages({ choixTheme, onTheme, machines, onMachines, re
         <button type="submit" className="bouton">Enregistrer</button>
       </form>
       {retourRelais && <p role="status" className="dim">{retourRelais}</p>}
+      </section>
 
+      <section className="carte">
       <h3 id="t-code">Liste et Discord</h3>
       <p className="dim">Le relais garde une copie de ta liste pour le message de 5 h 30. Elle n'est lisible qu'avec ton code.</p>
       {code ? (
@@ -112,7 +121,9 @@ export default function Reglages({ choixTheme, onTheme, machines, onMachines, re
         <button type="submit" className="bouton" disabled={!saisie.trim()}>Utiliser ce code</button>
       </form>
       {retourCode && <p role="status" className="dim">{retourCode}</p>}
+      </section>
 
+      <section className="carte">
       <h3 id="t-rawg">Clé RAWG (repli, facultative)</h3>
       <form onSubmit={enregistrerCle} className="relais">
         <label className="champ">
@@ -125,11 +136,12 @@ export default function Reglages({ choixTheme, onTheme, machines, onMachines, re
         </div>
       </form>
       {retourCle && <p role="status" className="dim">{retourCle}</p>}
+      </section>
 
-      {erreur && <p className="erreur" role="alert">{erreur}</p>}
-
+      <section className="carte">
       <h3>À propos</h3>
       <Signature />
+      </section>
     </section>
   )
 }

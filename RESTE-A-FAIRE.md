@@ -16,8 +16,8 @@
    dans la liste copiée. Vérifier la sonnerie du S26 à 5 h 30 en mode Ne pas déranger.
 6. **Le contrôle d'interface** (`verif:ui`) et son job CI « Interface » : demandent Playwright, donc l'accord d'Antoni. Les
    mesures ont été faites à la main (zones de 48 px, contraste, débordement, deux thèmes).
-7. **Icônes Material Symbols** (règle « Design ») : aucune icône pour l'instant, les boutons sont en texte. À embarquer quand
-   un bouton en aura besoin.
+7. **Icônes Material Symbols** : seules celles de la barre de navigation sont embarquées (`Icone.jsx`) ; les autres boutons
+   restent en texte.
 
 - **Contraste des compteurs en clair** : la spec prévoit un trait de contour de 1,5 px sur les chiffres colorés ; il ne se mesure pas
   avec l'outil du dépôt, donc le thème clair utilise des couleurs de palier assombries (4,5:1 mesuré à la main). À valider par

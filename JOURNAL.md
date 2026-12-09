@@ -138,3 +138,14 @@ d'étape et T10 restent ouverts), README et RESTE-A-FAIRE disent l'état exact, 
 ce qui n'a tourné que contre un relais simulé. T10 lui-même (cron en réel, report simulé dans le KV) ne peut pas être fait d'ici :
 il faut ton application Twitch, tes secrets Cloudflare et le webhook Discord. Deux écarts au plan sont notés : le webhook révoqué
 n'est pas signalé dans l'app, et l'état du cron s'écrit après l'envoi, pas avant.
+
+### Navigation en trois vues — 09/12/2026
+
+Les Réglages étaient empilés sous la liste, dans le même défilement : trop long dès qu'on y met le relais et le code Discord. Sur le
+modèle de `Bricks_List` (navigation) et `game-library` (Réglages en cartes), une barre de navigation en bas sur téléphone et un rail
+à gauche dès 600 px donne trois vues : À venir (recherche, filtres, liste ou grille), Sortis, Réglages (sept cartes, toutes ouvertes).
+Les trois boutons font 64 px (barre) ou 72 px (rail) de haut, `aria-current` marque la vue ; les icônes sont des Material Symbols
+arrondis (schedule, check_circle, settings) copiés dans `Icone.jsx`, sans requête réseau. Le message d'erreur est passé au niveau de
+l'appli : une écriture qui échoue depuis la liste ne restait visible que dans Réglages. La barre d'annulation d'un retrait remonte
+au-dessus de la barre de navigation. Essai local, 412 px (sombre, clair) et 900 px : contraste des libellés 5,51:1 au pire en sombre
+et 5,53:1 en clair, pastille active 5,27:1 et 5,68:1, aucune zone sous 48 px, aucun débordement, aucune erreur console.
