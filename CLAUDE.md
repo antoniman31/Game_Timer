@@ -36,12 +36,14 @@ message Discord à 5 h 30 (heure de Paris) quand une sortie approche ou bouge. P
 par PR (`tasks/plan.md`) : la spec (`tasks/spec.md`) et le plan ont été validés par Antoni le 21/11/2026 ; les PR 1 à 5 (socle, recherche,
 liste, grille/fiche/Sortis, Discord) sont fusionnées ; reste la mise en service (secrets d'Antoni, essais sur appareil). État : `README.md` ; ce qui reste : `RESTE-A-FAIRE.md` ; l'histoire : `JOURNAL.md`.
 
-## Commandes (`dev`, `build`, `lint` et `test` existent ; `verif:ui` pas encore)
+## Commandes (`dev`, `build`, `lint`, `test` et `verif:ui` existent)
 
 - `npm run dev`, `npm run build`, `npm run lint` (oxlint), `npm test` (`node --test`, modules et Worker) : lint et tests
   avant tout commit.
-- `CHROMIUM=/opt/pw-browsers/chromium npm run verif:ui` : tactile, contraste, focus, débordements, dans les deux thèmes,
-  pour tout changement d'interface ; le job « Interface » de la CI est sauté sur une PR qui ne touche que des `.md`.
+- `CHROMIUM=/opt/pw-browsers/chromium npm run verif:ui` (construit `dist/` puis le mesure, `scripts/verif-ui.mjs`) : tactile, contraste,
+  focus, mouvement réduit, débordements, à 360, 412 et 900 px dans les deux thèmes, pour tout changement d'interface ; `CAPTURES=dossier`
+  garde une capture par étape, `LARGEURS=412 THEMES=dark` restreint le passage ; le job « Interface » de la CI est sauté sur une PR qui
+  ne touche que des `.md`.
 - Le Worker `game-timer-proxy` se déploie par la CI (`worker.yml`), pas à la main.
 
 ## Conventions

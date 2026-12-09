@@ -17,8 +17,6 @@
    trois jeux à la main contre leur page IGDB.
 5. **Vérifier le cron** : le lendemain d'un déploiement, le message part-il à 5 h 30 ? Simuler un report en changeant une date
    dans la liste copiée. Vérifier la sonnerie du S26 à 5 h 30 en mode Ne pas déranger.
-6. **Le contrôle d'interface** (`verif:ui`) et son job CI « Interface » : demandent Playwright, donc l'accord d'Antoni. Les
-   mesures ont été faites à la main (zones de 48 px, contraste, débordement, deux thèmes).
 7. **Icônes Material Symbols** : seules celles de la barre de navigation, du « + » et de « Filtres » sont embarquées (`Icone.jsx`) ;
    les autres boutons restent en texte.
 9. **Ajout et modification à la main** : sur le S26, ouvrir « + » > « À la main », taper un titre (le clavier ne doit pas se fermer
@@ -70,7 +68,7 @@
 - Recherche < 1 s sur le S26 : à mesurer. Trois dates à comparer à la page IGDB : à faire (réponses jamais vues en vrai).
 - Date vague sans compte à rebours ; aucune seconde au-delà de 24 h : testés en local, à revoir sur l'appareil.
 - Cron : TEST, un jalon une seule fois, un report simulé, à 5 h 30 : testés contre un Discord simulé, jamais en réel.
-- Lint, tests verts ; zones de 48 px et contraste mesurés à la main ; **`verif:ui` absent** (accord Playwright demandé).
+- Lint, tests verts ; zones de 48 px, contraste, focus, mouvement réduit et débordements mesurés par `verif:ui` (en local et dans le job CI « Interface »), jamais sur un appareil réel.
 
 ## Questions ouvertes (spec)
 
