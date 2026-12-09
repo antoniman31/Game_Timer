@@ -256,6 +256,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 
 /* Formulaire d'ajout et de modification : champs à 16 px (en dessous, certains navigateurs zooment à la prise de focus). */
 .champ input, .champ select { font-size: 1rem; }
+.champ textarea { padding: var(--e-3); font: inherit; font-size: 1rem; color: var(--text); background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-m); width: 100%; resize: vertical; min-height: calc(var(--tap) * 2); }
 .champ__erreur { margin: 0; color: var(--danger); font-size: 0.875rem; }
 .formulaire { display: grid; gap: var(--e-3); }
 .formulaire h2 { margin: 0; }
@@ -263,3 +264,18 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .saisie-sortie { display: grid; gap: var(--e-2); margin: 0; padding: var(--e-3); border: 1px solid var(--line); border-radius: var(--r-m); min-width: 0; }
 .saisie-sortie legend { padding: 0 var(--e-1); font-family: var(--police-marque); font-size: 0.8125rem; color: var(--dim); }
 .bouton--principal { background: var(--accent-conteneur); border-color: var(--accent); color: var(--sur-accent-conteneur); font-weight: 700; }
+
+/* Compléter la fiche (Wikipédia, RAWG) et affichage de la description dans la fiche d'un jeu */
+.completer { display: grid; gap: var(--e-2); margin: 0; padding: var(--e-3); border: 1px solid var(--line); border-radius: var(--r-m); min-width: 0; }
+.completer legend { padding: 0 var(--e-1); font-family: var(--police-marque); font-size: 0.8125rem; color: var(--dim); }
+.completer .dim { margin: 0; }
+.completer__resultats { display: grid; gap: var(--e-2); margin: 0; padding: 0; list-style: none; }
+.completer__resultats .bouton { width: 100%; justify-content: flex-start; text-align: left; overflow-wrap: anywhere; }
+.fiche__infos { display: grid; gap: var(--e-2); }
+.fiche__description { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.fiche__infos dl { display: grid; gap: var(--e-1); margin: 0; }
+.fiche__infos dl div { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.fiche__infos dt { color: var(--dim); }
+.fiche__infos dd { margin: 0; overflow-wrap: anywhere; }
+.fiche__infos .dim { margin: 0; }
+.fiche__infos a { color: var(--accent); }

@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import Feuille from './Feuille.jsx'
+import CompleterFiche from './CompleterFiche.jsx'
 import { PRECISIONS_SAISIE, ANNEE_MIN, ANNEE_MAX, ligneVide, validerEdition, brouillonModifie } from '../lib/edition.js'
 import { CLES } from '../lib/plateformes.js'
+import { texteDepuisListe } from '../lib/fiche.js'
 
 // Les champs sont déclarés ICI, au niveau du module, jamais dans le corps d'`EditionJeu` : un composant recréé à chaque rendu est
 // démonté et remonté à chaque frappe, le champ perd le focus et le clavier du téléphone se ferme après chaque lettre (leçon de
@@ -49,7 +51,7 @@ function LigneDate({ ligne, indice, erreur, consoles, peutRetirer, onChange, onR
 // « Annuler » retrouve vraiment l'état d'avant, et rien n'est écrit en stockage à chaque lettre. Échap, un tap hors de la feuille
 // ou « Annuler » avec une saisie en cours demandent d'abord confirmation, dans la page (pas de boîte du navigateur).
 // `onEnregistrer(valeurs)` rend { ok } ou { ok: false, raison }.
-export default function EditionJeu({ libelle, initial, machines, avecJaquette, etiquette, onEnregistrer, onFermer }) {
+export default function EditionJeu({ libelle, initial, machines, cleRawg, aideJaquette, etiquette, onEnregistrer, onFermer }) {
   const [brouillon, setBrouillon] = useState(initial)
   const [erreurs, setErreurs] = useState({})
   const [echec, setEchec] = useState('')
@@ -60,6 +62,21 @@ export default function EditionJeu({ libelle, initial, machines, avecJaquette, e
   // Un message d'erreur disparaît dès que le champ concerné change : il ne doit pas rester affiché sur une valeur déjà corrigée.
   const effacer = (...cles) => setErreurs((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !cles.includes(k))))
   const champ = (cle) => (e) => { setBrouillon((b) => ({ ...b, [cle]: e.target.value })); effacer(cle) }
+  // « Compléter la fiche » : seuls les champs que la source renseigne remplacent le brouillon (une série saisie à la main n'est pas effacée
+  // parce que Wikipédia n'en connaît pas). Le second argument est l'image choisie comme jaquette.
+  const appliquerFiche = (fiche, image) => {
+    if (image) { setBrouillon((b) => ({ ...b, jaquette: image })); effacer('jaquette'); return }
+    setBrouillon((b) => ({
+      ...b,
+      description: fiche.description || b.description,
+      developpeurs: fiche.developpeurs.length ? texteDepuisListe(fiche.developpeurs) : b.developpeurs,
+      editeurs: fiche.editeurs.length ? texteDepuisListe(fiche.editeurs) : b.editeurs,
+      modes: fiche.modes.length ? texteDepuisListe(fiche.modes) : b.modes,
+      serie: fiche.serie || b.serie,
+      ficheSource: fiche.source ?? b.ficheSource,
+    }))
+    effacer('description', 'developpeurs', 'editeurs', 'modes', 'serie')
+  }
   const majLigne = (i, patch) => { setBrouillon((b) => ({ ...b, sorties: b.sorties.map((l, k) => (k === i ? { ...l, ...patch } : l)) })); effacer(`sortie-${i}`) }
   const ajouterLigne = () => { setBrouillon((b) => ({ ...b, sorties: [...b.sorties, ligneVide(machines.find((m) => !b.sorties.some((l) => l.plateforme === m)) ?? CLES[0])] })); effacer('sorties') }
   // Les indices changent quand une ligne part : les erreurs de lignes sont toutes effacées, la validation les recalcule à l'enregistrement.
@@ -67,7 +84,7 @@ export default function EditionJeu({ libelle, initial, machines, avecJaquette, e
 
   const enregistrer = (e) => {
     e.preventDefault()
-    const { erreurs: err, valeurs } = validerEdition(brouillon, { avecJaquette })
+    const { erreurs: err, valeurs } = validerEdition(brouillon)
     setErreurs(err)
     if (!valeurs) { setEchec(''); return }
     const r = onEnregistrer(valeurs)
@@ -84,7 +101,13 @@ export default function EditionJeu({ libelle, initial, machines, avecJaquette, e
         <h2>{libelle}</h2>
         {etiquette && <p className="dim">{etiquette}</p>}
         <Champ libelle="Titre" erreur={erreurs.titre}><input type="text" value={brouillon.titre} onChange={champ('titre')} autoComplete="off" /></Champ>
-        {avecJaquette && <Champ libelle="Adresse de la jaquette" aide="facultatif, en https" erreur={erreurs.jaquette}><input type="url" inputMode="url" value={brouillon.jaquette} onChange={champ('jaquette')} autoComplete="off" spellCheck="false" /></Champ>}
+        <Champ libelle="Adresse de la jaquette" aide={aideJaquette || 'facultatif, en https'} erreur={erreurs.jaquette}><input type="url" inputMode="url" value={brouillon.jaquette} onChange={champ('jaquette')} autoComplete="off" spellCheck="false" /></Champ>
+        <CompleterFiche titre={brouillon.titre} cleRawg={cleRawg} onChoisir={appliquerFiche} />
+        <Champ libelle="Description" aide="facultatif" erreur={erreurs.description}><textarea rows={5} value={brouillon.description} onChange={champ('description')} /></Champ>
+        <Champ libelle="Développeur" aide="séparés par des virgules" erreur={erreurs.developpeurs}><input type="text" value={brouillon.developpeurs} onChange={champ('developpeurs')} autoComplete="off" /></Champ>
+        <Champ libelle="Éditeur" aide="séparés par des virgules" erreur={erreurs.editeurs}><input type="text" value={brouillon.editeurs} onChange={champ('editeurs')} autoComplete="off" /></Champ>
+        <Champ libelle="Modes de jeu" aide="solo, multijoueur…" erreur={erreurs.modes}><input type="text" value={brouillon.modes} onChange={champ('modes')} autoComplete="off" /></Champ>
+        <Champ libelle="Série" aide="facultatif" erreur={erreurs.serie}><input type="text" value={brouillon.serie} onChange={champ('serie')} autoComplete="off" /></Champ>
         {brouillon.sorties.map((l, i) => (
           // La clé est l'indice : les lignes n'ont pas d'identité propre, et un indice stable garde le focus pendant la frappe.
           <LigneDate key={i} ligne={l} indice={i} erreur={erreurs[`sortie-${i}`]} consoles={consoles} peutRetirer={brouillon.sorties.length > 1} onChange={majLigne} onRetirer={retirerLigne} />

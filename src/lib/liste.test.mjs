@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lireListe, ecrireListe, ajouter, retirer, reinserer, cleJeu, horsMachines, validerEntree, modifierJeu, urlHttps, CLE } from './liste.js';
+import { lireListe, ecrireListe, ajouter, retirer, reinserer, cleJeu, horsMachines, validerEntree, modifierJeu, pourRelais, urlHttps, CLE } from './liste.js';
 
 const faux = (init) => { const m = new Map(init ? [[CLE, init]] : []); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 const jeu = (id, plateformes = ['PC']) => ({ igdbId: id, titre: `Jeu ${id}`, jaquette: 'co4jni', source: 'igdb', ecartees: 0, sorties: plateformes.map((p) => ({ plateforme: p, date: '2027-03-12', precision: 'jour', region: 'europe' })) });
@@ -105,6 +105,36 @@ test('modifierJeu : garde la place, l\'identité et la date d\'ajout ; seules le
   const m = modifierJeu([manuel], 'manuel:9', { titre: 'Maison', jaquette: 'https://exemple.test/x.png', sorties: nouvellesDates }, { machines: MACHINES });
   assert.equal(m.jeu.jaquette, 'https://exemple.test/x.png');
   assert.equal('modifie' in m.jeu, false, 'un jeu manuel est figé par sa source, pas par le drapeau');
+});
+
+test('fiche et image choisie : relues avec bornes, absentes si invalides, jamais d\'image choisie sur un jeu manuel', () => {
+  const base = { igdbId: 1, titre: 'A', jaquette: 'co4jni', source: 'igdb', ajouteLe: '2027-01-01T00:00:00.000Z', horsMachines: false, sorties: [] };
+  const e = validerEntree({ ...base, fiche: { description: ' Un jeu. ', developpeurs: ['X', 'X'], serie: 'Z', source: { nom: 'wikipedia', titre: 'A' } }, jaquetteUrl: 'https://x.test/c.jpg' });
+  assert.deepEqual(e.fiche, { description: 'Un jeu.', developpeurs: ['X'], editeurs: [], modes: [], serie: 'Z', source: { nom: 'wikipedia', titre: 'A' } });
+  assert.equal(e.jaquetteUrl, 'https://x.test/c.jpg');
+  for (const faux_ of [null, 'texte', 3, {}, { description: ' ' }]) assert.equal('fiche' in validerEntree({ ...base, fiche: faux_ }), false, JSON.stringify(faux_));
+  for (const faux_ of ['http://x.test/c.jpg', 'javascript:alert(1)', 'https://x.test/a b.jpg', 4, '']) assert.equal('jaquetteUrl' in validerEntree({ ...base, jaquetteUrl: faux_ }), false, String(faux_));
+  assert.equal('jaquetteUrl' in validerEntree({ ...base, source: 'manuel', jaquette: 'https://x.test/m.jpg', jaquetteUrl: 'https://x.test/c.jpg' }), false, 'un jeu manuel a déjà sa jaquette');
+});
+
+test('pourRelais : sans fiche ni image choisie, le jeu d\'origine n\'est pas touché', () => {
+  const j = { igdbId: 1, titre: 'A', jaquette: 'co4jni', source: 'igdb', ajouteLe: 'x', horsMachines: false, sorties: [], fiche: { description: 'd' }, jaquetteUrl: 'https://x.test/c.jpg' };
+  const r = pourRelais(j);
+  assert.deepEqual(Object.keys(r).sort(), ['ajouteLe', 'horsMachines', 'igdbId', 'jaquette', 'titre', 'sorties', 'source'].sort());
+  assert.ok(j.fiche && j.jaquetteUrl, 'le jeu de la liste garde sa fiche');
+});
+
+test('modifierJeu : la fiche et l\'image choisie sont remplacées, ou effacées quand la saisie est vide ; le titre seul ne fige rien', () => {
+  const a = { ...jeu(1), ajouteLe: '2026-12-01T00:00:00.000Z', horsMachines: false, fiche: { description: 'Ancienne', developpeurs: [], editeurs: [], modes: [], serie: '' }, jaquetteUrl: 'https://x.test/a.jpg' };
+  const fiche = { description: 'Nouvelle', developpeurs: ['D'], editeurs: [], modes: [], serie: '' };
+  const r = modifierJeu([a], 'igdb:1', { titre: a.titre, jaquette: 'https://x.test/b.jpg', fiche, sorties: a.sorties }, { machines: MACHINES });
+  assert.equal(r.jeu.fiche.description, 'Nouvelle');
+  assert.equal(r.jeu.jaquetteUrl, 'https://x.test/b.jpg');
+  assert.equal(r.jeu.jaquette, 'co4jni', 'l\'identifiant IGDB reste');
+  assert.equal('modifie' in r.jeu, false, 'fiche et image ne figent pas les dates');
+  const vide = modifierJeu([a], 'igdb:1', { titre: a.titre, jaquette: '', fiche: null, sorties: a.sorties }, { machines: MACHINES });
+  assert.equal('fiche' in vide.jeu, false);
+  assert.equal('jaquetteUrl' in vide.jeu, false);
 });
 
 test('modifierJeu : horsMachines est recalculé, un jeu disparu ou une saisie illisible est refusé avec une raison', () => {

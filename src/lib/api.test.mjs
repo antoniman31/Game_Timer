@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rechercherJeux, chargerJeux, rechercherRawg, testerCleRawg, ErreurApi } from './api.js';
+import { rechercherJeux, chargerJeux, rechercherRawg, testerCleRawg, lireRawg, chercherWikipedia, lireWikipedia, ErreurApi } from './api.js';
 
 const reponse = (corps, statut = 200) => async () => new Response(JSON.stringify(corps), { status: statut });
 
@@ -66,4 +66,69 @@ test('copie de la liste : relais absent ou refus du relais, une phrase qui dit q
   const { deposerListe, envoyerEssai } = await import('./api.js');
   await assert.rejects(deposerListe('', 'X', {}), /renseigne son adresse/);
   await assert.rejects(envoyerEssai('https://relais.test', 'X', { fetchFn: async () => new Response('{"erreur":"Génère ton code."}', { status: 400 }) }), /Génère ton code/);
+});
+
+// --- Fiche : Wikipédia, Wikidata, RAWG (réponses simulées d'après la doc et le code de game-library : rien n'a été vu en vrai) ---
+const json = (corps, statut = 200) => new Response(JSON.stringify(corps), { status: statut });
+const snak = (id) => ({ mainsnak: { datavalue: { value: { id } } } });
+
+test('Wikipédia : la recherche met le meilleur titre en premier et passe origin=* en GET', async () => {
+  let url;
+  const r = await chercherWikipedia('Hollow Knight', { fetchFn: async (u) => { url = new URL(u); return json({ query: { search: [{ title: 'Hollow Knight: Silksong' }, { title: 'Hollow Knight' }] } }); } });
+  assert.deepEqual(r.map((x) => x.titre), ['Hollow Knight', 'Hollow Knight: Silksong']);
+  assert.equal(url.hostname, 'fr.wikipedia.org');
+  assert.equal(url.searchParams.get('origin'), '*');
+  assert.equal(url.searchParams.get('srsearch'), 'Hollow Knight');
+  assert.deepEqual(await chercherWikipedia('x', { fetchFn: async () => json({ query: { search: [] } }) }), []);
+});
+
+test('Wikipédia : article + Wikidata donnent description, infos, image et source', async () => {
+  const appels = [];
+  const fetchFn = async (u) => {
+    const url = new URL(u); appels.push(url);
+    const p = url.searchParams;
+    if (url.hostname === 'fr.wikipedia.org' && p.get('prop') === 'extracts|pageimages') return json({ query: { pages: { 1: { title: 'Hollow Knight', extract: 'Un jeu.', thumbnail: { source: 'https://upload.wikimedia.org/t.png' } } } } });
+    if (url.hostname === 'fr.wikipedia.org') return json({ query: { pages: { 1: { pageprops: { wikibase_item: 'Q1' } } } } });
+    if (p.get('props') === 'claims') return json({ entities: { Q1: { claims: { P178: [snak('Q10')], P404: [snak('Q11')] } } } });
+    return json({ entities: { Q10: { labels: { fr: { value: 'Team Cherry' } } }, Q11: { labels: { fr: { value: 'jeu solo' } } } } });
+  };
+  const r = await lireWikipedia('Hollow Knight', { fetchFn });
+  assert.deepEqual(r.fiche, { description: 'Un jeu.', developpeurs: ['Team Cherry'], editeurs: [], modes: ['jeu solo'], serie: '', source: { nom: 'wikipedia', titre: 'Hollow Knight' } });
+  assert.equal(r.image, 'https://upload.wikimedia.org/t.png');
+  assert.equal(appels.find((u) => u.searchParams.get('props') === 'labels').searchParams.get('ids'), 'Q10|Q11', 'une seule requête de libellés, sans doublon');
+});
+
+test('Wikipédia : si Wikidata tombe, la description de l\'article est gardée', async () => {
+  const fetchFn = async (u) => {
+    const url = new URL(u);
+    if (url.hostname === 'www.wikidata.org') return json({}, 500);
+    if (url.searchParams.get('prop') === 'extracts|pageimages') return json({ query: { pages: { 1: { title: 'X', extract: 'Texte.' } } } });
+    return json({ query: { pages: { 1: { pageprops: { wikibase_item: 'Q1' } } } } });
+  };
+  const r = await lireWikipedia('X', { fetchFn });
+  assert.equal(r.fiche.description, 'Texte.');
+  assert.deepEqual(r.fiche.developpeurs, []);
+});
+
+test('Wikipédia : page absente = pas de fiche ; limite de débit, réseau coupé, réponse { error } : une phrase qui dit quoi faire', async () => {
+  const absente = async (u) => json(new URL(u).searchParams.get('prop') === 'extracts|pageimages' ? { query: { pages: { '-1': { title: 'Nope', missing: '' } } } } : { query: { pages: { '-1': { title: 'Nope', missing: '' } } } });
+  assert.deepEqual(await lireWikipedia('Nope', { fetchFn: absente }), { fiche: null, image: '' });
+  await assert.rejects(chercherWikipedia('x', { fetchFn: async () => json({}, 429) }), /limite les requêtes/);
+  await assert.rejects(chercherWikipedia('x', { fetchFn: async () => json({ error: { code: 'ratelimited' } }) }), /limite les requêtes/);
+  await assert.rejects(chercherWikipedia('x', { fetchFn: async () => json({ error: { code: 'autre' } }) }), /injoignable/);
+  await assert.rejects(chercherWikipedia('x', { fetchFn: async () => { throw new TypeError('réseau'); } }), (e) => e instanceof ErreurApi && /injoignable/.test(e.message));
+  await assert.rejects(chercherWikipedia('x', { fetchFn: async () => new Response('<html>', { status: 200 }) }), /injoignable/);
+  await assert.rejects(chercherWikipedia('x', { fetchFn: async () => { throw new DOMException('annulée', 'AbortError'); } }), (e) => e.name === 'AbortError' && !(e instanceof ErreurApi));
+});
+
+test('RAWG : le détail part sur /games/{id} avec la clé encodée, l\'id est validé, la clé absente ou refusée est signalée', async () => {
+  let url;
+  const r = await lireRawg('a b', 42, { fetchFn: async (u) => { url = u; return json({ name: 'Hollow Knight', description_raw: 'A game.', developers: [{ name: 'Team Cherry' }], tags: [{ name: 'Singleplayer' }], background_image: 'https://media.rawg.io/x.jpg' }); } });
+  assert.equal(url, 'https://api.rawg.io/api/games/42?key=a%20b');
+  assert.equal(r.fiche.description, 'A game.');
+  assert.deepEqual(r.fiche.modes, ['solo']);
+  assert.equal(r.image, 'https://media.rawg.io/x.jpg');
+  for (const mauvais of ['42', 0, -1, 1.5, '../x', NaN]) await assert.rejects(lireRawg('k', mauvais, { fetchFn: async () => json({}) }), ErreurApi);
+  await assert.rejects(lireRawg('', 42), /Aucune clé RAWG/);
+  await assert.rejects(lireRawg('k', 42, { fetchFn: async () => json({}, 401) }), /refuse cette clé/);
 });

@@ -2,6 +2,7 @@
 // fiable : champ absent, date impossible ou plateforme inconnue sont écartés ou corrigés, jamais propagés.
 import { jourValide, versISO } from './dates.js';
 import { cleDepuisIgdb } from './plateformes.js';
+import { urlHttps } from './url.js';
 
 // Doc IGDB, « Release Date Enums » (relue le 09/12/2026) : date_format 0 = jour, 1 = mois, 2 = année, 3 à 6 = trimestres 1 à 4,
 // 7 = TBD. Régions : 1 europe, 2 north_america, 3 australia, 4 new_zealand, 5 japan, 6 china, 7 asia, 8 worldwide, 9 korea, 10 brazil.
@@ -52,4 +53,5 @@ export function normaliserJeu(brut) {
 export const normaliserReponse = (reponse) => (Array.isArray(reponse) ? reponse.map(normaliserJeu).filter(Boolean) : []);
 
 // Jaquette d'un jeu de la liste, selon sa source : IGDB (identifiant à habiller) ou RAWG (URL https déjà complète).
-export const jaquetteDe = (jeu, taille = 'cover_big') => (jeu.source === 'rawg' || jeu.source === 'manuel' ? (typeof jeu.jaquette === 'string' && jeu.jaquette.startsWith('https://') ? jeu.jaquette : '') : urlJaquette(jeu.jaquette, taille));
+// L'image choisie à la main (`jaquetteUrl`, https) passe avant celle d'IGDB ou de RAWG.
+export const jaquetteDe = (jeu, taille = 'cover_big') => (urlHttps(jeu.jaquetteUrl) ? jeu.jaquetteUrl : jeu.source === 'rawg' || jeu.source === 'manuel' ? (typeof jeu.jaquette === 'string' && jeu.jaquette.startsWith('https://') ? jeu.jaquette : '') : urlJaquette(jeu.jaquette, taille));

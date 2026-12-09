@@ -2,7 +2,8 @@
 // de chaînes (ce que tapent les champs), jamais sur la liste ; `validerEdition` le transforme en valeurs propres ou en messages
 // d'erreur d'une phrase, et rien n'est écrit tant qu'il reste une erreur.
 import { jourValide } from './dates.js';
-import { urlHttps } from './liste.js';
+import { urlHttps } from './url.js';
+import { validerFiche, listeDepuisTexte, texteDepuisListe, FICHE_LIMITES } from './fiche.js';
 
 export const PRECISIONS_SAISIE = [
   ['jour', 'Jour précis'],
@@ -15,13 +16,23 @@ export const ANNEE_MIN = 1990;
 export const ANNEE_MAX = 2100;
 
 export const ligneVide = (plateforme = 'PC') => ({ plateforme, precision: 'jour', jour: '', mois: '', trimestre: '1', annee: '', region: 'europe' });
-export const brouillonVide = (machines = [], titre = '') => ({ titre, jaquette: '', sorties: [ligneVide(machines[0] ?? 'PC')] });
+// Les listes de la fiche (développeurs…) se saisissent en une ligne « A, B » ; `ficheSource` garde l'origine du texte (Wikipédia, RAWG)
+// pour l'attribution, sans champ à l'écran.
+const FICHE_VIDE = { description: '', developpeurs: '', editeurs: '', modes: '', serie: '', ficheSource: null };
+export const brouillonVide = (machines = [], titre = '') => ({ titre, jaquette: '', ...FICHE_VIDE, sorties: [ligneVide(machines[0] ?? 'PC')] });
 
 // Du jeu enregistré au brouillon : chaque sortie remplit le champ qui correspond à sa précision, les autres restent vides.
 export function brouillonDepuisJeu(jeu) {
   return {
     titre: jeu.titre,
-    jaquette: jeu.source === 'manuel' ? jeu.jaquette : '',
+    // Un jeu manuel garde son image dans `jaquette`, les autres dans `jaquetteUrl` (vide = celle d'IGDB ou de RAWG).
+    jaquette: (jeu.source === 'manuel' ? jeu.jaquette : jeu.jaquetteUrl) ?? '',
+    description: jeu.fiche?.description ?? '',
+    developpeurs: texteDepuisListe(jeu.fiche?.developpeurs),
+    editeurs: texteDepuisListe(jeu.fiche?.editeurs),
+    modes: texteDepuisListe(jeu.fiche?.modes),
+    serie: jeu.fiche?.serie ?? '',
+    ficheSource: jeu.fiche?.source ?? null,
     sorties: jeu.sorties.map((s) => {
       const base = { ...ligneVide(s.plateforme), precision: s.precision, region: s.region };
       if (!s.date) return base;
@@ -49,15 +60,23 @@ function dateDeLigne(l) {
 }
 const anneeOk = (a) => /^\d{4}$/.test(String(a)) && Number(a) >= ANNEE_MIN && Number(a) <= ANNEE_MAX;
 
-// Erreurs par champ : « titre », « jaquette », « sorties » (liste entière) et « sortie-N » (la N-ième ligne). `valeurs` n'existe
+// Erreurs par champ : « titre », « jaquette », « description », « developpeurs », « editeurs », « modes », « serie », « sorties » (liste entière) et « sortie-N » (la N-ième ligne). `valeurs` n'existe
 // que sans erreur.
-export function validerEdition(brouillon, { avecJaquette = false } = {}) {
+export function validerEdition(brouillon) {
   const erreurs = {};
   const titre = typeof brouillon.titre === 'string' ? brouillon.titre.trim() : '';
   if (!titre) erreurs.titre = 'Écris le titre du jeu.';
   else if (titre.length > 200) erreurs.titre = 'Le titre est trop long : 200 caractères au plus.';
   const jaquette = typeof brouillon.jaquette === 'string' ? brouillon.jaquette.trim() : '';
-  if (avecJaquette && jaquette && !urlHttps(jaquette)) erreurs.jaquette = "L'adresse de l'image doit commencer par https:// et ne pas contenir d'espace.";
+  if (jaquette && !urlHttps(jaquette)) erreurs.jaquette = "L'adresse de l'image doit commencer par https:// et ne pas contenir d'espace.";
+  const { description, serie } = brouillon;
+  if (typeof description === 'string' && description.length > FICHE_LIMITES.description) erreurs.description = `La description est trop longue : ${FICHE_LIMITES.description} caractères au plus.`;
+  if (typeof serie === 'string' && serie.trim().length > FICHE_LIMITES.serie) erreurs.serie = `Le nom de la série est trop long : ${FICHE_LIMITES.serie} caractères au plus.`;
+  const listes = {};
+  for (const cle of ['developpeurs', 'editeurs', 'modes']) {
+    listes[cle] = listeDepuisTexte(brouillon[cle]);
+    if (listes[cle].length > FICHE_LIMITES.liste || listes[cle].some((x) => x.length > FICHE_LIMITES.element)) erreurs[cle] = `Mets ${FICHE_LIMITES.liste} éléments au plus, de ${FICHE_LIMITES.element} caractères chacun, séparés par des virgules.`;
+  }
   if (!brouillon.sorties.length) erreurs.sorties = 'Ajoute au moins une console avec sa date de sortie.';
   const sorties = [];
   const vus = new Set();
@@ -70,7 +89,8 @@ export function validerEdition(brouillon, { avecJaquette = false } = {}) {
     sorties.push({ plateforme: l.plateforme, date: r.date, precision: l.precision, region: l.region });
   });
   if (Object.keys(erreurs).length) return { erreurs };
-  return { erreurs, valeurs: { titre, jaquette: avecJaquette ? jaquette : '', sorties } };
+  const fiche = validerFiche({ description, serie, ...listes, source: brouillon.ficheSource });
+  return { erreurs, valeurs: { titre, jaquette, fiche, sorties } };
 }
 
 // Le jeu à ajouter à la liste. L'identifiant est l'heure d'ajout en millisecondes : unique en pratique, et on avance d'un cran
@@ -78,7 +98,7 @@ export function validerEdition(brouillon, { avecJaquette = false } = {}) {
 export function nouveauJeuManuel(valeurs, jeux, maintenant = Date.now()) {
   let igdbId = maintenant;
   while (jeux.some((j) => j.source === 'manuel' && j.igdbId === igdbId)) igdbId += 1;
-  return { igdbId, source: 'manuel', titre: valeurs.titre, jaquette: valeurs.jaquette, ajouteLe: new Date(maintenant).toISOString(), horsMachines: false, sorties: valeurs.sorties };
+  return { igdbId, source: 'manuel', titre: valeurs.titre, jaquette: valeurs.jaquette, ajouteLe: new Date(maintenant).toISOString(), horsMachines: false, sorties: valeurs.sorties, ...(valeurs.fiche ? { fiche: valeurs.fiche } : {}) };
 }
 
 export const brouillonModifie = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
