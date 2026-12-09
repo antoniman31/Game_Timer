@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Recherche from './components/Recherche.jsx'
+import Navigation from './components/Navigation.jsx'
 import Reglages from './components/Reglages.jsx'
 import CarteJeu from './components/CarteJeu.jsx'
 import CarteGrille from './components/CarteGrille.jsx'
@@ -32,7 +33,8 @@ export default function App() {
   const [affichage, setAffichage] = useState(lireAffichage)
   const [code, setCode] = useState(lireCode)
   const [synchro, setSynchro] = useState('') // '', 'ok' ou 'echec' : le dernier dépôt de la liste chez le relais
-  const [onglet, setOnglet] = useState('avenir')
+  const [vue, setVue] = useState('avenir') // 'avenir', 'sortis' ou 'reglages'
+  const onglet = vue === 'sortis' ? 'sortis' : 'avenir'
   const [ouvert, setOuvert] = useState(null) // jeu dont la fiche est ouverte
   const [erreur, setErreur] = useState(initiale.alerte)
   const [retire, setRetire] = useState(null) // { jeu, position } pendant les 5 s d'annulation
@@ -112,38 +114,46 @@ export default function App() {
     setRetire(null)
   }
 
+  const choisirVue = (v) => { setVue(v); window.scrollTo(0, 0) }
+
   return (
+    <>
     <main className="page">
       <header className="entete"><h1>Game Timer</h1></header>
 
+      {/* Visible dans toutes les vues : une écriture qui échoue ne doit pas rester cachée dans Réglages. */}
+      {erreur && <p className="erreur" role="alert">{erreur}</p>}
       {initiale.ecartees > 0 && <p className="alerte" role="status">{initiale.ecartees} entrée{initiale.ecartees > 1 ? 's' : ''} illisible{initiale.ecartees > 1 ? 's' : ''} de ta liste {initiale.ecartees > 1 ? 'ont été écartées' : 'a été écartée'}.</p>}
 
-      <Recherche relais={relais} cleRawg={cleRawg} machines={machines} onAjouter={ajouterJeu} />
+      {vue === 'reglages' ? (
+        <Reglages choixTheme={choix} onTheme={choisirTheme} machines={machines} onMachines={choisirMachines} region={region} onRegion={choisirRegion}
+          relais={relais} onRelais={setRelais} code={code} onCode={changerCode} synchro={synchro} onEssai={essai} cleRawg={cleRawg} onCleRawg={setCleRawg} />
+      ) : (
+        <>
+          {vue === 'avenir' && <Recherche relais={relais} cleRawg={cleRawg} machines={machines} onAjouter={ajouterJeu} />}
 
-      <section className="liste" aria-labelledby="t-liste">
-        <h2 id="t-liste">Ma liste</h2>
-        {jeux.length > 0 && (
-          <div className="barre-vue">
-            <div className="choix" role="group" aria-label="Onglet">
-              <button type="button" className="bouton" aria-pressed={onglet === 'avenir'} onClick={() => setOnglet('avenir')}>À venir ({avenir.length})</button>
-              <button type="button" className="bouton" aria-pressed={onglet === 'sortis'} onClick={() => setOnglet('sortis')}>Sortis ({sortis.length})</button>
-            </div>
-            <div className="choix" role="group" aria-label="Affichage">
-              <button type="button" className="bouton" aria-pressed={affichage === 'liste'} onClick={() => choisirAffichage('liste')}>Liste</button>
-              <button type="button" className="bouton" aria-pressed={affichage === 'grille'} onClick={() => choisirAffichage('grille')}>Grille</button>
-            </div>
-          </div>
-        )}
-        {jeux.length > 0 && <Filtres machines={machines} filtre={filtre} onFiltre={choisirFiltre} tri={tri} onTri={choisirTri} />}
-        {jeux.length === 0 && <p className="vide">Aucun jeu pour l'instant : cherche un titre ci-dessus.</p>}
-        {jeux.length > 0 && montres.length === 0 && <p className="vide">{onglet === 'sortis' ? "Aucun jeu n'est encore sorti sur toutes tes machines." : 'Aucun jeu à venir : ajoute un titre ci-dessus.'}</p>}
-        {montres.length > 0 && visibles.length === 0 && <p className="vide">Aucun jeu ne sort sur cette console : choisis « Toutes » pour tout revoir.</p>}
-        <ul className={affichage === 'grille' ? 'grille' : 'jeux'}>
-          {visibles.map((jeu) => (affichage === 'grille'
-            ? <CarteGrille key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onOuvrir={setOuvert} />
-            : <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} plusProche={cleJeu(jeu) === premier && tri === 'proche' && onglet === 'avenir'} onRetirer={retirerJeu} onOuvrir={setOuvert} />))}
-        </ul>
-      </section>
+          <section className="liste" aria-labelledby="t-liste">
+            <h2 id="t-liste">{vue === 'sortis' ? 'Sortis' : 'À venir'}</h2>
+            {jeux.length > 0 && (
+              <div className="barre-vue">
+                <div className="choix" role="group" aria-label="Affichage">
+                  <button type="button" className="bouton" aria-pressed={affichage === 'liste'} onClick={() => choisirAffichage('liste')}>Liste</button>
+                  <button type="button" className="bouton" aria-pressed={affichage === 'grille'} onClick={() => choisirAffichage('grille')}>Grille</button>
+                </div>
+              </div>
+            )}
+            {jeux.length > 0 && <Filtres machines={machines} filtre={filtre} onFiltre={choisirFiltre} tri={tri} onTri={choisirTri} />}
+            {jeux.length === 0 && <p className="vide">Aucun jeu pour l'instant : cherche un titre dans « À venir ».</p>}
+            {jeux.length > 0 && montres.length === 0 && <p className="vide">{onglet === 'sortis' ? "Aucun jeu n'est encore sorti sur toutes tes machines." : 'Aucun jeu à venir : ajoute un titre ci-dessus.'}</p>}
+            {montres.length > 0 && visibles.length === 0 && <p className="vide">Aucun jeu ne sort sur cette console : choisis « Toutes » pour tout revoir.</p>}
+            <ul className={affichage === 'grille' ? 'grille' : 'jeux'}>
+              {visibles.map((jeu) => (affichage === 'grille'
+                ? <CarteGrille key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onOuvrir={setOuvert} />
+                : <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} plusProche={cleJeu(jeu) === premier && tri === 'proche' && onglet === 'avenir'} onRetirer={retirerJeu} onOuvrir={setOuvert} />))}
+            </ul>
+          </section>
+        </>
+      )}
 
       {ouvert && <Fiche jeu={ouvert} machines={machines} region={region} maintenant={maintenant} onFermer={() => setOuvert(null)} onRetirer={retirerJeu} />}
 
@@ -153,9 +163,8 @@ export default function App() {
           <button type="button" className="bouton" onClick={annulerRetrait}>Annuler</button>
         </div>
       )}
-
-      <Reglages choixTheme={choix} onTheme={choisirTheme} machines={machines} onMachines={choisirMachines} region={region} onRegion={choisirRegion}
-        relais={relais} onRelais={setRelais} code={code} onCode={changerCode} synchro={synchro} onEssai={essai} cleRawg={cleRawg} onCleRawg={setCleRawg} erreur={erreur} />
     </main>
+    <Navigation actuelle={vue} nombres={{ avenir: avenir.length, sortis: sortis.length }} onChoisir={choisirVue} />
+    </>
   )
 }
