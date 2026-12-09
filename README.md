@@ -5,9 +5,10 @@ Xbox Series X|S et PC), avec un message Discord à 5 h 30, heure de Paris, quand
 
 ## État actuel
 
-**Rien n'est codé.** Le dépôt contient la spec (`tasks/spec.md`) et le plan de réalisation (`tasks/plan.md`), écrits et
-validés par Antoni le 21/11/2026, plus les fichiers de règles et de suivi. Pas encore de site en ligne, pas de
-CI, pas de Worker.
+**Le socle (PR 1) est écrit, pas encore fusionné ni en ligne.** Une page vide avec les Réglages : choix du thème
+(Système, Clair, Sombre, qui suit l'appareil), signature AM.31 avec version et date du build, JetBrains Mono embarquée,
+manifeste PWA et service worker écrit à la main pour démarrer hors ligne. Lint, tests unitaires (`theme.js`, `mention.js`)
+et build passent en local. Rien n'a été vu sur un appareil réel. Pas de recherche, pas de Worker, pas de Discord.
 
 Prévu par la spec : une PWA sur GitHub Pages (`antoniman31.github.io/Game_Timer/`, React 19 et Vite), un Worker Cloudflare
 `game-timer-proxy` qui interroge IGDB (RAWG en repli) et envoie les messages Discord par son cron.

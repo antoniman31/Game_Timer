@@ -59,3 +59,15 @@ Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit 3b64bd
 ### Règles communes mises à jour — 03/12/2026
 
 Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit 654227d), par la propagation automatique.
+
+### Le socle, PR 1 (T0) — 09/12/2026
+
+Premier code du dépôt, sur le modèle de game-library. Choisis avec Antoni : cinq dépendances seulement (react, react-dom,
+vite, @vitejs/plugin-react, oxlint), service worker écrit à la main plutôt que vite-plugin-pwa, signature AM.31 reprise de
+game-library. JetBrains Mono est embarquée depuis gta6-backend (aucun appel à un serveur tiers). Le blanc sur l'accent
+sombre ne donnait que 3,7:1 : le texte des boutons actifs est donc sombre dans le thème sombre. Mesuré en local sur un
+écran de 412 px : zones tactiles de 48 px, pire contraste 4,96:1 (sombre) et 5,53:1 (clair), aucun débordement, aucune
+erreur console, page rechargée hors ligne. Le test de `theme.js` a été vu échouer sur une version cassée. Pas de `verif:ui`
+ni de job « Interface » : Playwright est une dépendance de plus, à demander. Erreur corrigée en route : j'avais annoncé
+oxlint 2.0.0 à Antoni, la version courante est 1.97.0 (2.0.0 est celle de vite-plugin-pwa).
+

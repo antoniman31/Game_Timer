@@ -1,0 +1,19 @@
+{
+  "id": "/Game_Timer/",
+  "name": "Game Timer",
+  "short_name": "Game Timer",
+  "description": "Compte à rebours des sorties de jeux vidéo, console par console.",
+  "lang": "fr",
+  "start_url": "/Game_Timer/",
+  "scope": "/Game_Timer/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0d0f",
+  "theme_color": "#0a0d0f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-192-maskable.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
