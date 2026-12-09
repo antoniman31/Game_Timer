@@ -154,5 +154,5 @@ export function messageEssai(liste, maintenantMs, combien = 3) {
   const evenements = [...groupes.values()].slice(0, combien);
   const fabrique = message({ evenements, semaine: [] }, { maintenantMs, test: true });
   if (fabrique) return fabrique;
-  return { content: '**TEST** — essai manuel, rien n\'a changé. Ta liste n\'a aucune sortie exacte à venir sur tes machines.', embeds: [], allowed_mentions: { parse: [] } };
+  return { content: '**TEST** — essai manuel, rien n\'a changé. Aucune sortie exacte à venir sur tes machines.', embeds: [], allowed_mentions: { parse: [] } };
 }

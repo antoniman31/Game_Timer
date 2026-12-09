@@ -19,7 +19,7 @@ test('le client n\'envoie que q (ou les ids) au bon chemin', async () => {
 });
 
 test('relais absent, injoignable ou en erreur : une phrase qui dit quoi faire', async () => {
-  await assert.rejects(rechercherJeux('', 'x'), (e) => e instanceof ErreurApi && /renseigne son adresse/.test(e.message));
+  await assert.rejects(rechercherJeux('', 'x'), (e) => e instanceof ErreurApi && /ajoute son adresse/.test(e.message));
   await assert.rejects(rechercherJeux('https://relais.test', 'x', { fetchFn: async () => { throw new TypeError('réseau'); } }), /injoignable/);
   await assert.rejects(rechercherJeux('https://relais.test', 'x', { fetchFn: reponse({ erreur: 'IGDB limite les requêtes à 4 par seconde : réessaie dans un instant.' }, 429) }), /4 par seconde/);
   await assert.rejects(rechercherJeux('https://relais.test', 'x', { fetchFn: async () => new Response('<html>', { status: 502 }) }), /injoignable/);
@@ -38,7 +38,7 @@ test('RAWG : la clé part en paramètre encodé, la réponse est normalisée', a
 });
 
 test('RAWG : sans clé, clé refusée, réseau coupé — chaque erreur dit quoi faire', async () => {
-  await assert.rejects(rechercherRawg('', 'x'), /Aucune clé RAWG/);
+  await assert.rejects(rechercherRawg('', 'x'), /Pas de clé RAWG/);
   await assert.rejects(testerCleRawg('mauvaise', { fetchFn: async () => new Response('{}', { status: 401 }) }), /refuse cette clé/);
   await assert.rejects(testerCleRawg('k', { fetchFn: async () => { throw new TypeError('x'); } }), /injoignable/);
   await assert.rejects(testerCleRawg('k', { fetchFn: async () => new Response('{}', { status: 500 }) }), /injoignable/);
@@ -64,7 +64,7 @@ test('copie de la liste : le code part dans l\'en-tête X-Code-Liste, jamais dan
 
 test('copie de la liste : relais absent ou refus du relais, une phrase qui dit quoi faire', async () => {
   const { deposerListe, envoyerEssai } = await import('./api.js');
-  await assert.rejects(deposerListe('', 'X', {}), /renseigne son adresse/);
+  await assert.rejects(deposerListe('', 'X', {}), /ajoute son adresse/);
   await assert.rejects(envoyerEssai('https://relais.test', 'X', { fetchFn: async () => new Response('{"erreur":"Génère ton code."}', { status: 400 }) }), /Génère ton code/);
 });
 
@@ -129,7 +129,7 @@ test('RAWG : le détail part sur /games/{id} avec la clé encodée, l\'id est va
   assert.deepEqual(r.fiche.modes, ['solo']);
   assert.equal(r.image, 'https://media.rawg.io/x.jpg');
   for (const mauvais of ['42', 0, -1, 1.5, '../x', NaN]) await assert.rejects(lireRawg('k', mauvais, { fetchFn: async () => json({}) }), ErreurApi);
-  await assert.rejects(lireRawg('', 42), /Aucune clé RAWG/);
+  await assert.rejects(lireRawg('', 42), /Pas de clé RAWG/);
   await assert.rejects(lireRawg('k', 42, { fetchFn: async () => json({}, 401) }), /refuse cette clé/);
 });
 
@@ -146,7 +146,7 @@ test('jaquettes SteamGridDB : le client n\'envoie que q ou l\'id au relais, et r
 });
 
 test('jaquettes SteamGridDB : sans relais, id invalide ou erreur du relais, une phrase qui dit quoi faire', async () => {
-  await assert.rejects(chercherJaquettes('', 'x'), /renseigne son adresse/);
-  for (const id of ['5', 0, -1, 1.5, NaN, undefined]) await assert.rejects(lireJaquettes('https://relais.test', id, { fetchFn: reponse({}) }), (e) => e instanceof ErreurApi && /identifiant valide/.test(e.message), String(id));
-  await assert.rejects(chercherJaquettes('https://relais.test', 'x', { fetchFn: reponse({ erreur: "Le relais n'a pas sa clé SteamGridDB : ajoute le secret SGDB_API_KEY au Worker." }, 500) }), /SGDB_API_KEY/);
+  await assert.rejects(chercherJaquettes('', 'x'), /ajoute son adresse/);
+  for (const id of ['5', 0, -1, 1.5, NaN, undefined]) await assert.rejects(lireJaquettes('https://relais.test', id, { fetchFn: reponse({}) }), (e) => e instanceof ErreurApi && /Jeu invalide/.test(e.message), String(id));
+  await assert.rejects(chercherJaquettes('https://relais.test', 'x', { fetchFn: reponse({ erreur: "Clé SteamGridDB absente : ajoute SGDB_API_KEY au Worker." }, 500) }), /SGDB_API_KEY/);
 });

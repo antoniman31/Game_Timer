@@ -31,7 +31,7 @@ function entetesCors(origine) {
 
 // Jeton Twitch (« client credentials »), gardé en KV jusqu'à son expiration. `renouveler` force un nouveau jeton après un 401.
 export async function jetonTwitch(env, { renouveler = false } = {}) {
-  if (!env.TWITCH_CLIENT_ID || !env.TWITCH_CLIENT_SECRET) throw new ErreurRelais(500, "Le relais n'a pas ses identifiants Twitch : ajoute les secrets TWITCH_CLIENT_ID et TWITCH_CLIENT_SECRET au Worker.");
+  if (!env.TWITCH_CLIENT_ID || !env.TWITCH_CLIENT_SECRET) throw new ErreurRelais(500, "Identifiants Twitch absents : ajoute TWITCH_CLIENT_ID et TWITCH_CLIENT_SECRET au Worker.");
   if (!renouveler && env.GT_KV) {
     try {
       const gardé = await env.GT_KV.get(CLE_JETON, 'json');
@@ -41,9 +41,9 @@ export async function jetonTwitch(env, { renouveler = false } = {}) {
   const url = `https://id.twitch.tv/oauth2/token?client_id=${encodeURIComponent(env.TWITCH_CLIENT_ID)}&client_secret=${encodeURIComponent(env.TWITCH_CLIENT_SECRET)}&grant_type=client_credentials`;
   let rep;
   try { rep = await fetch(url, { method: 'POST' }); } catch { throw new ErreurRelais(502, "Twitch est injoignable : réessaie dans un instant."); }
-  if (!rep.ok) throw new ErreurRelais(502, "Twitch a refusé l'identification du relais : vérifie les secrets TWITCH_CLIENT_ID et TWITCH_CLIENT_SECRET.");
+  if (!rep.ok) throw new ErreurRelais(502, "Twitch refuse les identifiants : vérifie TWITCH_CLIENT_ID et TWITCH_CLIENT_SECRET.");
   const corps = await rep.json().catch(() => null);
-  if (!corps || typeof corps.access_token !== 'string' || !Number.isFinite(corps.expires_in)) throw new ErreurRelais(502, "Twitch a répondu dans un format inattendu : réessaie plus tard.");
+  if (!corps || typeof corps.access_token !== 'string' || !Number.isFinite(corps.expires_in)) throw new ErreurRelais(502, "Réponse Twitch illisible : réessaie plus tard.");
   if (env.GT_KV) {
     try { await env.GT_KV.put(CLE_JETON, JSON.stringify({ jeton: corps.access_token, expireLe: Date.now() + corps.expires_in * 1000 }), { expirationTtl: Math.max(60, Math.floor(corps.expires_in)) }); } catch { /* le cache est facultatif */ }
   }
@@ -59,14 +59,14 @@ export async function appelIgdb(env, corps) {
   const appeler = async (jeton) => {
     try {
       return await fetch('https://api.igdb.com/v4/games', { method: 'POST', headers: { 'Client-ID': env.TWITCH_CLIENT_ID, Authorization: `Bearer ${jeton}`, Accept: 'application/json' }, body: corps });
-    } catch { throw new ErreurRelais(502, 'IGDB est injoignable : réessaie dans un instant.'); }
+    } catch { throw new ErreurRelais(502, 'IGDB injoignable : réessaie dans un instant.'); }
   };
   let rep = await appeler(await jetonTwitch(env));
   if (rep.status === 401) rep = await appeler(await jetonTwitch(env, { renouveler: true }));
   if (rep.status === 429) throw new ErreurRelais(429, 'IGDB limite les requêtes à 4 par seconde : réessaie dans un instant.');
-  if (!rep.ok) throw new ErreurRelais(502, "IGDB a répondu par une erreur : réessaie, et vérifie les secrets Twitch si elle persiste.");
+  if (!rep.ok) throw new ErreurRelais(502, "Erreur IGDB : réessaie, puis vérifie les secrets Twitch.");
   const donnees = await rep.json().catch(() => null);
-  if (!Array.isArray(donnees)) throw new ErreurRelais(502, 'IGDB a répondu dans un format inattendu : réessaie plus tard.');
+  if (!Array.isArray(donnees)) throw new ErreurRelais(502, 'Réponse IGDB illisible : réessaie plus tard.');
   return donnees;
 }
 
@@ -75,14 +75,14 @@ const SGDB = 'https://www.steamgriddb.com/api/v2';
 
 // La clé part dans l'en-tête Authorization de CET appel seulement : aucune réponse, aucun message d'erreur ni journal ne la contient.
 export async function appelSgdb(env, chemin) {
-  if (!env.SGDB_API_KEY) throw new ErreurRelais(500, "Le relais n'a pas sa clé SteamGridDB : ajoute le secret SGDB_API_KEY au Worker.");
+  if (!env.SGDB_API_KEY) throw new ErreurRelais(500, "Clé SteamGridDB absente : ajoute SGDB_API_KEY au Worker.");
   let rep;
   try { rep = await fetch(`${SGDB}${chemin}`, { headers: { Authorization: `Bearer ${env.SGDB_API_KEY}`, Accept: 'application/json' } }); } catch { throw new ErreurRelais(502, 'SteamGridDB est injoignable : réessaie dans un instant.'); }
-  if (rep.status === 401 || rep.status === 403) throw new ErreurRelais(502, 'SteamGridDB a refusé la clé du relais : vérifie le secret SGDB_API_KEY.');
+  if (rep.status === 401 || rep.status === 403) throw new ErreurRelais(502, 'SteamGridDB refuse la clé : vérifie SGDB_API_KEY.');
   if (rep.status === 429) throw new ErreurRelais(429, 'SteamGridDB limite les requêtes : réessaie dans un instant.');
-  if (!rep.ok) throw new ErreurRelais(502, 'SteamGridDB a répondu par une erreur : réessaie plus tard.');
+  if (!rep.ok) throw new ErreurRelais(502, 'Erreur SteamGridDB : réessaie plus tard.');
   const donnees = await rep.json().catch(() => null);
-  if (!donnees || !Array.isArray(donnees.data)) throw new ErreurRelais(502, 'SteamGridDB a répondu dans un format inattendu : réessaie plus tard.');
+  if (!donnees || !Array.isArray(donnees.data)) throw new ErreurRelais(502, 'Réponse SteamGridDB illisible : réessaie plus tard.');
   return donnees.data;
 }
 
@@ -93,7 +93,7 @@ export async function empreinte(code) {
 }
 
 const codeDe = (request) => { const c = request.headers.get('X-Code-Liste') ?? ''; return CODE.test(c) ? c : ''; };
-const MESSAGE_CODE = 'Le code de liste est absent ou invalide : génère-le dans Réglages.';
+const MESSAGE_CODE = 'Code absent ou invalide : génère-le dans Réglages.';
 
 // Entrée non fiable : la liste reçue est revalidée entrée par entrée avant d'être gardée.
 export function validerListe(brut) {
@@ -171,7 +171,7 @@ async function lireCorps(request) {
 
 export async function traiter(request, env) {
   const origine = request.headers.get('Origin');
-  if (!ORIGINES.includes(origine)) return erreur(403, "Ce site n'est pas autorisé à utiliser le relais.", {});
+  if (!ORIGINES.includes(origine)) return erreur(403, "Site non autorisé sur ce relais.", {});
   const cors = entetesCors(origine);
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   const { pathname } = new URL(request.url);
@@ -199,20 +199,20 @@ export async function traiter(request, env) {
     }
     if (pathname === '/sgdb/grilles') {
       const { id } = (await lireCorps(request)) ?? {};
-      if (!Number.isSafeInteger(id) || id <= 0) return erreur(400, "L'identifiant du jeu est invalide : choisis un jeu dans les résultats.", cors);
+      if (!Number.isSafeInteger(id) || id <= 0) return erreur(400, "Jeu invalide : choisis un résultat.", cors);
       return json({ data: grillesSgdb(await appelSgdb(env, `/grids/game/${id}?dimensions=600x900`)) }, 200, cors);
     }
     return erreur(404, 'Adresse inconnue.', cors);
   } catch (e) {
     if (e instanceof ErreurRelais) return erreur(e.statut, e.message, cors);
-    return erreur(500, 'Le relais a rencontré une erreur inattendue : réessaie plus tard.', cors);
+    return erreur(500, 'Erreur du relais : réessaie plus tard.', cors);
   }
 }
 
 async function routeListe(request, env, cors) {
   const code = codeDe(request);
   if (!code) return erreur(400, MESSAGE_CODE, cors);
-  if (!env.GT_KV) return erreur(500, "Le relais n'a pas de stockage KV : déploie le Worker avec son namespace GT_KV.", cors);
+  if (!env.GT_KV) return erreur(500, "Stockage KV absent : déploie le Worker avec le namespace GT_KV.", cors);
   const cle = `liste:${await empreinte(code)}`;
   if (request.method === 'GET') {
     const liste = await env.GT_KV.get(cle, 'json');
@@ -235,18 +235,18 @@ async function routeEssai(request, env, cors) {
   if (request.method !== 'POST') return erreur(405, 'Cette adresse n\'accepte que POST.', cors);
   const code = codeDe(request);
   if (!code) return erreur(400, MESSAGE_CODE, cors);
-  if (!env.GT_KV) return erreur(500, "Le relais n'a pas de stockage KV : déploie le Worker avec son namespace GT_KV.", cors);
-  if (!env.DISCORD_WEBHOOK_URL) return erreur(500, "Le relais n'a pas de webhook Discord : ajoute le secret DISCORD_WEBHOOK_URL au Worker.", cors);
+  if (!env.GT_KV) return erreur(500, "Stockage KV absent : déploie le Worker avec le namespace GT_KV.", cors);
+  if (!env.DISCORD_WEBHOOK_URL) return erreur(500, "Webhook Discord absent : ajoute DISCORD_WEBHOOK_URL au Worker.", cors);
   const hash = await empreinte(code);
   const liste = await env.GT_KV.get(`liste:${hash}`, 'json');
-  if (!liste) return erreur(404, "Aucune liste n'est enregistrée pour ce code : attends l'envoi de ta liste, puis réessaie.", cors);
+  if (!liste) return erreur(404, "Aucune liste pour ce code : attends son envoi, puis réessaie.", cors);
   const dernier = Number(await env.GT_KV.get(`essai:${hash}`)) || 0;
-  if (Date.now() - dernier < ESSAI_PAUSE_MS) return erreur(429, "Un essai vient d'être envoyé : attends une minute avant d'en envoyer un autre.", cors);
+  if (Date.now() - dernier < ESSAI_PAUSE_MS) return erreur(429, "Essai déjà envoyé : attends une minute.", cors);
   await env.GT_KV.put(`essai:${hash}`, String(Date.now()), { expirationTtl: 120 });
   const retour = {};
   const envoye = await envoyerDiscord(env, messageEssai(liste, Date.now()), retour);
   await noterWebhook(env, hash, envoye, retour.statut);
-  if (!envoye) return erreur(502, "Discord a refusé le message : vérifie le webhook du salon dans les secrets du Worker.", cors);
+  if (!envoye) return erreur(502, "Discord refuse le message : vérifie le webhook dans les secrets du Worker.", cors);
   return json({ ok: true }, 200, cors);
 }
 

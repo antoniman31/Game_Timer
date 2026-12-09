@@ -31,7 +31,7 @@ test('écrire le relais : adresse invalide refusée avec une phrase, vide efface
   const s = faux();
   assert.deepEqual(ecrireRelais('https://relais.test', s), { ok: true, adresse: 'https://relais.test' });
   assert.equal(lireRelais(s), 'https://relais.test');
-  assert.match(ecrireRelais('pas une adresse', s).raison, /adresse https complète/);
+  assert.match(ecrireRelais('pas une adresse', s).raison, /https complète, sans chemin/);
   assert.equal(lireRelais(s), 'https://relais.test', 'une adresse refusée n\'écrase rien');
   assert.deepEqual(ecrireRelais('  ', s), { ok: true, adresse: '' });
   assert.equal(lireRelais(s), '');
@@ -63,7 +63,7 @@ test('clé RAWG : round-trip, caractères étrangers refusés, vide efface, stoc
   const s = faux();
   assert.equal(ecrireCleRawg('  abc123-DEF_9  ', s).ok, true);
   assert.equal(lireCleRawg(s), 'abc123-DEF_9');
-  assert.match(ecrireCleRawg('abc 12"', s).raison, /caractères inattendus/);
+  assert.match(ecrireCleRawg('abc 12"', s).raison, /Clé invalide/);
   assert.equal(lireCleRawg(s), 'abc123-DEF_9', 'une clé refusée n\'écrase rien');
   assert.equal(ecrireCleRawg('', s).ok, true);
   assert.equal(lireCleRawg(s), '');

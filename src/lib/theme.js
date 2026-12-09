@@ -25,7 +25,7 @@ export function ecrireChoix(choix, stockage = globalThis.localStorage) {
     if (choix === 'systeme') stockage.removeItem(CLE); else stockage.setItem(CLE, choix);
     return { ok: true };
   } catch {
-    return { ok: false, raison: "Le réglage n'a pas pu être enregistré : le stockage du navigateur est indisponible ou plein. Libère de la place ou autorise-le, puis réessaie." };
+    return { ok: false, raison: "Réglage non enregistré : stockage du navigateur plein ou bloqué. Libère de la place, puis réessaie." };
   }
 }
 

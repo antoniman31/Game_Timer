@@ -35,7 +35,7 @@ test('chaque règle a son message d\'une phrase : titre, jour impossible, mois, 
   assert.match(e(brouillon([ligne({ precision: 'mois', mois: '2027-13' })]))['sortie-0'], /mois/);
   assert.match(e(brouillon([ligne({ precision: 'annee', annee: '1899' })]))['sortie-0'], /entre 1990 et 2100/);
   assert.match(e(brouillon([ligne({ precision: 'annee', annee: '2101' })]))['sortie-0'], /entre 1990 et 2100/);
-  assert.match(e(brouillon([ligne({ precision: 'trimestre', trimestre: '5', annee: '2027' })]))['sortie-0'], /trimestre/);
+  assert.match(e(brouillon([ligne({ precision: 'trimestre', trimestre: '5', annee: '2027' })]))['sortie-0'], /Trimestre et année/);
   assert.match(e(brouillon([ligne({ precision: 'inconnue' })]))['sortie-0'], /précision/);
   assert.match(e(brouillon([]) ).sorties, /au moins une console/);
   const doublon = e(brouillon([ligne({ jour: '2027-03-12' }), ligne({ jour: '2027-04-01' })]));

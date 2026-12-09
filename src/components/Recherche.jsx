@@ -33,7 +33,7 @@ export default function Recherche({ relais, cleRawg, machines, onAjouter, onMain
         try { jeux = await rechercherRawg(cleRawg, texte, { signal: c.signal }); if (jeux.length) echec = '' } catch (e) { if (e.name === 'AbortError') return; echec = echec || e.message }
       }
       setResultats(jeux)
-      if (jeux.length) { setMessage(jeux[0].source === 'rawg' ? "IGDB n'a rien rendu : résultats RAWG, avec une date globale." : ''); setEtat('repos') }
+      if (jeux.length) { setMessage(jeux[0].source === 'rawg' ? "Pas chez IGDB : résultats RAWG (date globale)." : ''); setEtat('repos') }
       else if (echec) { setMessage(echec); setEtat('erreur') }
       else setEtat('vide')
     }, DELAI_MS)
@@ -66,7 +66,7 @@ export default function Recherche({ relais, cleRawg, machines, onAjouter, onMain
       </label>
       <div role="status" aria-live="polite" className="dim">
         {etatAffiche === 'chargement' && 'Recherche en cours…'}
-        {etatAffiche === 'vide' && 'Aucun jeu à venir trouvé pour ce nom : essaie un autre titre.'}
+        {etatAffiche === 'vide' && 'Aucun jeu à venir pour ce nom.'}
         {etatAffiche === 'repos' && message}
         {retour}
       </div>

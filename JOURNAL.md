@@ -235,3 +235,13 @@ Tests : 179 au lieu de 170 ; onze versions cassées exprès (sans Bearer, chemin
 un message, http permis, doublons, clé absente, réponse brute, limite de débit…) ont chacune fait échouer un test. Essai local dans Chromium
 (360, 412 et 900 px, deux thèmes, relais simulé) : miniatures d'au moins 82 × 122 px, aucun débordement, choix au clavier, aucune erreur de
 console. Rien vu chez le vrai SteamGridDB ni sur un appareil réel ; le Worker n'a pas été redéployé hors CI.
+
+### Textes plus courts — 09/12/2026
+
+Audit demandé par Antoni : les textes de l'appli, du Worker et du message Discord de 40 caractères ou plus étaient trop longs. 57 textes
+resserrés (37 dans l'appli, 20 dans le Worker et le message TEST), tous en « ce qui s'est passé : le geste » en une phrase. Sur les 37 de
+l'appli, de 3 386 à 2 200 caractères (−35 %) ; sur les 20 du Worker, de 1 523 à 1 098 (−28 %). Les textes courts (boutons, libellés, titres de
+jalon Discord) n'ont pas été touchés. Dix tests qui vérifient ces phrases ont échoué sur l'ancien texte et passent sur le nouveau ; les autres
+textes changés n'ont pas de test dédié. Essai local dans Chromium (360 et 412 px, deux thèmes) : liste vide et recherche sans relais
+affichent les nouveaux textes, sans débordement ni erreur de console ; le message de relais invalide n'a pas été vu à l'écran (couvert par son
+test). Rien vu sur un appareil réel ; le Worker n'a pas été redéployé hors CI.

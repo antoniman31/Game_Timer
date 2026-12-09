@@ -5,7 +5,7 @@ import { triValide } from './tri.js';
 
 export const CLE_MACHINES = 'gt_machines';
 export const CLE_RELAIS = 'gt_relais';
-const ERREUR_ECRITURE = "Le réglage n'a pas pu être enregistré : le stockage du navigateur est indisponible ou plein. Libère de la place ou autorise-le, puis réessaie.";
+const ERREUR_ECRITURE = "Réglage non enregistré : stockage du navigateur plein ou bloqué. Libère de la place, puis réessaie.";
 
 export function lireMachines(stockage = globalThis.localStorage) {
   try { return machinesValides(JSON.parse(stockage.getItem(CLE_MACHINES))); } catch { return machinesValides(null); }
@@ -34,7 +34,7 @@ export function lireRelais(stockage = globalThis.localStorage) {
 export function ecrireRelais(texte, stockage = globalThis.localStorage) {
   const vide = typeof texte === 'string' && texte.trim() === '';
   const adresse = vide ? '' : adresseRelaisValide(texte);
-  if (!vide && !adresse) return { ok: false, raison: "Cette adresse n'est pas valide : écris l'adresse https complète du relais, sans chemin (par exemple https://game-timer-proxy.mon-compte.workers.dev)." };
+  if (!vide && !adresse) return { ok: false, raison: "Adresse invalide : https complète, sans chemin (ex. https://game-timer-proxy.moi.workers.dev)." };
   try { if (adresse) stockage.setItem(CLE_RELAIS, adresse); else stockage.removeItem(CLE_RELAIS); return { ok: true, adresse }; } catch { return { ok: false, raison: ERREUR_ECRITURE }; }
 }
 
@@ -67,6 +67,6 @@ export function lireCleRawg(stockage = globalThis.localStorage) {
 }
 export function ecrireCleRawg(cle, stockage = globalThis.localStorage) {
   const propre = typeof cle === 'string' ? cle.trim().slice(0, 100) : '';
-  if (/[^\w-]/.test(propre)) return { ok: false, raison: "Cette clé contient des caractères inattendus : recopie-la telle quelle depuis ton compte RAWG, sans espace ni guillemet." };
+  if (/[^\w-]/.test(propre)) return { ok: false, raison: "Clé invalide : recopie-la telle quelle, sans espace ni guillemet." };
   return ecrire(CLE_CLES, propre ? JSON.stringify({ rawg: propre }) : '', stockage);
 }
