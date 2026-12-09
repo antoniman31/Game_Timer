@@ -17,8 +17,7 @@
    trois jeux à la main contre leur page IGDB.
 5. **Vérifier le cron** : le lendemain d'un déploiement, le message part-il à 5 h 30 ? Simuler un report en changeant une date
    dans la liste copiée. Vérifier la sonnerie du S26 à 5 h 30 en mode Ne pas déranger.
-7. **Icônes Material Symbols** : seules celles de la barre de navigation, du « + » et de « Filtres » sont embarquées (`Icone.jsx`) ;
-   les autres boutons restent en texte.
+7. **Icônes Material Symbols** : la navigation, « + », « Filtres », les quatre affichages, « Chercher » / « À la main », « Fermer », « Modifier », « Supprimer » et « Enregistrer » en ont (`Icone.jsx`, 14 tracés) ; les autres boutons (Abandonner, Ignorer, Générer mon code, Message TEST, Monde / Europe, Toutes, les « Chercher sur… » de la fiche) restent en texte, leur libellé suffit. Sur le S26 : les quatre affichages tiennent sur une ligne à 360 px, icône au-dessus du libellé.
 9. **Ajout et modification à la main** : sur le S26, ouvrir « + » > « À la main », taper un titre (le clavier ne doit pas se fermer
    à chaque lettre), choisir les quatre précisions de date, enregistrer, puis modifier la fiche d'un jeu IGDB (changer la date doit afficher
    « Dates modifiées à la main ») et vérifier qu'Échap ou un tap hors de la feuille demande confirmation quand une saisie est en cours.

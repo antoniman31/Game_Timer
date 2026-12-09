@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import LigneSortie from './LigneSortie.jsx'
+import Icone from './Icone.jsx'
 import Frise from './Frise.jsx'
 import { Compteur } from './Compteur.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
@@ -71,9 +72,9 @@ export default function Fiche({ jeu, machines, region, maintenant, onFermer, onR
           </div>
         )}
         <div className="choix">
-          <button type="button" className="bouton" onClick={onFermer}>Fermer</button>
-          <button type="button" className="bouton" onClick={() => onModifier(jeu)}>Modifier</button>
-          <button type="button" className="bouton" onClick={() => { onRetirer(jeu); onFermer() }}>Supprimer</button>
+          <button type="button" className="bouton bouton--avec-icone" onClick={onFermer}><Icone nom="fermer" /> Fermer</button>
+          <button type="button" className="bouton bouton--avec-icone" onClick={() => onModifier(jeu)}><Icone nom="modifier" /> Modifier</button>
+          <button type="button" className="bouton bouton--avec-icone" onClick={() => { onRetirer(jeu); onFermer() }}><Icone nom="supprimer" /> Supprimer</button>
         </div>
       </div>
     </dialog>
