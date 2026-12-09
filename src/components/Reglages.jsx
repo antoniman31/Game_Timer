@@ -20,13 +20,13 @@ export default function Reglages({ choixTheme, onTheme, machines, onMachines, re
 
   const generer = () => {
     const r = onCode(genererCode())
-    setRetourCode(r.ok ? 'Code généré. Garde-le : il ouvre ta liste sur un autre appareil.' : r.raison)
+    setRetourCode(r.ok ? 'Code généré. Garde-le : il ouvre ta liste ailleurs.' : r.raison)
     setCodeVisible(false)
   }
   const reprendre = (e) => {
     e.preventDefault()
     const c = normaliserCode(saisie)
-    if (!c) { setRetourCode('Ce code est invalide : il fait 26 caractères (chiffres et lettres, sans I, L, O ni U). Recopie-le en entier.'); return }
+    if (!c) { setRetourCode('Code invalide : 26 caractères, sans I, L, O ni U.'); return }
     const r = onCode(c)
     setRetourCode(r.ok ? 'Code enregistré.' : r.raison)
     if (r.ok) setSaisie('')
@@ -102,7 +102,7 @@ export default function Reglages({ choixTheme, onTheme, machines, onMachines, re
 
       <section className="carte">
       <h3 id="t-code">Liste et Discord</h3>
-      <p className="dim">Le relais garde une copie de ta liste pour le message de 5 h 30. Elle n'est lisible qu'avec ton code.</p>
+      <p className="dim">Copie de ta liste pour le message de 5 h 30, lisible avec ton code seul.</p>
       {code ? (
         <div className="choix">
           <button type="button" className="bouton" aria-pressed={codeVisible} onClick={() => setCodeVisible(!codeVisible)}>{codeVisible ? 'Masquer le code' : 'Afficher le code'}</button>
@@ -112,7 +112,7 @@ export default function Reglages({ choixTheme, onTheme, machines, onMachines, re
         <div className="choix"><button type="button" className="bouton" onClick={generer}>Générer mon code</button></div>
       )}
       {code && codeVisible && <p className="code" aria-label="Ton code de liste">{code}</p>}
-      {code && <p className="dim" role="status">{!relais ? 'Renseigne l\'adresse du relais pour envoyer ta liste.' : synchro === 'webhook' ? 'Discord refuse le webhook du salon (supprimé ou révoqué) : crée-en un nouveau et remplace le secret DISCORD_WEBHOOK_URL du Worker.' : synchro === 'echec' ? 'Liste non envoyée au relais : vérifie ta connexion, elle sera renvoyée au prochain changement.' : synchro === 'ok' ? 'Liste envoyée au relais.' : 'Liste pas encore envoyée.'}</p>}
+      {code && <p className="dim" role="status">{!relais ? 'Renseigne l\'adresse du relais pour envoyer ta liste.' : synchro === 'webhook' ? 'Webhook Discord refusé : crée-en un et remplace DISCORD_WEBHOOK_URL.' : synchro === 'echec' ? 'Liste non envoyée : vérifie ta connexion, nouvel essai au prochain changement.' : synchro === 'ok' ? 'Liste envoyée au relais.' : 'Liste pas encore envoyée.'}</p>}
       <form onSubmit={reprendre} className="relais">
         <label className="champ">
           <span className="champ__libelle">Reprendre un code existant</span>

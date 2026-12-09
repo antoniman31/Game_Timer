@@ -7,7 +7,7 @@ import { validerFiche } from './fiche.js';
 export const CLE = 'gt_v1';
 // Un jeu IGDB et un jeu RAWG peuvent avoir le même numéro : l'unicité se juge sur la source ET l'identifiant.
 export const cleJeu = (j) => `${j.source}:${j.igdbId}`;
-const ERREUR_ECRITURE = "La liste n'a pas pu être enregistrée : le stockage du navigateur est indisponible ou plein. Libère de la place ou autorise-le, puis réessaie.";
+const ERREUR_ECRITURE = "Liste non enregistrée : stockage du navigateur plein ou bloqué. Libère de la place, puis réessaie.";
 const IMAGE_ID = /^[a-z0-9]{6,40}$/i;
 export { urlHttps };
 
@@ -45,11 +45,11 @@ export function pourRelais(jeu) {
 // Lit la liste ; renvoie aussi le nombre d'entrées écartées et une alerte si le stockage est illisible.
 export function lireListe(stockage = globalThis.localStorage) {
   let brut;
-  try { brut = stockage.getItem(CLE); } catch { return { jeux: [], ecartees: 0, alerte: "Le stockage du navigateur est illisible : la liste n'a pas pu être chargée. Autorise le stockage du site, puis recharge la page." }; }
+  try { brut = stockage.getItem(CLE); } catch { return { jeux: [], ecartees: 0, alerte: "Stockage illisible, liste non chargée : autorise le stockage du site, puis recharge." }; }
   if (brut === null) return { jeux: [], ecartees: 0, alerte: '' };
   let donnees;
-  try { donnees = JSON.parse(brut); } catch { return { jeux: [], ecartees: 0, alerte: "La liste enregistrée est abîmée et n'a pas été chargée : exporte-la ou vide-la dans Réglages avant d'ajouter des jeux." }; }
-  if (!Array.isArray(donnees)) return { jeux: [], ecartees: 0, alerte: "La liste enregistrée est abîmée et n'a pas été chargée : exporte-la ou vide-la dans Réglages avant d'ajouter des jeux." };
+  try { donnees = JSON.parse(brut); } catch { return { jeux: [], ecartees: 0, alerte: "Liste abîmée, non chargée : exporte-la ou vide-la dans Réglages avant d'ajouter des jeux." }; }
+  if (!Array.isArray(donnees)) return { jeux: [], ecartees: 0, alerte: "Liste abîmée, non chargée : exporte-la ou vide-la dans Réglages avant d'ajouter des jeux." };
   const vus = new Set();
   const jeux = [];
   for (const e of donnees) {
@@ -89,7 +89,7 @@ export function reinserer(jeux, jeu, position) {
 // écraserait la correction. Un simple changement de titre ne fige rien. N'écrit pas : l'appelant écrit puis affiche l'échec.
 export function modifierJeu(jeux, cle, valeurs, { machines }) {
   const i = jeux.findIndex((j) => cleJeu(j) === cle);
-  if (i < 0) return { ok: false, raison: "Ce jeu n'est plus dans ta liste : ferme la fiche et recommence." };
+  if (i < 0) return { ok: false, raison: "Ce jeu n'est plus dans ta liste : ferme la fiche." };
   const ancien = jeux[i];
   const datesChangees = JSON.stringify(ancien.sorties) !== JSON.stringify(valeurs.sorties);
   const brouillon = {
@@ -102,6 +102,6 @@ export function modifierJeu(jeux, cle, valeurs, { machines }) {
     ...(datesChangees && ancien.source === 'igdb' ? { modifie: true } : {}),
   };
   const jeu = validerEntree({ ...brouillon, horsMachines: horsMachines(brouillon, machines) });
-  if (!jeu) return { ok: false, raison: "Les informations saisies n'ont pas pu être enregistrées : vérifie le titre et les dates." };
+  if (!jeu) return { ok: false, raison: "Enregistrement impossible : vérifie le titre et les dates." };
   return { ok: true, jeu, jeux: [...jeux.slice(0, i), jeu, ...jeux.slice(i + 1)] };
 }

@@ -25,7 +25,7 @@ export function ecrireCode(code, stockage = globalThis.localStorage) {
     if (!code) stockage.removeItem(CLE_CODE); else stockage.setItem(CLE_CODE, code);
     return { ok: true };
   } catch {
-    return { ok: false, raison: "Le code n'a pas pu être enregistré sur cet appareil : libère de la place ou autorise le stockage du site, puis réessaie." };
+    return { ok: false, raison: "Code non enregistré : libère de la place ou autorise le stockage du site." };
   }
 }
 

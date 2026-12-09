@@ -437,15 +437,15 @@ test('SteamGridDB : les jaquettes d\'un jeu partent sur un chemin fixe, seul un 
   assert.equal(a.length, 1, 'aucun appel pour un identifiant invalide');
 });
 
-test('SteamGridDB : clé absente, refusée, limite de débit, panne, format inattendu : une phrase qui dit quoi faire, jamais la clé', async () => {
+test('SteamGridDB : clé absente, refusée, limite de débit, panne, réponse illisible : une phrase qui dit quoi faire, jamais la clé', async () => {
   const cas = [
     [null, 500, /SGDB_API_KEY/],
-    [{ statut: 401, corps: {} }, 502, /refusé la clé/],
-    [{ statut: 403, corps: {} }, 502, /refusé la clé/],
+    [{ statut: 401, corps: {} }, 502, /refuse la clé/],
+    [{ statut: 403, corps: {} }, 502, /refuse la clé/],
     [{ statut: 429, corps: {} }, 429, /limite les requêtes/],
-    [{ statut: 500, corps: {} }, 502, /erreur/],
-    [{ statut: 200, corps: 'pas du json' }, 502, /format inattendu/],
-    [{ statut: 200, corps: { success: true } }, 502, /format inattendu/],
+    [{ statut: 500, corps: {} }, 502, /Erreur SteamGridDB/],
+    [{ statut: 200, corps: 'pas du json' }, 502, /illisible/],
+    [{ statut: 200, corps: { success: true } }, 502, /illisible/],
     [new TypeError('réseau'), 502, /injoignable/],
   ];
   for (const [reponse, statut, motif] of cas) {

@@ -55,7 +55,7 @@ export default function Fiche({ jeu, machines, region, maintenant, onFermer, onR
             <h2 id="t-fiche">{jeu.titre}</h2>
             {jeu.horsMachines && <p className="dim">Hors de tes machines</p>}
             {jeu.source === 'manuel' && <p className="dim">Ajouté à la main</p>}
-            {jeu.modifie && <p className="dim">Dates modifiées à la main : IGDB ne les écrase plus.</p>}
+            {jeu.modifie && <p className="dim">Dates figées : IGDB ne les écrase plus.</p>}
           </div>
         </div>
         {jeu.fiche && <FicheInfos fiche={jeu.fiche} />}

@@ -26,7 +26,7 @@ export default function CompleterFiche({ titre, cleRawg, relais, onChoisir }) {
   const chercher = async (nom) => {
     setErreur(''); setFait(''); setImage(null); setResultats([]); setGrilles([])
     const q = titre.trim()
-    if (!q) { setSource(nom); setErreur('Écris d’abord le titre du jeu, puis relance la recherche.'); return }
+    if (!q) { setSource(nom); setErreur('Écris d’abord le titre.'); return }
     setSource(nom); setEtat('cherche')
     const signal = demarrer()
     try {
@@ -34,7 +34,7 @@ export default function CompleterFiche({ titre, cleRawg, relais, onChoisir }) {
         : nom === 'sgdb' ? await chercherJaquettes(relais, q, { signal })
           : (await rechercherRawg(cleRawg, q, { signal })).map((j) => ({ titre: j.titre, id: j.igdbId }))
       setResultats(liste.slice(0, 5)); setEtat('')
-      if (!liste.length) setErreur(`${NOMS[nom]} ne trouve rien pour « ${q} » : essaie un autre titre, ou remplis la fiche à la main.`)
+      if (!liste.length) setErreur(`Rien sur ${NOMS[nom]} pour « ${q} » : change de titre ou remplis à la main.`)
     } catch (e) { echec(e) }
   }
 
@@ -54,7 +54,7 @@ export default function CompleterFiche({ titre, cleRawg, relais, onChoisir }) {
       if (!lu.fiche) { setErreur(`${NOMS[source]} n'a pas de description pour « ${r.titre} » : choisis un autre résultat ou remplis la fiche à la main.`); return }
       onChoisir(lu.fiche)
       setResultats([])
-      setFait(`Fiche remplie depuis ${NOMS[source]} : relis-la, corrige-la si besoin, puis enregistre.`)
+      setFait(`Fiche remplie depuis ${NOMS[source]} : relis, puis enregistre.`)
       setImage(lu.image ? { url: lu.image, nom: NOMS[source] } : null)
     } catch (e) { echec(e) }
   }
@@ -67,7 +67,7 @@ export default function CompleterFiche({ titre, cleRawg, relais, onChoisir }) {
         {cleRawg && <button type="button" className="bouton" onClick={() => chercher('rawg')} disabled={etat !== ''}>Chercher sur RAWG</button>}
         {relais && <button type="button" className="bouton" onClick={() => chercher('sgdb')} disabled={etat !== ''}>Chercher une jaquette</button>}
       </div>
-      {!cleRawg && <p className="dim">Pour chercher aussi sur RAWG, colle ta clé RAWG dans Réglages.</p>}
+      {!cleRawg && <p className="dim">Pour RAWG, ajoute ta clé dans Réglages.</p>}
       {etat && <p className="dim" role="status">{etat === 'cherche' ? 'Recherche…' : 'Chargement de la fiche…'}</p>}
       {erreur && <p className="champ__erreur" role="alert">{erreur}</p>}
       {resultats.length > 0 && (

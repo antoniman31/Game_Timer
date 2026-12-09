@@ -50,7 +50,7 @@ function dateDeLigne(l) {
     case 'mois': return /^\d{4}-(0[1-9]|1[0-2])$/.test(l.mois) && anneeOk(l.mois.slice(0, 4)) ? { date: `${l.mois}-01` } : { erreur: `Choisis un mois et une année entre ${ANNEE_MIN} et ${ANNEE_MAX}.` };
     case 'trimestre': {
       const t = Number(l.trimestre);
-      if (![1, 2, 3, 4].includes(t) || !anneeOk(l.annee)) return { erreur: `Choisis un trimestre et une année entre ${ANNEE_MIN} et ${ANNEE_MAX}.` };
+      if (![1, 2, 3, 4].includes(t) || !anneeOk(l.annee)) return { erreur: `Trimestre et année (${ANNEE_MIN} à ${ANNEE_MAX}) requis.` };
       return { date: `${l.annee}-${String((t - 1) * 3 + 1).padStart(2, '0')}-01` };
     }
     case 'annee': return anneeOk(l.annee) ? { date: `${l.annee}-01-01` } : { erreur: `Écris une année entre ${ANNEE_MIN} et ${ANNEE_MAX}.` };
@@ -75,7 +75,7 @@ export function validerEdition(brouillon) {
   const listes = {};
   for (const cle of ['developpeurs', 'editeurs', 'modes']) {
     listes[cle] = listeDepuisTexte(brouillon[cle]);
-    if (listes[cle].length > FICHE_LIMITES.liste || listes[cle].some((x) => x.length > FICHE_LIMITES.element)) erreurs[cle] = `Mets ${FICHE_LIMITES.liste} éléments au plus, de ${FICHE_LIMITES.element} caractères chacun, séparés par des virgules.`;
+    if (listes[cle].length > FICHE_LIMITES.liste || listes[cle].some((x) => x.length > FICHE_LIMITES.element)) erreurs[cle] = `${FICHE_LIMITES.liste} éléments au plus, ${FICHE_LIMITES.element} caractères chacun, séparés par des virgules.`;
   }
   if (!brouillon.sorties.length) erreurs.sorties = 'Ajoute au moins une console avec sa date de sortie.';
   const sorties = [];
@@ -84,7 +84,7 @@ export function validerEdition(brouillon) {
     const r = dateDeLigne(l);
     if (r.erreur) { erreurs[`sortie-${i}`] = r.erreur; return; }
     const id = `${l.plateforme}|${l.region}`;
-    if (vus.has(id)) { erreurs[`sortie-${i}`] = 'Cette console a déjà une date : retire cette ligne ou change de console.'; return; }
+    if (vus.has(id)) { erreurs[`sortie-${i}`] = 'Cette console a déjà une date : retire la ligne ou change de console.'; return; }
     vus.add(id);
     sorties.push({ plateforme: l.plateforme, date: r.date, precision: l.precision, region: l.region });
   });

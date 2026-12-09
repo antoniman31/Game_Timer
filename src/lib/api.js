@@ -4,8 +4,8 @@ import { normaliserReponseRawg } from './rawg.js';
 import { jeuxSgdb, grillesSgdb } from './sgdb.js';
 import { titresWikipedia, meilleurTitre, articleWikipedia, qidWikidata, idsWikidata, infosWikidata, ficheDepuisWikipedia, ficheDepuisRawg } from './fiche.js';
 
-const MESSAGE_INJOIGNABLE = "Le relais est injoignable : vérifie ta connexion et l'adresse du relais dans Réglages, puis réessaie.";
-const MESSAGE_ABSENT = "Le relais n'est pas configuré : renseigne son adresse dans Réglages.";
+const MESSAGE_INJOIGNABLE = "Relais injoignable : vérifie ta connexion et son adresse dans Réglages.";
+const MESSAGE_ABSENT = "Pas de relais : ajoute son adresse dans Réglages.";
 
 export class ErreurApi extends Error {}
 
@@ -37,18 +37,18 @@ export async function chercherJaquettes(relais, q, options) {
 }
 
 export async function lireJaquettes(relais, id, options) {
-  if (!Number.isSafeInteger(id) || id <= 0) throw new ErreurApi("Ce jeu n'a pas d'identifiant valide : relance la recherche et choisis un résultat.");
+  if (!Number.isSafeInteger(id) || id <= 0) throw new ErreurApi("Jeu invalide : relance la recherche.");
   return grillesSgdb((await appeler(relais, '/sgdb/grilles', { id }, options))?.data);
 }
 
 // --- RAWG (repli) : appelé directement depuis le navigateur avec la clé d'Antoni, saisie dans Réglages (jamais dans le dépôt). ---
-const MESSAGE_RAWG = "RAWG est injoignable : vérifie ta connexion et ta clé dans Réglages, puis réessaie.";
+const MESSAGE_RAWG = "RAWG injoignable : vérifie ta connexion et ta clé.";
 
 async function appelerRawg(cle, requete, { signal, fetchFn = globalThis.fetch } = {}, chemin = 'games') {
-  if (!cle) throw new ErreurApi("Aucune clé RAWG : colle ta clé dans Réglages pour utiliser le repli RAWG.");
+  if (!cle) throw new ErreurApi("Pas de clé RAWG : colle-la dans Réglages.");
   let rep;
   try { rep = await fetchFn(`https://api.rawg.io/api/${chemin}?key=${encodeURIComponent(cle)}${requete ? `&${requete}` : ''}`, { signal }); } catch (e) { if (e?.name === 'AbortError') throw e; throw new ErreurApi(MESSAGE_RAWG); }
-  if (rep.status === 401 || rep.status === 403) throw new ErreurApi("RAWG refuse cette clé : recopie-la depuis ton compte RAWG dans Réglages.");
+  if (rep.status === 401 || rep.status === 403) throw new ErreurApi("RAWG refuse cette clé : recopie-la depuis ton compte.");
   if (!rep.ok) throw new ErreurApi(MESSAGE_RAWG);
   const donnees = await rep.json().catch(() => null);
   if (!donnees) throw new ErreurApi(MESSAGE_RAWG);
@@ -73,8 +73,8 @@ export async function testerCleRawg(cle, options) {
 
 // --- Wikipédia FR et Wikidata : sans clé, appelables depuis le navigateur grâce à `origin=*` (CORS). Texte sous licence CC BY-SA : la
 // fiche garde le titre de l'article pour l'attribution. ---
-const MESSAGE_WIKI = "Wikipédia est injoignable : vérifie ta connexion, puis réessaie dans un instant.";
-const MESSAGE_WIKI_LIMITE = "Wikipédia limite les requêtes : attends quelques secondes, puis réessaie.";
+const MESSAGE_WIKI = "Wikipédia injoignable : vérifie ta connexion.";
+const MESSAGE_WIKI_LIMITE = "Wikipédia limite les requêtes : réessaie dans quelques secondes.";
 
 async function appelerWiki(hote, params, { signal, fetchFn = globalThis.fetch } = {}) {
   const url = `https://${hote}/w/api.php?${new URLSearchParams({ format: 'json', origin: '*', ...params })}`;

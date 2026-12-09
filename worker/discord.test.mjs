@@ -122,7 +122,7 @@ test('le message d\'essai est marqué TEST, ne touche à aucun état et dit quan
   assert.match(m.embeds[0].title, /^Dans 29 jours · Alpha$/);
   const vide = messageEssai(liste([]), cron('2027-06-01'));
   assert.equal(vide.embeds.length, 0);
-  assert.match(vide.content, /aucune sortie exacte/);
+  assert.match(vide.content, /Aucune sortie exacte/);
 });
 
 test('l\'URL du webhook est masquée dans tout texte', () => {

@@ -200,13 +200,13 @@ export default function App() {
                 )}
               </div>
             )}
-            {jeux.length === 0 && <p className="vide">Aucun jeu pour l'instant : touche « + » en haut pour chercher un titre ou l'ajouter à la main.</p>}
+            {jeux.length === 0 && <p className="vide">Aucun jeu. Touche « + » pour en ajouter.</p>}
             {jeux.length > 0 && montres.length === 0 && <p className="vide">{onglet === 'sortis' ? "Aucun jeu n'est encore sorti sur toutes tes machines." : 'Aucun jeu à venir : touche « + » en haut pour en ajouter.'}</p>}
             {mode === 'agenda' && montres.length > 0 && (groupes.length > 0
               ? <Agenda groupes={groupes} maintenant={maintenant} onOuvrir={setOuvert} />
-              : <p className="vide">Aucun jeu ne sort sur cette console : ouvre « Filtres » et choisis « Toutes ».</p>)}
+              : <p className="vide">Rien sur cette console. Filtres › Toutes.</p>)}
             {mode === 'console' && montres.length > 0 && consoleActive && <ParConsole entrees={entreesConsole} machines={machines} active={consoleActive} onChoisir={choisirFiltre} maintenant={maintenant} onOuvrir={setOuvert} />}
-            {(mode === 'liste' || mode === 'grille') && montres.length > 0 && visibles.length === 0 && <p className="vide">Aucun jeu ne sort sur cette console : ouvre « Filtres » et choisis « Toutes ».</p>}
+            {(mode === 'liste' || mode === 'grille') && montres.length > 0 && visibles.length === 0 && <p className="vide">Rien sur cette console. Filtres › Toutes.</p>}
             {(mode === 'liste' || mode === 'grille') && (
               <ul className={mode === 'grille' ? 'grille' : 'jeux'}>
                 {visibles.map((jeu) => (mode === 'grille'
@@ -229,12 +229,12 @@ export default function App() {
       )}
       {feuille === 'manuel' && (
         <EditionJeu libelle="Ajouter à la main" initial={brouillonVide(machines, titreManuel)} machines={machines} cleRawg={cleRawg} relais={relais}
-          etiquette="Pour un jeu que la recherche ne trouve pas, ou sans relais. Il reçoit ses messages Discord de 5 h 30 (J-30, J-7, J-1, jour J) d'après les dates que tu écris."
+          etiquette="Pour un jeu introuvable, ou sans relais. Discord le suit d'après tes dates."
           onEnregistrer={ajouterManuel} onFermer={() => setFeuille(null)} />
       )}
       {edition && (
         <EditionJeu key={cleJeu(edition)} libelle="Modifier la fiche" initial={brouillonDepuisJeu(edition)} machines={machines} cleRawg={cleRawg} relais={relais} aideJaquette={edition.source === 'manuel' ? '' : "facultatif, en https ; vide = la jaquette d'origine"}
-          etiquette={edition.source === 'igdb' ? "Corriger les dates fige le jeu : IGDB ne les écrase plus. Un changement de titre seul ne fige rien." : ''}
+          etiquette={edition.source === 'igdb' ? "Changer les dates fige le jeu : IGDB ne les écrase plus." : ''}
           onEnregistrer={enregistrerEdition} onFermer={() => setEdition(null)} />
       )}
       {feuille === 'filtres' && (
