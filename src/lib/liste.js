@@ -3,6 +3,8 @@
 import { jourValide, PRECISIONS } from './dates.js';
 
 export const CLE = 'gt_v1';
+// Un jeu IGDB et un jeu RAWG peuvent avoir le même numéro : l'unicité se juge sur la source ET l'identifiant.
+export const cleJeu = (j) => `${j.source}:${j.igdbId}`;
 const ERREUR_ECRITURE = "La liste n'a pas pu être enregistrée : le stockage du navigateur est indisponible ou plein. Libère de la place ou autorise-le, puis réessaie.";
 const IMAGE_ID = /^[a-z0-9]{6,40}$/i;
 
@@ -35,7 +37,7 @@ export function lireListe(stockage = globalThis.localStorage) {
   const jeux = [];
   for (const e of donnees) {
     const v = validerEntree(e);
-    if (v && !vus.has(v.igdbId)) { vus.add(v.igdbId); jeux.push(v); }
+    if (v && !vus.has(cleJeu(v))) { vus.add(cleJeu(v)); jeux.push(v); }
   }
   return { jeux, ecartees: donnees.length - jeux.length, alerte: '' };
 }
@@ -49,11 +51,18 @@ export const horsMachines = (jeu, machines) => !jeu.sorties.some((s) => machines
 
 // Ajoute un jeu ; un doublon (même id IGDB) est refusé avec une raison. N'écrit pas : l'appelant écrit puis affiche l'échec.
 export function ajouter(jeux, jeu, { machines, quandMeme = false, maintenant = new Date() } = {}) {
-  if (jeux.some((j) => j.igdbId === jeu.igdbId)) return { ok: false, raison: `« ${jeu.titre} » est déjà dans ta liste.` };
+  if (jeux.some((j) => cleJeu(j) === cleJeu(jeu))) return { ok: false, raison: `« ${jeu.titre} » est déjà dans ta liste.` };
   const hors = horsMachines(jeu, machines);
   if (hors && !quandMeme) return { ok: false, horsMachines: true, raison: `« ${jeu.titre} » ne sort sur aucune de tes machines : choisis de le suivre quand même ou de l'ignorer.` };
   const { ecartees: _ecartees, ...propre } = jeu;
   return { ok: true, jeux: [...jeux, { ...propre, ajouteLe: maintenant.toISOString(), horsMachines: hors }] };
 }
 
-export const retirer = (jeux, igdbId) => jeux.filter((j) => j.igdbId !== igdbId);
+export const retirer = (jeux, cle) => jeux.filter((j) => cleJeu(j) !== cle);
+
+// Remet un jeu retiré (annulation) à sa place d'origine, sans doublon.
+export function reinserer(jeux, jeu, position) {
+  if (jeux.some((j) => cleJeu(j) === cleJeu(jeu))) return jeux;
+  const i = Math.min(Math.max(position, 0), jeux.length);
+  return [...jeux.slice(0, i), jeu, ...jeux.slice(i)];
+}

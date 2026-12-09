@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { minuitParis, joursRestants, aujourdhuiParis, ajouterMois, moisEtJours, texteDate, aCompteARebours, dateRetenue, compteur, periodeHorloge, frise14, jourValide } from './dates.js';
+import { decomposer, minuitParis, joursRestants, aujourdhuiParis, ajouterMois, moisEtJours, texteDate, aCompteARebours, dateRetenue, compteur, periodeHorloge, frise14, jourValide } from './dates.js';
 
 const iso = (s) => Date.parse(s);
 
@@ -123,4 +123,10 @@ test('frise : 14 cases, jour de sortie marqué, rien au-delà', () => {
   assert.equal(frise14('2027-06-23', maintenant)[13].sortie, true, '13 jours : dernière case');
   assert.equal(frise14('2027-06-24', maintenant), null);
   assert.equal(frise14('2027-06-09', maintenant), null);
+});
+
+test('tuiles : décomposition du temps restant, null une fois la sortie passée', () => {
+  assert.deepEqual(decomposer(cible, avant(2 * J + 3 * H + 4 * 60000 + 5000)), { j: 2, h: 3, min: 4, s: 5 });
+  assert.equal(decomposer(cible, avant(0)), null);
+  assert.equal(decomposer(cible, avant(-J)), null);
 });

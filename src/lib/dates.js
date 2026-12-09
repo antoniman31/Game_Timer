@@ -132,6 +132,13 @@ export function compteur(iso, maintenantMs) {
   return { palier: 'minutes', texte: `${min} min ${deux(s)} s`, secondes: true };
 }
 
+// Tuiles de la sortie la plus proche : jours, heures, minutes, secondes restants (temps réel, comme le compteur). null une fois passé.
+export function decomposer(iso, maintenantMs) {
+  const reste = minuitParis(iso) - maintenantMs;
+  if (reste <= 0) return null;
+  return { j: Math.floor(reste / MS_J), h: Math.floor((reste % MS_J) / MS_H), min: Math.floor((reste % MS_H) / 60000), s: Math.floor((reste % 60000) / 1000) };
+}
+
 // Fréquence de l'horloge unique de la page : une seconde seulement si une carte visible est à moins de 24 h.
 export function periodeHorloge(isos, maintenantMs) {
   return isos.some((iso) => { const r = minuitParis(iso) - maintenantMs; return r > 0 && r < MS_J; }) ? 1000 : 60000;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { rechercherJeux } from '../lib/api.js'
-import { urlJaquette } from '../lib/igdb.js'
+import { rechercherJeux, rechercherRawg } from '../lib/api.js'
+import { jaquetteDe } from '../lib/igdb.js'
 import { horsMachines } from '../lib/liste.js'
 import LignesSorties from './LignesSorties.jsx'
 
@@ -8,7 +8,7 @@ const DELAI_MS = 300
 
 // Recherche d'un jeu : 300 ms après la dernière frappe, la requête précédente est annulée, les suggestions sont de vrais
 // boutons. Un jeu qui ne sort sur aucune machine cochée demande un choix avant d'être ajouté.
-export default function Recherche({ relais, machines, onAjouter }) {
+export default function Recherche({ relais, cleRawg, machines, onAjouter }) {
   const [q, setQ] = useState('')
   const [resultats, setResultats] = useState([])
   const [etat, setEtat] = useState('repos') // repos | chargement | erreur | vide
@@ -25,19 +25,20 @@ export default function Recherche({ relais, machines, onAjouter }) {
     controle.current = c
     const minuteur = setTimeout(async () => {
       setEtat('chargement')
-      try {
-        const jeux = await rechercherJeux(relais, texte, { signal: c.signal })
-        setResultats(jeux)
-        setEtat(jeux.length ? 'repos' : 'vide')
-      } catch (e) {
-        if (e.name === 'AbortError') return
-        setResultats([])
-        setMessage(e.message)
-        setEtat('erreur')
+      // IGDB d'abord ; RAWG ne sert que si IGDB ne rend rien ou échoue ET qu'une clé RAWG est saisie (date globale, marquée).
+      let jeux = []
+      let echec = ''
+      try { jeux = await rechercherJeux(relais, texte, { signal: c.signal }) } catch (e) { if (e.name === 'AbortError') return; echec = e.message }
+      if (jeux.length === 0 && cleRawg) {
+        try { jeux = await rechercherRawg(cleRawg, texte, { signal: c.signal }); if (jeux.length) echec = '' } catch (e) { if (e.name === 'AbortError') return; echec = echec || e.message }
       }
+      setResultats(jeux)
+      if (jeux.length) { setMessage(jeux[0].source === 'rawg' ? "IGDB n'a rien rendu : résultats RAWG, avec une date globale." : ''); setEtat('repos') }
+      else if (echec) { setMessage(echec); setEtat('erreur') }
+      else setEtat('vide')
     }, DELAI_MS)
     return () => { clearTimeout(minuteur); c.abort() }
-  }, [q, relais])
+  }, [q, relais, cleRawg])
 
   // Champ vide : rien à montrer, déduit au rendu plutôt qu'écrit dans l'état par l'effet.
   const actif = q.trim() !== ''
@@ -66,6 +67,7 @@ export default function Recherche({ relais, machines, onAjouter }) {
       <div role="status" aria-live="polite" className="dim">
         {etatAffiche === 'chargement' && 'Recherche en cours…'}
         {etatAffiche === 'vide' && 'Aucun jeu à venir trouvé pour ce nom : essaie un autre titre.'}
+        {etatAffiche === 'repos' && message}
         {retour}
       </div>
       {etatAffiche === 'erreur' && <p className="erreur" role="alert">{message}</p>}
@@ -82,12 +84,12 @@ export default function Recherche({ relais, machines, onAjouter }) {
 
       <ul className="suggestions">
         {affiches.map((jeu) => (
-          <li key={jeu.igdbId}>
+          <li key={`${jeu.source}:${jeu.igdbId}`}>
             <button type="button" className="suggestion" onClick={() => choisir(jeu)} aria-label={`Ajouter ${jeu.titre}`}>
-              {jeu.jaquette ? <img src={urlJaquette(jeu.jaquette, 'cover_small')} alt="" width="45" height="64" loading="lazy" /> : <span className="sans-jaquette" aria-hidden="true" />}
+              {jaquetteDe(jeu, 'cover_small') ? <img src={jaquetteDe(jeu, 'cover_small')} alt="" width="45" height="64" loading="lazy" /> : <span className="sans-jaquette" aria-hidden="true" />}
               <span className="suggestion__texte">
                 <b>{jeu.titre}</b>
-                <LignesSorties sorties={jeu.sorties} />
+                <LignesSorties jeu={jeu} machines={machines} />
               </span>
             </button>
           </li>

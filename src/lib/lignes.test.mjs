@@ -1,0 +1,31 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { lignesJeu } from './lignes.js';
+
+const s = (plateforme, date, precision = 'jour', region = 'europe') => ({ plateforme, date, precision, region });
+const jeu = { source: 'igdb', horsMachines: false, sorties: [s('Switch 2', '2027-03-12'), s('PC', '2027-03-12'), s('Xbox Series', '2027-04-01', 'mois', 'monde'), s('PS5', '2027-02-01')] };
+const MACHINES = ['Switch 2', 'Xbox Series', 'PC'];
+
+test('deux consoles qui sortent le même jour partagent la ligne ; une console non cochée disparaît', () => {
+  const l = lignesJeu(jeu, MACHINES);
+  assert.deepEqual(l.map((x) => x.cles), [['Switch 2', 'PC'], ['Xbox Series']]);
+  assert.equal(l.flatMap((x) => x.cles).includes('PS5'), false);
+});
+
+test('les dates exactes passent avant les dates vagues, puis TBD', () => {
+  const j = { ...jeu, sorties: [s('Switch 2', null, 'tbd'), s('PC', '2027-06-01', 'mois'), s('Xbox Series', '2027-09-09')] };
+  assert.deepEqual(lignesJeu(j, MACHINES).map((x) => x.cles[0]), ['Xbox Series', 'PC', 'Switch 2']);
+});
+
+test('un jeu suivi hors machines montre toutes ses consoles ; le filtre n\'en garde qu\'une', () => {
+  assert.equal(lignesJeu({ ...jeu, horsMachines: true }, MACHINES).flatMap((x) => x.cles).includes('PS5'), true);
+  assert.deepEqual(lignesJeu(jeu, MACHINES, { filtre: 'PC' }).map((x) => x.cles), [['PC']]);
+});
+
+test('la région préférée change la date retenue ; la région est écrite hors Europe', () => {
+  const j = { ...jeu, horsMachines: false, sorties: [s('PC', '2027-03-12'), s('PC', '2027-03-10', 'jour', 'monde')] };
+  assert.equal(lignesJeu(j, MACHINES)[0].date, '2027-03-12');
+  const m = lignesJeu(j, MACHINES, { preferMonde: true })[0];
+  assert.equal(m.date, '2027-03-10');
+  assert.equal(m.regionEcrite, 'Monde');
+});

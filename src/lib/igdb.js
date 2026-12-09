@@ -50,3 +50,6 @@ export function normaliserJeu(brut) {
 }
 
 export const normaliserReponse = (reponse) => (Array.isArray(reponse) ? reponse.map(normaliserJeu).filter(Boolean) : []);
+
+// Jaquette d'un jeu de la liste, selon sa source : IGDB (identifiant à habiller) ou RAWG (URL https déjà complète).
+export const jaquetteDe = (jeu, taille = 'cover_big') => (jeu.source === 'rawg' ? (typeof jeu.jaquette === 'string' && jeu.jaquette.startsWith('https://') ? jeu.jaquette : '') : urlJaquette(jeu.jaquette, taille));

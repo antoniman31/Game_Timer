@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lireListe, ecrireListe, ajouter, retirer, horsMachines, validerEntree, CLE } from './liste.js';
+import { lireListe, ecrireListe, ajouter, retirer, reinserer, cleJeu, horsMachines, validerEntree, CLE } from './liste.js';
 
 const faux = (init) => { const m = new Map(init ? [[CLE, init]] : []); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 const jeu = (id, plateformes = ['PC']) => ({ igdbId: id, titre: `Jeu ${id}`, jaquette: 'co4jni', source: 'igdb', ecartees: 0, sorties: plateformes.map((p) => ({ plateforme: p, date: '2027-03-12', precision: 'jour', region: 'europe' })) });
@@ -56,5 +56,21 @@ test('écriture : un échec du stockage est renvoyé pour être affiché ; retir
   const s = faux();
   assert.equal(ecrireListe([validerEntree({ ...jeu(1), ajouteLe: '2026-12-09T10:00:00Z' })], s).ok, true);
   assert.equal(lireListe(s).jeux.length, 1);
-  assert.deepEqual(retirer([{ igdbId: 1 }, { igdbId: 2 }], 1), [{ igdbId: 2 }]);
+  const a = { igdbId: 1, source: 'igdb' }, b = { igdbId: 2, source: 'igdb' };
+  assert.deepEqual(retirer([a, b], cleJeu(a)), [b]);
+});
+
+test('un jeu IGDB et un jeu RAWG de même numéro ne sont pas des doublons', () => {
+  const igdb = validerEntree({ ...jeu(5), ajouteLe: '2026-12-09T10:00:00Z' });
+  const rawg = { ...jeu(5), source: 'rawg', jaquette: 'https://media.rawg.io/x.jpg' };
+  assert.equal(ajouter([igdb], rawg, { machines: MACHINES }).ok, true);
+  assert.equal(ajouter([igdb], jeu(5), { machines: MACHINES }).ok, false);
+  assert.equal(lireListe(faux(JSON.stringify([igdb, { ...igdb, source: 'rawg', jaquette: 'https://media.rawg.io/x.jpg' }]))).jeux.length, 2);
+});
+
+test('annuler un retrait remet le jeu à sa place, une seule fois', () => {
+  const a = { igdbId: 1, source: 'igdb' }, b = { igdbId: 2, source: 'igdb' }, c = { igdbId: 3, source: 'igdb' };
+  assert.deepEqual(reinserer([a, c], b, 1), [a, b, c]);
+  assert.deepEqual(reinserer([a, b, c], b, 0), [a, b, c]);
+  assert.deepEqual(reinserer([a], b, 99), [a, b]);
 });

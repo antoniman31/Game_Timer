@@ -2,7 +2,7 @@
 // aucun secret Twitch n'existait encore. Remplacer par de vraies réponses dès la première requête réelle (RESTE-A-FAIRE).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normaliserJeu, normaliserSortie, normaliserReponse, urlJaquette } from './igdb.js';
+import { normaliserJeu, normaliserSortie, normaliserReponse, urlJaquette, jaquetteDe } from './igdb.js';
 
 const jeu = {
   id: 119133, name: 'Jeu de test', cover: { id: 1, image_id: 'co4jni' },
@@ -65,4 +65,11 @@ test('l\'image de jaquette n\'est acceptée que sous sa forme d\'identifiant IGD
   assert.equal(urlJaquette('../x'), '');
   assert.equal(urlJaquette(null), '');
   assert.equal(normaliserJeu({ id: 1, name: 'a', cover: { image_id: '"><script>' } }).jaquette, '');
+});
+
+test('la jaquette dépend de la source du jeu', () => {
+  assert.equal(jaquetteDe({ source: 'igdb', jaquette: 'co4jni' }, 'cover_small'), 'https://images.igdb.com/igdb/image/upload/t_cover_small/co4jni.jpg');
+  assert.equal(jaquetteDe({ source: 'rawg', jaquette: 'https://media.rawg.io/x.jpg' }), 'https://media.rawg.io/x.jpg');
+  assert.equal(jaquetteDe({ source: 'rawg', jaquette: 'javascript:alert(1)' }), '');
+  assert.equal(jaquetteDe({ source: 'igdb', jaquette: '' }), '');
 });

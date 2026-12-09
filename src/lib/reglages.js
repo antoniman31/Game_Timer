@@ -1,6 +1,7 @@
 // Réglages stockés sur l'appareil : machines cochées (gt_machines) et adresse du relais (gt_relais). Tout ce qui est relu du
 // stockage est une entrée non fiable ; toute écriture renvoie un résultat que l'écran affiche en cas d'échec.
-import { machinesValides } from './plateformes.js';
+import { machinesValides, CLES } from './plateformes.js';
+import { triValide } from './tri.js';
 
 export const CLE_MACHINES = 'gt_machines';
 export const CLE_RELAIS = 'gt_relais';
@@ -35,4 +36,30 @@ export function ecrireRelais(texte, stockage = globalThis.localStorage) {
   const adresse = vide ? '' : adresseRelaisValide(texte);
   if (!vide && !adresse) return { ok: false, raison: "Cette adresse n'est pas valide : écris l'adresse https complète du relais, sans chemin (par exemple https://game-timer-proxy.mon-compte.workers.dev)." };
   try { if (adresse) stockage.setItem(CLE_RELAIS, adresse); else stockage.removeItem(CLE_RELAIS); return { ok: true, adresse }; } catch { return { ok: false, raison: ERREUR_ECRITURE }; }
+}
+
+// --- Affichage de la liste : tri, filtre par console, région prioritaire (gardés sur l'appareil) ---
+export const CLE_TRI = 'gt_tri';
+export const CLE_FILTRE = 'gt_filtre';
+export const CLE_REGION = 'gt_region';
+export const CLE_CLES = 'gt_keys';
+
+const lire = (cle, stockage) => { try { return stockage.getItem(cle); } catch { return null; } };
+const ecrire = (cle, valeur, stockage) => { try { if (valeur) stockage.setItem(cle, valeur); else stockage.removeItem(cle); return { ok: true }; } catch { return { ok: false, raison: ERREUR_ECRITURE }; } };
+
+export const lireTri = (stockage = globalThis.localStorage) => triValide(lire(CLE_TRI, stockage));
+export const ecrireTri = (tri, stockage = globalThis.localStorage) => ecrire(CLE_TRI, triValide(tri), stockage);
+export const lireFiltre = (stockage = globalThis.localStorage) => { const v = lire(CLE_FILTRE, stockage); return CLES.includes(v) ? v : ''; };
+export const ecrireFiltre = (cle, stockage = globalThis.localStorage) => ecrire(CLE_FILTRE, CLES.includes(cle) ? cle : '', stockage);
+export const lireRegion = (stockage = globalThis.localStorage) => (lire(CLE_REGION, stockage) === 'monde' ? 'monde' : 'europe');
+export const ecrireRegion = (region, stockage = globalThis.localStorage) => ecrire(CLE_REGION, region === 'monde' ? 'monde' : '', stockage);
+
+// Clé RAWG, saisie par Antoni dans l'appli (règle « Secrets ») : jamais dans le dépôt, jamais renvoyée par un journal.
+export function lireCleRawg(stockage = globalThis.localStorage) {
+  try { const v = JSON.parse(lire(CLE_CLES, stockage)); return typeof v?.rawg === 'string' ? v.rawg.trim().slice(0, 100) : ''; } catch { return ''; }
+}
+export function ecrireCleRawg(cle, stockage = globalThis.localStorage) {
+  const propre = typeof cle === 'string' ? cle.trim().slice(0, 100) : '';
+  if (/[^\w-]/.test(propre)) return { ok: false, raison: "Cette clé contient des caractères inattendus : recopie-la telle quelle depuis ton compte RAWG, sans espace ni guillemet." };
+  return ecrire(CLE_CLES, propre ? JSON.stringify({ rawg: propre }) : '', stockage);
 }

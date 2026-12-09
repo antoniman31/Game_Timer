@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lireMachines, ecrireMachines, adresseRelaisValide, ecrireRelais, lireRelais, CLE_MACHINES } from './reglages.js';
+import { lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, ecrireCleRawg, lireMachines, ecrireMachines, adresseRelaisValide, ecrireRelais, lireRelais, CLE_MACHINES } from './reglages.js';
 import { MACHINES_DEFAUT } from './plateformes.js';
 
 const faux = (init = {}) => { const m = new Map(Object.entries(init)); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -36,4 +36,37 @@ test('écrire le relais : adresse invalide refusée avec une phrase, vide efface
   assert.deepEqual(ecrireRelais('  ', s), { ok: true, adresse: '' });
   assert.equal(lireRelais(s), '');
   assert.equal(ecrireRelais('https://relais.test', { setItem() { throw new Error('x'); } }).ok, false);
+});
+
+test('tri, filtre et région : valeurs inconnues ou stockage cassé retombent sur le défaut', () => {
+  assert.equal(lireTri(faux()), 'proche');
+  assert.equal(lireTri(faux({ gt_tri: 'hasard' })), 'proche');
+  assert.equal(lireFiltre(faux({ gt_filtre: 'Atari' })), '');
+  assert.equal(lireFiltre(faux({ gt_filtre: 'PC' })), 'PC');
+  assert.equal(lireRegion(faux({ gt_region: 'asie' })), 'europe');
+  assert.equal(lireRegion(faux({ gt_region: 'monde' })), 'monde');
+  const casse = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); }, removeItem() { throw new Error('x'); } };
+  assert.equal(lireTri(casse), 'proche');
+  assert.equal(ecrireTri('titre', casse).ok, false);
+});
+
+test('écrire tri, filtre, région : round-trip, et « défaut » efface la clé', () => {
+  const s = faux();
+  ecrireTri('titre', s); assert.equal(lireTri(s), 'titre');
+  ecrireFiltre('PC', s); assert.equal(lireFiltre(s), 'PC');
+  ecrireFiltre('', s); assert.equal(s.getItem('gt_filtre'), null);
+  ecrireRegion('monde', s); assert.equal(lireRegion(s), 'monde');
+  ecrireRegion('europe', s); assert.equal(s.getItem('gt_region'), null);
+});
+
+test('clé RAWG : round-trip, caractères étrangers refusés, vide efface, stockage cassé rendu', () => {
+  const s = faux();
+  assert.equal(ecrireCleRawg('  abc123-DEF_9  ', s).ok, true);
+  assert.equal(lireCleRawg(s), 'abc123-DEF_9');
+  assert.match(ecrireCleRawg('abc 12"', s).raison, /caractères inattendus/);
+  assert.equal(lireCleRawg(s), 'abc123-DEF_9', 'une clé refusée n\'écrase rien');
+  assert.equal(ecrireCleRawg('', s).ok, true);
+  assert.equal(lireCleRawg(s), '');
+  assert.equal(lireCleRawg(faux({ gt_keys: '{abc' })), '');
+  assert.equal(ecrireCleRawg('abc', { setItem() { throw new Error('x'); } }).ok, false);
 });
