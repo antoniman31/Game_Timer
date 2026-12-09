@@ -21,6 +21,10 @@
    mesures ont été faites à la main (zones de 48 px, contraste, débordement, deux thèmes).
 7. **Icônes Material Symbols** : seules celles de la barre de navigation, du « + » et de « Filtres » sont embarquées (`Icone.jsx`) ;
    les autres boutons restent en texte.
+9. **Ajout et modification à la main** : sur le S26, ouvrir « + » > « À la main », taper un titre (le clavier ne doit pas se fermer
+   à chaque lettre), choisir les quatre précisions de date, enregistrer, puis modifier la fiche d'un jeu IGDB (changer la date doit afficher
+   « Dates modifiées à la main ») et vérifier qu'Échap ou un tap hors de la feuille demande confirmation quand une saisie est en cours.
+   Le Worker doit être redéployé (CI) pour que les jeux manuels reçoivent leurs jalons : à vérifier avec « Message TEST ».
 8. **Écran « À venir » (héros, agenda, console, feuilles)** : à essayer sur le S26 et le PC : glisser le héros, la barre réduite
    qui apparaît puis disparaît au défilement, les titres de l'agenda collés, les quatre boutons d'affichage sur une ligne, les deux
    feuilles, le clavier sur le héros (flèches).
@@ -31,6 +35,9 @@
 - **Esthétique** : à regarder sur le S26 (sélection tonale, boutons en pilule, en-tête collant, police du système) ; une valeur
   de jeton qui déplaît se change dans `index.css`, un seul endroit par thème.
 - **Horloge** : « carte visible » est approché par « carte de la liste » (la page n'a qu'une horloge ; l'IntersectionObserver ne sert qu'à la barre réduite du héros).
+- **Jeux modifiés** : un jeu IGDB dont les dates ont été corrigées garde ses dates pour toujours (le cron ne le relit plus) ; il n'y a pas
+  encore de bouton « Revenir aux dates d'IGDB » (il faudrait le relais pour relire le jeu). Pour revenir en arrière : supprimer le jeu
+  et le rechercher à nouveau. Un changement de titre seul ne fige rien : le message Discord garde alors le titre d'IGDB.
 - **Console et filtre** : les boutons de l'affichage Console écrivent le même réglage que le filtre par console ; en revenant à Liste, la console choisie reste filtrée (la pastille de « Filtres » le montre).
 - **Champs RAWG** (`platforms`, `tba`, `background_image`) : seul `released` est connu par game-library en production ; la doc RAWG
   est illisible ici. À confirmer sur une vraie réponse, comme les réponses fabriquées de `rawg.test.mjs`.
