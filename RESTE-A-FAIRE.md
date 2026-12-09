@@ -7,7 +7,7 @@
    créer un jeton Cloudflare (modèle « Edit Cloudflare Workers », avec droit d'écriture sur Workers KV) et le saisir en
    `CLOUDFLARE_API_TOKEN` dans les secrets GitHub du dépôt ; lancer « Déployer le Worker » à la main (Actions > Run workflow : le
    déploiement ne part tout seul que si `worker/` change) ; puis `wrangler secret put TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` et
-   `DISCORD_WEBHOOK_URL` (ou dans le tableau de bord Cloudflare : Workers > game-timer-proxy > Settings > Variables and Secrets) ;
+   `DISCORD_WEBHOOK_URL` (et, pour les jaquettes, `SGDB_API_KEY` : clé créée sur steamgriddb.com, profil > Préférences > API) (ou dans le tableau de bord Cloudflare : Workers > game-timer-proxy > Settings > Variables and Secrets) ;
    coller l'adresse `….workers.dev` du Worker dans Réglages › Relais. GitHub Pages est activé (09/12/2026). Supprimer la branche
    `socle-pr1`.
 3. **Discord** : créer un webhook dans un salon à part (c'est son URL qu'on met dans `DISCORD_WEBHOOK_URL`), générer ton code
@@ -31,6 +31,11 @@
    **Les réponses réelles de Wikipédia et de Wikidata n'ont pas été vues** (leur API a répondu « trop de requêtes » depuis le bac à sable
    de développement, quelle que soit l'attente) : les lecteurs suivent l'API et le code de game-library, testés sur des réponses
    simulées. Si une fiche sort vide ou mal remplie, dis-moi le jeu.
+11. **Jaquettes SteamGridDB** : après le secret `SGDB_API_KEY`, sur le S26 « Modifier » > « Chercher une jaquette » (le bouton n'existe
+   qu'avec un relais) : résultats, jusqu'à douze miniatures, un tap en choisit une, « Enregistrer » la garde. **Rien n'a été vu en
+   vrai chez SteamGridDB** : les deux routes du Worker (`/sgdb/recherche`, `/sgdb/grilles`) et leurs champs (`id`, `name`, `thumb`, `url`,
+   `?dimensions=600x900`) suivent le code de game-library, testés sur des réponses simulées ; la doc de l'API n'a pas été relue ici.
+   Si aucune jaquette n'apparaît, dis-le-moi.
 8. **Écran « À venir » (héros, agenda, console, feuilles)** : à essayer sur le S26 et le PC : glisser le héros, la barre réduite
    qui apparaît puis disparaît au défilement, les titres de l'agenda collés, les quatre boutons d'affichage sur une ligne, les deux
    feuilles, le clavier sur le héros (flèches).

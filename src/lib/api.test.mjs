@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rechercherJeux, chargerJeux, rechercherRawg, testerCleRawg, lireRawg, chercherWikipedia, lireWikipedia, ErreurApi } from './api.js';
+import { rechercherJeux, chargerJeux, rechercherRawg, testerCleRawg, lireRawg, chercherWikipedia, lireWikipedia, chercherJaquettes, lireJaquettes, ErreurApi } from './api.js';
 
 const reponse = (corps, statut = 200) => async () => new Response(JSON.stringify(corps), { status: statut });
 
@@ -131,4 +131,22 @@ test('RAWG : le détail part sur /games/{id} avec la clé encodée, l\'id est va
   for (const mauvais of ['42', 0, -1, 1.5, '../x', NaN]) await assert.rejects(lireRawg('k', mauvais, { fetchFn: async () => json({}) }), ErreurApi);
   await assert.rejects(lireRawg('', 42), /Aucune clé RAWG/);
   await assert.rejects(lireRawg('k', 42, { fetchFn: async () => json({}, 401) }), /refuse cette clé/);
+});
+
+test('jaquettes SteamGridDB : le client n\'envoie que q ou l\'id au relais, et revalide la réponse', async () => {
+  let vu;
+  const fetchFn = (corps) => async (url, init) => { vu = { url, corps: JSON.parse(init.body) }; return json(corps); };
+  const jeux = await chercherJaquettes('https://relais.test', 'Hollow Knight', { fetchFn: fetchFn({ data: [{ id: 5, name: 'Hollow Knight' }, { id: 'x', name: 'invalide' }, { id: 6, name: 'x', extra: 1 }] }) });
+  assert.deepEqual(vu, { url: 'https://relais.test/sgdb/recherche', corps: { q: 'Hollow Knight' } });
+  assert.deepEqual(jeux, [{ titre: 'Hollow Knight', id: 5 }, { titre: 'x', id: 6 }]);
+  const grilles = await lireJaquettes('https://relais.test', 5, { fetchFn: fetchFn({ data: [{ url: 'https://cdn.test/a.png', thumb: 'https://cdn.test/t.jpg' }, { url: 'http://cdn.test/b.png' }] }) });
+  assert.deepEqual(vu, { url: 'https://relais.test/sgdb/grilles', corps: { id: 5 } });
+  assert.deepEqual(grilles, [{ thumb: 'https://cdn.test/t.jpg', url: 'https://cdn.test/a.png' }]);
+  assert.deepEqual(await chercherJaquettes('https://relais.test', 'x', { fetchFn: fetchFn({}) }), [], 'réponse sans data : liste vide');
+});
+
+test('jaquettes SteamGridDB : sans relais, id invalide ou erreur du relais, une phrase qui dit quoi faire', async () => {
+  await assert.rejects(chercherJaquettes('', 'x'), /renseigne son adresse/);
+  for (const id of ['5', 0, -1, 1.5, NaN, undefined]) await assert.rejects(lireJaquettes('https://relais.test', id, { fetchFn: reponse({}) }), (e) => e instanceof ErreurApi && /identifiant valide/.test(e.message), String(id));
+  await assert.rejects(chercherJaquettes('https://relais.test', 'x', { fetchFn: reponse({ erreur: "Le relais n'a pas sa clé SteamGridDB : ajoute le secret SGDB_API_KEY au Worker." }, 500) }), /SGDB_API_KEY/);
 });

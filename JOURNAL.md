@@ -222,3 +222,16 @@ affiche description et infos avec leur source. Seuls les champs que la source re
 douze versions cassées exprès ont chacune fait échouer un test. Essai local dans Chromium (360, 412 et 900 px, deux thèmes, faux serveurs
 Wikipédia, Wikidata et RAWG) : aucune zone sous 48 px, aucun débordement, pire contraste 4,96:1 (le lien de source), aucune erreur de
 console. Les réponses réelles de Wikipédia et de Wikidata n'ont pas été vues (limite de débit côté bac à sable) ; rien vu sur un appareil réel.
+
+### Jaquettes SteamGridDB — 09/12/2026
+
+Deux routes ajoutées au Worker, avec l'accord d'Antoni (« PR A puis B ») : `/sgdb/recherche` (un nom borné, encodé dans le chemin, avec au
+moins une lettre ou un chiffre) et `/sgdb/grilles` (un identifiant entier positif), toutes deux en POST, sur des chemins fixes de
+`www.steamgriddb.com/api/v2` : aucune adresse du client n'est transmise. La clé est le secret `SGDB_API_KEY`, envoyée en `Authorization`
+pour cet appel seulement ; aucune réponse ni message d'erreur ne la contient. `src/lib/sgdb.js` réduit la réponse à `{ id, name }` et
+`{ thumb, url }` (https seulement, dix jeux et douze jaquettes au plus), côté Worker puis encore côté appli. Appli : `chercherJaquettes` et
+`lireJaquettes` dans `api.js`, bouton « Chercher une jaquette » dans « Compléter la fiche » (visible avec un relais), miniatures en boutons.
+Tests : 179 au lieu de 170 ; onze versions cassées exprès (sans Bearer, chemin non encodé, terme sans lettre, identifiant non vérifié, clé dans
+un message, http permis, doublons, clé absente, réponse brute, limite de débit…) ont chacune fait échouer un test. Essai local dans Chromium
+(360, 412 et 900 px, deux thèmes, relais simulé) : miniatures d'au moins 82 × 122 px, aucun débordement, choix au clavier, aucune erreur de
+console. Rien vu chez le vrai SteamGridDB ni sur un appareil réel ; le Worker n'a pas été redéployé hors CI.
