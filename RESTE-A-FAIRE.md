@@ -3,12 +3,15 @@
 ## Par quoi reprendre
 
 1. **Mise en service** (T10) : tout le code est fusionné ; il manque tes secrets et tes essais sur appareil réel (points 2 à 5).
-2. **Avant d'essayer pour de vrai** : créer l'application Twitch, saisir `TWITCH_CLIENT_ID` et `TWITCH_CLIENT_SECRET` dans les
-   secrets du Worker (`wrangler secret put`), `CLOUDFLARE_API_TOKEN` dans les secrets GitHub (sinon `worker.yml` saute le
-   déploiement avec un avertissement), puis coller l'adresse du Worker dans Réglages › Relais. Activer GitHub Pages
-   (Settings > Pages > Source : GitHub Actions). Supprimer la branche `socle-pr1`.
-3. **Discord** : créer un webhook dans un salon à part, `DISCORD_WEBHOOK_URL` en secret du Worker, générer ton code dans
-   Réglages, puis appuyer toi-même sur « Message TEST » (je n'envoie rien dans le salon sans ton accord).
+2. **Déployer le Worker** (dans cet ordre) : créer l'application Twitch (dev.twitch.tv, double authentification activée) ;
+   créer un jeton Cloudflare (modèle « Edit Cloudflare Workers », avec droit d'écriture sur Workers KV) et le saisir en
+   `CLOUDFLARE_API_TOKEN` dans les secrets GitHub du dépôt ; lancer « Déployer le Worker » à la main (Actions > Run workflow : le
+   déploiement ne part tout seul que si `worker/` change) ; puis `wrangler secret put TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` et
+   `DISCORD_WEBHOOK_URL` (ou dans le tableau de bord Cloudflare : Workers > game-timer-proxy > Settings > Variables and Secrets) ;
+   coller l'adresse `….workers.dev` du Worker dans Réglages › Relais. GitHub Pages est activé (09/12/2026). Supprimer la branche
+   `socle-pr1`.
+3. **Discord** : créer un webhook dans un salon à part (c'est son URL qu'on met dans `DISCORD_WEBHOOK_URL`), générer ton code
+   dans Réglages, puis appuyer toi-même sur « Message TEST » (je n'envoie rien dans le salon sans ton accord).
 4. **Première vraie recherche** : relever les noms et slugs de plateformes renvoyés (Switch 2, Xbox Series X|S, PC) et corriger
    `plateformes.js` si besoin ; remplacer les réponses fabriquées de `igdb.test.mjs` par des réponses enregistrées ; vérifier
    trois jeux à la main contre leur page IGDB.
