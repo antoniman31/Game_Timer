@@ -43,6 +43,7 @@ export const CLE_TRI = 'gt_tri';
 export const CLE_FILTRE = 'gt_filtre';
 export const CLE_REGION = 'gt_region';
 export const CLE_CLES = 'gt_keys';
+export const CLE_AFFICHAGE = 'gt_affichage';
 
 const lire = (cle, stockage) => { try { return stockage.getItem(cle); } catch { return null; } };
 const ecrire = (cle, valeur, stockage) => { try { if (valeur) stockage.setItem(cle, valeur); else stockage.removeItem(cle); return { ok: true }; } catch { return { ok: false, raison: ERREUR_ECRITURE }; } };
@@ -53,6 +54,9 @@ export const lireFiltre = (stockage = globalThis.localStorage) => { const v = li
 export const ecrireFiltre = (cle, stockage = globalThis.localStorage) => ecrire(CLE_FILTRE, CLES.includes(cle) ? cle : '', stockage);
 export const lireRegion = (stockage = globalThis.localStorage) => (lire(CLE_REGION, stockage) === 'monde' ? 'monde' : 'europe');
 export const ecrireRegion = (region, stockage = globalThis.localStorage) => ecrire(CLE_REGION, region === 'monde' ? 'monde' : '', stockage);
+
+export const lireAffichage = (stockage = globalThis.localStorage) => (lire(CLE_AFFICHAGE, stockage) === 'grille' ? 'grille' : 'liste');
+export const ecrireAffichage = (mode, stockage = globalThis.localStorage) => ecrire(CLE_AFFICHAGE, mode === 'grille' ? 'grille' : '', stockage);
 
 // Clé RAWG, saisie par Antoni dans l'appli (règle « Secrets ») : jamais dans le dépôt, jamais renvoyée par un journal.
 export function lireCleRawg(stockage = globalThis.localStorage) {

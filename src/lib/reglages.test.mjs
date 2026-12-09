@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, ecrireCleRawg, lireMachines, ecrireMachines, adresseRelaisValide, ecrireRelais, lireRelais, CLE_MACHINES } from './reglages.js';
+import { lireAffichage, ecrireAffichage, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, ecrireCleRawg, lireMachines, ecrireMachines, adresseRelaisValide, ecrireRelais, lireRelais, CLE_MACHINES } from './reglages.js';
 import { MACHINES_DEFAUT } from './plateformes.js';
 
 const faux = (init = {}) => { const m = new Map(Object.entries(init)); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -69,4 +69,13 @@ test('clé RAWG : round-trip, caractères étrangers refusés, vide efface, stoc
   assert.equal(lireCleRawg(s), '');
   assert.equal(lireCleRawg(faux({ gt_keys: '{abc' })), '');
   assert.equal(ecrireCleRawg('abc', { setItem() { throw new Error('x'); } }).ok, false);
+});
+
+test('affichage : liste par défaut, grille mémorisée, valeur inconnue = liste', () => {
+  const s = faux();
+  assert.equal(lireAffichage(s), 'liste');
+  ecrireAffichage('grille', s); assert.equal(lireAffichage(s), 'grille');
+  ecrireAffichage('liste', s); assert.equal(s.getItem('gt_affichage'), null);
+  assert.equal(lireAffichage(faux({ gt_affichage: 'mosaique' })), 'liste');
+  assert.equal(ecrireAffichage('grille', { setItem() { throw new Error('x'); } }).ok, false);
 });

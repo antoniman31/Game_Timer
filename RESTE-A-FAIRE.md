@@ -2,7 +2,7 @@
 
 ## Par quoi reprendre
 
-1. **Antoni relit la PR 3** (liste détaillée, tri et filtre, réglages et repli RAWG : T4, T5, T6).
+1. **Antoni relit la PR 4** (grille, fiche, onglet « Sortis » : T5b, T5c, T5d).
 2. **Avant d'essayer pour de vrai** : créer l'application Twitch, saisir `TWITCH_CLIENT_ID` et `TWITCH_CLIENT_SECRET` dans les
    secrets du Worker (`wrangler secret put`), `CLOUDFLARE_API_TOKEN` dans les secrets GitHub (sinon `worker.yml` saute le
    déploiement avec un avertissement), puis coller l'adresse du Worker dans Réglages › Relais. Activer GitHub Pages.

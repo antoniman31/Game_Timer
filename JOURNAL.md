@@ -102,3 +102,15 @@ prennent maintenant toute la largeur de la carte. Essai local, 412 px, deux thè
 de 24 h, zones de 48 px, pire contraste 4,64:1, aucun débordement. Tests vus échouer sur des versions cassées (tri, groupement,
 annulation, TBD RAWG, clé RAWG, décomposition des tuiles).
 
+### Grille, fiche et onglet « Sortis », PR 4 (T5b à T5d) — 09/12/2026
+
+PR 3 fusionnée sur ton go, la PR 4 repart de `main`. La grille est un bouton par carte (zone entière tactile) ; la fiche est un
+`<dialog>` natif, donc le focus y reste et Échap la ferme ; elle porte aussi « Retirer de ma liste », la grille n'ayant pas de bouton
+de retrait. La barre de progression part de la date d'annonce si elle existe et précède la sortie, sinon de 30 jours civils avant :
+c'est le cas courant puisqu'IGDB n'en donne pas. Un jeu passe en « Sortis » dès minuit Paris le lendemain de sa sortie, et seulement
+si TOUTES ses consoles affichées ont une date exacte passée (une date vague ou TBD le garde à venir) ; un jeu suivi hors de tes
+machines compte toutes ses consoles. Les jours de la frise s'ajoutent en jours civils, pas en millisecondes. Essai local, 412 px,
+deux thèmes, horloge truquée : grille mémorisée après rechargement, barres à 98 % et 38 % pour 12 h et 18 jours, frise de 14 cases
+avec le jour cerclé, texte seul au-delà de 14 jours, Échap, retrait depuis la fiche, zones de 48 px, pire contraste 4,88:1, aucun
+débordement. Tests vus échouer sur des versions cassées (lendemain de sortie, date vague, annonce invalide, ajout de jours).
+
