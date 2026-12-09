@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { traiter, ORIGINES } from './index.js';
+import { traiter, ORIGINES, empreinte, executerCron, envoyerDiscord } from './index.js';
+import { minuitParis } from '../src/lib/dates.js';
 import { corpsRecherche, corpsJeux, nettoyerQ, Q_MAX } from './requete.js';
 
 const ORIGINE = ORIGINES[0];
 const SECRET = 'secret-tres-confidentiel';
-const KV = () => { const m = new Map(); return { m, async get(k, t) { const v = m.get(k); return v ? (t === 'json' ? JSON.parse(v) : v) : null; }, async put(k, v) { m.set(k, v); } }; };
+const KV = () => { const m = new Map(); return { m, async get(k, t) { const v = m.get(k); return v ? (t === 'json' ? JSON.parse(v) : v) : null; }, async put(k, v) { m.set(k, v); }, async list({ prefix }) { return { keys: [...m.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }; } }; };
 const env = (extra = {}) => ({ TWITCH_CLIENT_ID: 'client-id', TWITCH_CLIENT_SECRET: SECRET, GT_KV: KV(), ...extra });
 const requete = (chemin, corps, { origine = ORIGINE, methode = 'POST' } = {}) =>
   new Request(`https://relais.test${chemin}`, { method: methode, headers: { ...(origine ? { Origin: origine } : {}), 'Content-Type': 'application/json' }, body: methode === 'POST' ? (typeof corps === 'string' ? corps : JSON.stringify(corps)) : undefined });
@@ -139,4 +140,183 @@ test('secrets absents : message qui dit quoi ajouter ; et le secret ne sort dans
   const texte = await refus.text();
   assert.equal(refus.status, 502);
   assert.equal(texte.includes(SECRET), false);
+});
+
+// ---- T7 : la liste en KV ----
+const CODE = 'ABCDEFGHJKMNPQRSTVWXYZ0123'; // 26 caractères de l'alphabet Crockford
+const jeuValide = (id, extra = {}) => ({ igdbId: id, source: 'igdb', titre: `Jeu ${id}`, jaquette: 'co4jni', ajouteLe: '2027-01-01T00:00:00.000Z', horsMachines: false, sorties: [{ plateforme: 'PC', date: '2027-06-30', precision: 'jour', region: 'europe' }], ...extra });
+const put = (corps, code = CODE, extra = {}) => new Request('https://relais.test/liste', { method: 'PUT', headers: { Origin: ORIGINE, 'X-Code-Liste': code, 'Content-Type': 'application/json' }, body: typeof corps === 'string' ? corps : JSON.stringify(corps), ...extra });
+const get = (code = CODE) => new Request('https://relais.test/liste', { method: 'GET', headers: { Origin: ORIGINE, 'X-Code-Liste': code } });
+
+test('la liste est gardée sous l\'empreinte SHA-256 du code, jamais sous le code lui-même', async () => {
+  const e = env();
+  const r = await traiter(put({ jeux: [jeuValide(1)], machines: ['PC'], region: 'monde' }), e);
+  assert.equal(r.status, 200);
+  const cles = [...e.GT_KV.m.keys()];
+  assert.deepEqual(cles, [`liste:${await empreinte(CODE)}`]);
+  assert.equal(cles.join().includes(CODE), false);
+  assert.match(cles[0], /^liste:[0-9a-f]{64}$/);
+  const lue = await (await traiter(get(), e)).json();
+  assert.equal(lue.jeux.length, 1);
+  assert.equal(lue.region, 'monde');
+  assert.deepEqual(lue.machines, ['PC']);
+});
+
+test('code absent ou mal formé : 400 ; liste inconnue : 404 ; origine refusée : 403', async () => {
+  const e = env();
+  for (const code of ['', 'trop-court', 'ABCDEFGHJKMNPQRSTVWXYZ012I', 'abcdefghjkmnpqrstvwxyz0123']) assert.equal((await traiter(put({ jeux: [] }, code), e)).status, 400, code);
+  assert.equal((await traiter(get('Z'.repeat(26)), e)).status, 404);
+  assert.equal((await traiter(new Request('https://relais.test/liste', { method: 'PUT', headers: { Origin: 'https://evil.example', 'X-Code-Liste': CODE }, body: '{}' }), e)).status, 403);
+  assert.match((await (await traiter(put({ jeux: [] }, ''), e)).json()).erreur, /génère-le dans Réglages/);
+});
+
+test('la liste reçue est revalidée : entrées invalides et machines inconnues écartées, taille et nombre plafonnés', async () => {
+  const e = env();
+  await traiter(put({ jeux: [jeuValide(1), { igdbId: -4, titre: 'x' }, 'n\'importe quoi', jeuValide(2, { titre: '' })], machines: ['PC', 'Atari'], region: 'asie' }), e);
+  const lue = JSON.parse([...e.GT_KV.m.values()][0]);
+  assert.deepEqual(lue.jeux.map((j) => j.igdbId), [1]);
+  assert.deepEqual(lue.machines, ['PC']);
+  assert.equal(lue.region, 'europe');
+  assert.equal((await traiter(put({ jeux: Array.from({ length: 501 }, (_, i) => jeuValide(i + 1)) }), e)).status, 400);
+  assert.equal((await traiter(put('x'.repeat(400001)), e)).status, 413);
+  assert.equal((await traiter(put('pas du json'), e)).status, 400);
+  assert.equal((await traiter(put({ pas: 'une liste' }), e)).status, 400);
+});
+
+// ---- T9 : message TEST et cron ----
+const WEBHOOK = 'https://discord.com/api/webhooks/123456789/jeton-discord-secret';
+function simulerDiscord({ statut = 204, igdb = [] } = {}) {
+  const envois = [];
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    if (u.startsWith('https://discord.com/')) { envois.push(JSON.parse(init.body)); return new Response(null, { status: statut }); }
+    if (u.startsWith('https://id.twitch.tv/')) return new Response(JSON.stringify({ access_token: 't', expires_in: 5000000 }));
+    return new Response(JSON.stringify(igdb));
+  };
+  return envois;
+}
+const journaux = () => { const lignes = []; const orig = console.log; console.log = (...a) => lignes.push(a.join(' ')); return { lignes, fin: () => { console.log = orig; } }; };
+const cron5h30 = (iso) => minuitParis(iso) + (5 * 60 + 30) * 60000;
+async function avecListe(e, jeux, machines = ['Switch 2', 'Xbox Series', 'PC']) {
+  await e.GT_KV.put(`liste:${await empreinte(CODE)}`, JSON.stringify({ jeux, machines, region: 'europe', majLe: 'x' }));
+}
+const essai = (code = CODE) => new Request('https://relais.test/essai', { method: 'POST', headers: { Origin: ORIGINE, 'X-Code-Liste': code } });
+
+test('message TEST : sans webhook ou sans liste, une phrase qui dit quoi faire ; avec les deux, un message marqué TEST', async () => {
+  const envois = simulerDiscord();
+  const e = env();
+  assert.match((await (await traiter(essai(), e)).json()).erreur, /DISCORD_WEBHOOK_URL/);
+  const e2 = env({ DISCORD_WEBHOOK_URL: WEBHOOK });
+  assert.equal((await traiter(essai(), e2)).status, 404);
+  await avecListe(e2, [jeuValide(1)]);
+  const r = await traiter(essai(), e2);
+  assert.equal(r.status, 200);
+  assert.equal(envois.length, 1);
+  assert.match(envois[0].content, /^\*\*TEST\*\*/);
+  assert.equal((await traiter(essai(), e2)).status, 429, 'une seule fois par minute');
+  assert.equal(envois.length, 1);
+  assert.equal((await traiter(essai('mauvais'), e2)).status, 400);
+});
+
+test('message TEST : un refus de Discord est rendu en JSON sans jamais montrer l\'URL du webhook', async () => {
+  simulerDiscord({ statut: 400 });
+  const e = env({ DISCORD_WEBHOOK_URL: WEBHOOK });
+  await avecListe(e, [jeuValide(1)]);
+  const j = journaux();
+  const r = await traiter(essai(), e);
+  j.fin();
+  const texte = await r.text();
+  assert.equal(r.status, 502);
+  assert.equal(texte.includes('jeton-discord-secret'), false);
+  assert.equal(j.lignes.join('\n').includes('jeton-discord-secret'), false);
+});
+
+test('cron : hors de 5 h ou 6 h Paris, il ne fait rien ; à 5 h 30, un jalon part dans UN message', async () => {
+  const envois = simulerDiscord();
+  const e = env({ DISCORD_WEBHOOK_URL: WEBHOOK });
+  await avecListe(e, [jeuValide(1)]);
+  const pause = () => Promise.resolve();
+  assert.deepEqual(await executerCron(e, minuitParis('2027-06-23') + 4 * 3600000, { pause }), { saute: 'heure' }, '4 h Paris : rien');
+  assert.equal(envois.length, 0);
+  const r = await executerCron(e, cron5h30('2027-06-23'), { pause });
+  assert.equal(r.envoyes, 1);
+  assert.equal(envois.length, 1);
+  assert.match(envois[0].embeds[0].title, /^Dans 7 jours · Jeu 1$/);
+});
+
+test('cron : une fois par jour — le second tour (04:30 UTC) ne renvoie rien, le lendemain oui', async () => {
+  const envois = simulerDiscord();
+  const e = env({ DISCORD_WEBHOOK_URL: WEBHOOK });
+  await avecListe(e, [jeuValide(1)]);
+  const pause = () => Promise.resolve();
+  await executerCron(e, cron5h30('2027-06-23'), { pause });
+  await executerCron(e, cron5h30('2027-06-23') + 3600000, { pause }); // 6 h 30 Paris, même jour
+  assert.equal(envois.length, 1);
+  await executerCron(e, cron5h30('2027-06-29'), { pause }); // J-1
+  assert.equal(envois.length, 2);
+});
+
+test('cron : Discord refuse → rien n\'est marqué envoyé, le tour suivant réessaie ; l\'URL n\'est jamais journalisée', async () => {
+  const e = env({ DISCORD_WEBHOOK_URL: WEBHOOK });
+  await avecListe(e, [jeuValide(1)]);
+  const pause = () => Promise.resolve();
+  const j = journaux();
+  simulerDiscord({ statut: 500 });
+  const r1 = await executerCron(e, cron5h30('2027-06-23'), { pause });
+  assert.equal(r1.envoyes, 0);
+  assert.equal([...e.GT_KV.m.keys()].some((k) => k.startsWith('etat:')), false, 'aucun état écrit');
+  const envois = simulerDiscord();
+  const r2 = await executerCron(e, cron5h30('2027-06-23') + 3600000, { pause });
+  j.fin();
+  assert.equal(r2.envoyes, 1);
+  assert.equal(envois.length, 1);
+  assert.equal(j.lignes.join('\n').includes('jeton-discord-secret'), false);
+});
+
+test('cron : rien à dire → aucun message, mais l\'état est mis à jour ; IGDB en panne → on retombe sur les dates gardées', async () => {
+  const envois = simulerDiscord();
+  const e = env({ DISCORD_WEBHOOK_URL: WEBHOOK });
+  await avecListe(e, [jeuValide(1)]);
+  const pause = () => Promise.resolve();
+  const j = journaux();
+  await executerCron(e, cron5h30('2027-06-10'), { pause });
+  j.fin();
+  assert.equal(envois.length, 0);
+  const cleEtat = [...e.GT_KV.m.keys()].find((k) => k.startsWith('etat:'));
+  assert.equal(JSON.parse(e.GT_KV.m.get(cleEtat)).envoyeLe, '2027-06-10');
+  assert.equal(JSON.parse(e.GT_KV.m.get(cleEtat)).dates[`igdb:1|PC`], '2027-06-30|jour');
+});
+
+test('cron : un report vu chez IGDB est annoncé une fois', async () => {
+  const e = env({ DISCORD_WEBHOOK_URL: WEBHOOK });
+  await avecListe(e, [jeuValide(1)]);
+  const pause = () => Promise.resolve();
+  simulerDiscord();
+  await executerCron(e, cron5h30('2027-06-10'), { pause }); // première lecture : état enregistré
+  const envois = simulerDiscord({ igdb: [{ id: 1, name: 'Jeu 1', release_dates: [{ platform: { name: 'PC (Microsoft Windows)' }, release_region: 1, date_format: 0, y: 2027, m: 8, d: 1 }] }] });
+  await executerCron(e, cron5h30('2027-06-11'), { pause });
+  assert.equal(envois.length, 1);
+  assert.match(envois[0].embeds[0].title, /^Reporté · Jeu 1$/);
+  await executerCron(e, cron5h30('2027-06-12'), { pause });
+  assert.equal(envois.length, 1, 'pas répété le lendemain');
+});
+
+test('envoyerDiscord sans secret ne plante pas et n\'envoie rien', async () => {
+  const envois = simulerDiscord();
+  const j = journaux();
+  assert.equal(await envoyerDiscord({}, { content: 'x' }), false);
+  j.fin();
+  assert.equal(envois.length, 0);
+});
+
+test('cron : la section « Cette semaine » du dimanche ne part qu\'une fois ce jour-là (garde envoyeLe)', async () => {
+  const envois = simulerDiscord();
+  const e = env({ DISCORD_WEBHOOK_URL: WEBHOOK });
+  await avecListe(e, [jeuValide(1)]);
+  const pause = () => Promise.resolve();
+  const dimanche = '2027-06-27'; // dimanche ; sortie le 30/06 = J-3
+  await executerCron(e, cron5h30(dimanche), { pause });
+  assert.equal(envois.length, 1);
+  await executerCron(e, cron5h30(dimanche) + 3600000, { pause });
+  assert.equal(envois.length, 1, 'le second tour du même dimanche ne renvoie pas');
 });

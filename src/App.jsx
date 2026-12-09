@@ -8,6 +8,8 @@ import Filtres from './components/Filtres.jsx'
 import { useHorloge } from './components/useHorloge.js'
 import { lireChoix, ecrireChoix, appliquerTheme } from './lib/theme.js'
 import { lireListe, ecrireListe, ajouter, retirer, reinserer, cleJeu } from './lib/liste.js'
+import { lireCode, ecrireCode } from './lib/synchro.js'
+import { deposerListe, envoyerEssai } from './lib/api.js'
 import { lireMachines, ecrireMachines, lireRelais, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, lireAffichage, ecrireAffichage } from './lib/reglages.js'
 import { trier, filtrer } from './lib/tri.js'
 import { lignesJeu } from './lib/lignes.js'
@@ -15,6 +17,7 @@ import { aCompteARebours } from './lib/dates.js'
 import { separer } from './lib/sortis.js'
 
 const DELAI_ANNULATION_MS = 5000
+const DELAI_DEPOT_MS = 2000
 
 export default function App() {
   const [choix, setChoix] = useState(lireChoix)
@@ -27,6 +30,8 @@ export default function App() {
   const [filtre, setFiltre] = useState(lireFiltre)
   const [region, setRegion] = useState(lireRegion)
   const [affichage, setAffichage] = useState(lireAffichage)
+  const [code, setCode] = useState(lireCode)
+  const [synchro, setSynchro] = useState('') // '', 'ok' ou 'echec' : le dernier dépôt de la liste chez le relais
   const [onglet, setOnglet] = useState('avenir')
   const [ouvert, setOuvert] = useState(null) // jeu dont la fiche est ouverte
   const [erreur, setErreur] = useState(initiale.alerte)
@@ -43,6 +48,19 @@ export default function App() {
   }, [choix])
 
   useEffect(() => () => clearTimeout(minuteurRetrait.current), [])
+
+  // Copie de la liste chez le relais (c'est elle que lit le cron de 5 h 30). Dépôt différé de 2 s pour ne pas écrire à chaque
+  // clic (le KV gratuit limite les écritures) ; un échec reste visible, jamais silencieux.
+  useEffect(() => {
+    if (!relais || !code) return undefined
+    const minuteur = setTimeout(() => {
+      deposerListe(relais, code, { jeux, machines, region }).then(() => setSynchro('ok'), () => setSynchro('echec'))
+    }, DELAI_DEPOT_MS)
+    return () => clearTimeout(minuteur)
+  }, [relais, code, jeux, machines, region])
+
+  const changerCode = (nouveau) => { const r = ecrireCode(nouveau); if (r.ok) { setCode(nouveau); setSynchro('') } return r }
+  const essai = () => envoyerEssai(relais, code)
 
   const preferences = useMemo(() => ({ preferMonde: region === 'monde', filtre }), [region, filtre])
   // Les dates exactes des jeux À VENIR cadencent l'horloge ; le tri se fait ensuite avec l'heure qu'elle donne.
@@ -137,7 +155,7 @@ export default function App() {
       )}
 
       <Reglages choixTheme={choix} onTheme={choisirTheme} machines={machines} onMachines={choisirMachines} region={region} onRegion={choisirRegion}
-        relais={relais} onRelais={setRelais} cleRawg={cleRawg} onCleRawg={setCleRawg} erreur={erreur} />
+        relais={relais} onRelais={setRelais} code={code} onCode={changerCode} synchro={synchro} onEssai={essai} cleRawg={cleRawg} onCleRawg={setCleRawg} erreur={erreur} />
     </main>
   )
 }

@@ -52,3 +52,22 @@ export async function testerCleRawg(cle, options) {
   await appelerRawg(cle, 'page_size=1', options);
   return true;
 }
+
+// --- Copie de la liste côté relais (T7) et message TEST (T9). Le code part dans un en-tête, jamais dans l'URL. ---
+async function appelerListe(relais, methode, chemin, code, corps, { signal, fetchFn = globalThis.fetch } = {}) {
+  if (!relais) throw new ErreurApi(MESSAGE_ABSENT);
+  let rep;
+  try {
+    rep = await fetchFn(`${relais}${chemin}`, { method: methode, headers: { 'Content-Type': 'application/json', 'X-Code-Liste': code }, body: corps === undefined ? undefined : JSON.stringify(corps), signal });
+  } catch (e) {
+    if (e?.name === 'AbortError') throw e;
+    throw new ErreurApi(MESSAGE_INJOIGNABLE);
+  }
+  const donnees = await rep.json().catch(() => null);
+  if (!rep.ok) throw new ErreurApi(typeof donnees?.erreur === 'string' ? donnees.erreur : MESSAGE_INJOIGNABLE);
+  return donnees;
+}
+
+export const deposerListe = (relais, code, liste, options) => appelerListe(relais, 'PUT', '/liste', code, liste, options);
+export const lireListeDistante = (relais, code, options) => appelerListe(relais, 'GET', '/liste', code, undefined, options);
+export const envoyerEssai = (relais, code, options) => appelerListe(relais, 'POST', '/essai', code, undefined, options);

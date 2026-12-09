@@ -2,10 +2,20 @@
 // jeton Twitch ; le secret reste donc ici, dans les secrets Cloudflare, et ne sort jamais : aucune route ne le renvoie et
 // aucun journal ne l'écrit.
 import { corpsRecherche, corpsJeux } from './requete.js';
+import { aAnnoncer, message, messageEssai, masquerUrl } from './discord.js';
+import { validerEntree } from '../src/lib/liste.js';
+import { normaliserReponse } from '../src/lib/igdb.js';
+import { machinesValides } from '../src/lib/plateformes.js';
+import { aujourdhuiParis, partiesParis } from '../src/lib/dates.js';
 
 // Seules les origines de l'appli (GitHub Pages) et du développement local peuvent appeler le relais.
 export const ORIGINES = ['https://antoniman31.github.io', 'http://localhost:5173', 'http://localhost:4173'];
 const TAILLE_MAX = 2000;
+const TAILLE_LISTE_MAX = 400000; // octets : bien au-dessous des 25 MiB d'une valeur KV (doc Cloudflare), une liste de 500 jeux fait ~150 Ko
+const JEUX_MAX = 500;
+// Code de liste : 26 caractères de l'alphabet Crockford (130 bits). Il est la seule clé de la copie en KV : jamais journalisé.
+export const CODE = /^[0-9A-HJKMNP-TV-Z]{26}$/;
+const ESSAI_PAUSE_MS = 60000;
 const CLE_JETON = 'twitch:jeton';
 const MARGE_JETON_MS = 60000;
 
@@ -15,7 +25,7 @@ const json = (donnees, statut, entetes) => new Response(JSON.stringify(donnees),
 const erreur = (statut, message, entetes) => json({ erreur: message }, statut, entetes);
 
 function entetesCors(origine) {
-  return { 'Access-Control-Allow-Origin': origine, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
+  return { 'Access-Control-Allow-Origin': origine, 'Access-Control-Allow-Methods': 'GET, PUT, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Code-Liste', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
 }
 
 // Jeton Twitch (« client credentials »), gardé en KV jusqu'à son expiration. `renouveler` force un nouveau jeton après un 401.
@@ -59,6 +69,68 @@ export async function appelIgdb(env, corps) {
   return donnees;
 }
 
+// --- La liste en KV (T7) ---
+export async function empreinte(code) {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
+  return [...new Uint8Array(hash)].map((o) => o.toString(16).padStart(2, '0')).join('');
+}
+
+const codeDe = (request) => { const c = request.headers.get('X-Code-Liste') ?? ''; return CODE.test(c) ? c : ''; };
+const MESSAGE_CODE = 'Le code de liste est absent ou invalide : génère-le dans Réglages.';
+
+// Entrée non fiable : la liste reçue est revalidée entrée par entrée avant d'être gardée.
+export function validerListe(brut) {
+  if (!brut || typeof brut !== 'object' || !Array.isArray(brut.jeux) || brut.jeux.length > JEUX_MAX) return null;
+  const jeux = brut.jeux.map(validerEntree).filter(Boolean);
+  return { jeux, machines: machinesValides(brut.machines), region: brut.region === 'monde' ? 'monde' : 'europe', majLe: new Date().toISOString() };
+}
+
+// --- Discord (T8/T9) ---
+export async function envoyerDiscord(env, contenu) {
+  if (!env.DISCORD_WEBHOOK_URL) { console.log('Discord : le secret DISCORD_WEBHOOK_URL est absent, rien envoyé.'); return false; }
+  try {
+    const rep = await fetch(env.DISCORD_WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(contenu) });
+    if (!rep.ok) { console.log(masquerUrl(`Discord a refusé le message (HTTP ${rep.status}).`)); return false; }
+    return true;
+  } catch (e) { console.log(masquerUrl(`Discord injoignable : ${e?.message ?? e}`)); return false; }
+}
+
+// Relit les jeux chez IGDB par lots de 50 (4 requêtes par seconde au plus, doc IGDB). Un échec rend ce qu'on a : le cron
+// retombe alors sur les dates gardées, sans annoncer de faux report.
+export async function relireChezIgdb(env, jeux, { pause = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  const ids = [...new Set(jeux.filter((j) => j.source === 'igdb' && !j.horsMachines).map((j) => j.igdbId))];
+  const frais = new Map();
+  for (let i = 0; i < ids.length; i += 50) {
+    if (i > 0) await pause(300);
+    try { for (const j of normaliserReponse(await appelIgdb(env, corpsJeux(ids.slice(i, i + 50))))) frais.set(j.igdbId, j); } catch (e) { console.log(`IGDB : relecture impossible (${e?.message ?? e})`); }
+  }
+  return frais;
+}
+
+// Le cron s'exécute à 03:30 et 04:30 UTC et n'agit que s'il est 5 h ou 6 h à Paris (5 h 30 l'été comme l'hiver, le second tour
+// rattrapant un retard du premier), une fois par jour : l'état en KV garde le jour du dernier envoi réussi.
+export async function executerCron(env, maintenantMs, options) {
+  const heure = partiesParis(maintenantMs).h;
+  if (heure !== 5 && heure !== 6) return { saute: 'heure' };
+  if (!env.GT_KV) return { saute: 'kv' };
+  const aujourdhui = aujourdhuiParis(maintenantMs);
+  const resultat = { envoyes: 0, sautes: 0 };
+  const { keys } = await env.GT_KV.list({ prefix: 'liste:' });
+  for (const { name } of keys) {
+    const hash = name.slice('liste:'.length);
+    const liste = await env.GT_KV.get(name, 'json');
+    const etat = (await env.GT_KV.get(`etat:${hash}`, 'json')) ?? {};
+    if (!liste || etat.envoyeLe === aujourdhui) { resultat.sautes += 1; continue; }
+    const frais = await relireChezIgdb(env, liste.jeux, options);
+    const annonce = aAnnoncer(liste, frais, etat, maintenantMs);
+    const contenu = message(annonce, { maintenantMs });
+    if (contenu && !(await envoyerDiscord(env, contenu))) { resultat.sautes += 1; continue; } // pas d'état écrit : le tour suivant réessaie
+    await env.GT_KV.put(`etat:${hash}`, JSON.stringify({ ...annonce.etatSuivant, envoyeLe: aujourdhui }));
+    if (contenu) resultat.envoyes += 1;
+  }
+  return resultat;
+}
+
 async function lireCorps(request) {
   const texte = await request.text();
   if (texte.length > TAILLE_MAX) throw new ErreurRelais(413, 'La requête est trop longue : raccourcis la recherche.');
@@ -71,8 +143,10 @@ export async function traiter(request, env) {
   const cors = entetesCors(origine);
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   const { pathname } = new URL(request.url);
-  if (request.method !== 'POST') return erreur(405, 'Cette adresse n\'accepte que POST.', cors);
   try {
+    if (pathname === '/liste') return await routeListe(request, env, cors);
+    if (pathname === '/essai') return await routeEssai(request, env, cors);
+    if (request.method !== 'POST') return erreur(405, 'Cette adresse n\'accepte que POST.', cors);
     if (pathname === '/igdb/recherche') {
       const { q } = (await lireCorps(request)) ?? {};
       const corps = corpsRecherche(q);
@@ -92,4 +166,44 @@ export async function traiter(request, env) {
   }
 }
 
-export default { fetch: (request, env) => traiter(request, env) };
+async function routeListe(request, env, cors) {
+  const code = codeDe(request);
+  if (!code) return erreur(400, MESSAGE_CODE, cors);
+  if (!env.GT_KV) return erreur(500, "Le relais n'a pas de stockage KV : déploie le Worker avec son namespace GT_KV.", cors);
+  const cle = `liste:${await empreinte(code)}`;
+  if (request.method === 'GET') {
+    const liste = await env.GT_KV.get(cle, 'json');
+    return liste ? json(liste, 200, cors) : erreur(404, "Aucune liste n'est enregistrée pour ce code.", cors);
+  }
+  if (request.method !== 'PUT') return erreur(405, 'Cette adresse n\'accepte que GET et PUT.', cors);
+  const texte = await request.text();
+  if (texte.length > TAILLE_LISTE_MAX) return erreur(413, 'La liste est trop volumineuse : retire des jeux et réessaie.', cors);
+  let brut;
+  try { brut = JSON.parse(texte); } catch { return erreur(400, 'La liste est illisible : réessaie depuis Réglages.', cors); }
+  const liste = validerListe(brut);
+  if (!liste) return erreur(400, `La liste est invalide : elle doit contenir au plus ${JEUX_MAX} jeux.`, cors);
+  await env.GT_KV.put(cle, JSON.stringify(liste));
+  return json({ ok: true, jeux: liste.jeux.length }, 200, cors);
+}
+
+// Message TEST : déclenché par Antoni depuis Réglages, jamais par moi. Une fois par minute au plus.
+async function routeEssai(request, env, cors) {
+  if (request.method !== 'POST') return erreur(405, 'Cette adresse n\'accepte que POST.', cors);
+  const code = codeDe(request);
+  if (!code) return erreur(400, MESSAGE_CODE, cors);
+  if (!env.GT_KV) return erreur(500, "Le relais n'a pas de stockage KV : déploie le Worker avec son namespace GT_KV.", cors);
+  if (!env.DISCORD_WEBHOOK_URL) return erreur(500, "Le relais n'a pas de webhook Discord : ajoute le secret DISCORD_WEBHOOK_URL au Worker.", cors);
+  const hash = await empreinte(code);
+  const liste = await env.GT_KV.get(`liste:${hash}`, 'json');
+  if (!liste) return erreur(404, "Aucune liste n'est enregistrée pour ce code : attends l'envoi de ta liste, puis réessaie.", cors);
+  const dernier = Number(await env.GT_KV.get(`essai:${hash}`)) || 0;
+  if (Date.now() - dernier < ESSAI_PAUSE_MS) return erreur(429, "Un essai vient d'être envoyé : attends une minute avant d'en envoyer un autre.", cors);
+  await env.GT_KV.put(`essai:${hash}`, String(Date.now()), { expirationTtl: 120 });
+  if (!(await envoyerDiscord(env, messageEssai(liste, Date.now())))) return erreur(502, "Discord a refusé le message : vérifie le webhook du salon dans les secrets du Worker.", cors);
+  return json({ ok: true }, 200, cors);
+}
+
+export default {
+  fetch: (request, env) => traiter(request, env),
+  scheduled: (controller, env, ctx) => { ctx.waitUntil(executerCron(env, controller.scheduledTime ?? Date.now())); },
+};
