@@ -1,5 +1,6 @@
 // Seul point de passage réseau de l'appli (convention du dépôt) : le relais `game-timer-proxy`. Aucune clé ici.
 import { normaliserReponse } from './igdb.js';
+import { normaliserReponseRawg } from './rawg.js';
 
 const MESSAGE_INJOIGNABLE = "Le relais est injoignable : vérifie ta connexion et l'adresse du relais dans Réglages, puis réessaie.";
 const MESSAGE_ABSENT = "Le relais n'est pas configuré : renseigne son adresse dans Réglages.";
@@ -26,4 +27,28 @@ export async function rechercherJeux(relais, q, options) {
 
 export async function chargerJeux(relais, ids, options) {
   return normaliserReponse(await appeler(relais, '/igdb/jeux', { ids }, options));
+}
+
+// --- RAWG (repli) : appelé directement depuis le navigateur avec la clé d'Antoni, saisie dans Réglages (jamais dans le dépôt). ---
+const MESSAGE_RAWG = "RAWG est injoignable : vérifie ta connexion et ta clé dans Réglages, puis réessaie.";
+
+async function appelerRawg(cle, requete, { signal, fetchFn = globalThis.fetch } = {}) {
+  if (!cle) throw new ErreurApi("Aucune clé RAWG : colle ta clé dans Réglages pour utiliser le repli RAWG.");
+  let rep;
+  try { rep = await fetchFn(`https://api.rawg.io/api/games?key=${encodeURIComponent(cle)}&${requete}`, { signal }); } catch (e) { if (e?.name === 'AbortError') throw e; throw new ErreurApi(MESSAGE_RAWG); }
+  if (rep.status === 401 || rep.status === 403) throw new ErreurApi("RAWG refuse cette clé : recopie-la depuis ton compte RAWG dans Réglages.");
+  if (!rep.ok) throw new ErreurApi(MESSAGE_RAWG);
+  const donnees = await rep.json().catch(() => null);
+  if (!donnees) throw new ErreurApi(MESSAGE_RAWG);
+  return donnees;
+}
+
+export async function rechercherRawg(cle, q, options) {
+  return normaliserReponseRawg(await appelerRawg(cle, `search=${encodeURIComponent(q)}&page_size=10`, options));
+}
+
+// « Tester » de Réglages : une requête minimale, qui dit si la clé est acceptée.
+export async function testerCleRawg(cle, options) {
+  await appelerRawg(cle, 'page_size=1', options);
+  return true;
 }

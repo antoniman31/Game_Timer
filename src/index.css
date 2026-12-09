@@ -107,3 +107,35 @@ h3 { font-size: 0.8125rem; margin: var(--e-4) 0 var(--e-2); color: var(--dim); t
 .sorties { display: grid; gap: var(--e-1); }
 .sorties li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
 .pastille { display: inline-block; padding: 0 var(--e-2); border-radius: var(--r-s); background: var(--console); color: #ffffff; font-size: 0.75rem; font-weight: 700; line-height: 1.5rem; }
+
+/* Compteurs : une couleur par palier. En sombre, les couleurs de la spec ; en clair, des variantes assombries pour tenir 4,5:1 sur
+   fond blanc (le trait de contour de 1,5 px prévu par la spec ne se mesure pas avec l'outil du dépôt, voir RESTE-A-FAIRE). */
+:root, :root[data-theme='sombre'] {
+  --p-mois: #3380ff; --p-semaine: #3380ff; --p-jours: #8488e7; --p-heures: #be82cf; --p-minutes: #f87db7; --p-sorti: #22c55e;
+  --halo: 0 0 12px color-mix(in srgb, currentColor 45%, transparent);
+}
+:root[data-theme='clair'] {
+  --p-mois: #1f5fd9; --p-semaine: #1f5fd9; --p-jours: #4f54c9; --p-heures: #8e3fb3; --p-minutes: #c21a6e; --p-sorti: #127034;
+  --halo: none;
+}
+.compteur { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; text-shadow: var(--halo); }
+.compteur--mois { color: var(--p-mois); } .compteur--semaine { color: var(--p-semaine); } .compteur--jours { color: var(--p-jours); }
+.compteur--heures { color: var(--p-heures); } .compteur--minutes { color: var(--p-minutes); } .compteur--sorti { color: var(--p-sorti); }
+.tuiles { flex-basis: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--e-2); margin-top: var(--e-2); }
+.tuile { display: grid; justify-items: center; padding: var(--e-2); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); }
+.tuile__chiffre { font-size: 1.5rem; font-variant-numeric: tabular-nums; text-shadow: var(--halo); }
+.tuile__libelle { font-size: 0.6875rem; color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* Carte de jeu : jaquette à cadre réservé (264 × 374, rapport d'IGDB), liseré de console, lignes de sortie. */
+.jaquette { flex: none; width: 64px; aspect-ratio: 264 / 374; border-radius: var(--r-s); background: var(--line); overflow: hidden; }
+.jaquette img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.jeu { flex-wrap: wrap; padding: var(--e-2); border: 1px solid var(--line); border-left: 4px solid var(--console, var(--line)); border-radius: var(--r-m); background: var(--elevated); }
+.jeu__titre { overflow-wrap: anywhere; }
+.ligne { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
+.ligne__pastilles { display: inline-flex; flex-wrap: wrap; gap: var(--e-1); }
+
+/* Filtres et annulation. */
+.filtres { display: grid; gap: var(--e-2); margin-bottom: var(--e-3); }
+.bouton--console[aria-pressed='true'] { background: var(--console); border-color: var(--console); color: #ffffff; }
+.annulation { position: sticky; bottom: var(--e-4); display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); margin-top: var(--e-4); padding: var(--e-2) var(--e-3); background: var(--panel); border: 1px solid var(--accent); border-radius: var(--r-m); }
+.bouton:disabled { opacity: 0.5; cursor: not-allowed; }

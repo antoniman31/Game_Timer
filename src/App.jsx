@@ -1,11 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Recherche from './components/Recherche.jsx'
 import Reglages from './components/Reglages.jsx'
-import LignesSorties from './components/LignesSorties.jsx'
+import CarteJeu from './components/CarteJeu.jsx'
+import Filtres from './components/Filtres.jsx'
+import { useHorloge } from './components/useHorloge.js'
 import { lireChoix, ecrireChoix, appliquerTheme } from './lib/theme.js'
-import { lireListe, ecrireListe, ajouter, retirer } from './lib/liste.js'
-import { lireMachines, ecrireMachines, lireRelais } from './lib/reglages.js'
-import { urlJaquette } from './lib/igdb.js'
+import { lireListe, ecrireListe, ajouter, retirer, reinserer, cleJeu } from './lib/liste.js'
+import { lireMachines, ecrireMachines, lireRelais, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg } from './lib/reglages.js'
+import { trier, filtrer } from './lib/tri.js'
+import { lignesJeu } from './lib/lignes.js'
+import { aCompteARebours } from './lib/dates.js'
+
+const DELAI_ANNULATION_MS = 5000
 
 export default function App() {
   const [choix, setChoix] = useState(lireChoix)
@@ -13,7 +19,13 @@ export default function App() {
   const [jeux, setJeux] = useState(initiale.jeux)
   const [machines, setMachines] = useState(lireMachines)
   const [relais, setRelais] = useState(lireRelais)
+  const [cleRawg, setCleRawg] = useState(lireCleRawg)
+  const [tri, setTri] = useState(lireTri)
+  const [filtre, setFiltre] = useState(lireFiltre)
+  const [region, setRegion] = useState(lireRegion)
   const [erreur, setErreur] = useState(initiale.alerte)
+  const [retire, setRetire] = useState(null) // { jeu, position } pendant les 5 s d'annulation
+  const minuteurRetrait = useRef(null)
 
   // « Système » doit suivre l'appareil en direct : on réapplique quand son réglage change.
   useEffect(() => {
@@ -24,17 +36,21 @@ export default function App() {
     return () => mq.removeEventListener('change', appliquer)
   }, [choix])
 
-  const choisirTheme = (c) => {
-    const r = ecrireChoix(c)
-    setErreur(r.ok ? '' : r.raison)
-    setChoix(c) // le thème change même si l'écriture échoue : il ne durera juste pas
-  }
+  useEffect(() => () => clearTimeout(minuteurRetrait.current), [])
 
-  const choisirMachines = (liste) => {
-    const r = ecrireMachines(liste)
-    setErreur(r.ok ? '' : r.raison)
-    setMachines(r.ok ? r.machines : liste)
-  }
+  const preferences = useMemo(() => ({ preferMonde: region === 'monde', filtre }), [region, filtre])
+  // Les dates exactes de TOUTE la liste cadencent l'horloge ; le tri se fait ensuite avec l'heure qu'elle donne.
+  const datesExactes = useMemo(() => jeux.flatMap((j) => lignesJeu(j, machines, preferences).filter(aCompteARebours).map((l) => l.date)), [jeux, machines, preferences])
+  const maintenant = useHorloge(datesExactes)
+  const visibles = useMemo(() => trier(filtrer(jeux, filtre), tri, machines, maintenant, preferences), [jeux, filtre, tri, machines, maintenant, preferences])
+  const premier = visibles[0] ? cleJeu(visibles[0]) : ''
+
+  const reglage = (r, appliquer) => { setErreur(r.ok ? '' : r.raison); appliquer() }
+  const choisirTheme = (c) => { const r = ecrireChoix(c); setErreur(r.ok ? '' : r.raison); setChoix(c) }
+  const choisirMachines = (liste) => { const r = ecrireMachines(liste); setErreur(r.ok ? '' : r.raison); setMachines(r.ok ? r.machines : liste) }
+  const choisirTri = (t) => reglage(ecrireTri(t), () => setTri(t))
+  const choisirFiltre = (f) => reglage(ecrireFiltre(f), () => setFiltre(f))
+  const choisirRegion = (r) => reglage(ecrireRegion(r), () => setRegion(r))
 
   // Ajout : on n'affiche le jeu comme ajouté que si l'écriture a réussi.
   const ajouterJeu = (jeu, options) => {
@@ -47,12 +63,26 @@ export default function App() {
     return { ok: true }
   }
 
-  const retirerJeu = (id) => {
-    const suite = retirer(jeux, id)
+  // Retrait avec annulation pendant 5 s : le jeu quitte la liste (et le stockage) tout de suite, « Annuler » le remet à sa place.
+  const retirerJeu = (jeu) => {
+    const position = jeux.findIndex((j) => cleJeu(j) === cleJeu(jeu))
+    const suite = retirer(jeux, cleJeu(jeu))
     const e = ecrireListe(suite)
     if (!e.ok) { setErreur(e.raison); return }
     setJeux(suite)
     setErreur('')
+    clearTimeout(minuteurRetrait.current)
+    setRetire({ jeu, position })
+    minuteurRetrait.current = setTimeout(() => setRetire(null), DELAI_ANNULATION_MS)
+  }
+  const annulerRetrait = () => {
+    if (!retire) return
+    const suite = reinserer(jeux, retire.jeu, retire.position)
+    const e = ecrireListe(suite)
+    if (!e.ok) { setErreur(e.raison); return }
+    clearTimeout(minuteurRetrait.current)
+    setJeux(suite)
+    setRetire(null)
   }
 
   return (
@@ -61,27 +91,29 @@ export default function App() {
 
       {initiale.ecartees > 0 && <p className="alerte" role="status">{initiale.ecartees} entrée{initiale.ecartees > 1 ? 's' : ''} illisible{initiale.ecartees > 1 ? 's' : ''} de ta liste {initiale.ecartees > 1 ? 'ont été écartées' : 'a été écartée'}.</p>}
 
-      <Recherche relais={relais} machines={machines} onAjouter={ajouterJeu} />
+      <Recherche relais={relais} cleRawg={cleRawg} machines={machines} onAjouter={ajouterJeu} />
 
       <section className="liste" aria-labelledby="t-liste">
         <h2 id="t-liste">Ma liste</h2>
+        {jeux.length > 0 && <Filtres machines={machines} filtre={filtre} onFiltre={choisirFiltre} tri={tri} onTri={choisirTri} />}
         {jeux.length === 0 && <p className="vide">Aucun jeu pour l'instant : cherche un titre ci-dessus.</p>}
+        {jeux.length > 0 && visibles.length === 0 && <p className="vide">Aucun jeu ne sort sur cette console : choisis « Toutes » pour tout revoir.</p>}
         <ul className="jeux">
-          {jeux.map((jeu) => (
-            <li key={jeu.igdbId} className="jeu">
-              {jeu.jaquette ? <img src={urlJaquette(jeu.jaquette, 'cover_small')} alt="" width="45" height="64" loading="lazy" /> : <span className="sans-jaquette" aria-hidden="true" />}
-              <div className="jeu__texte">
-                <b>{jeu.titre}</b>
-                {jeu.horsMachines && <span className="dim"> · hors de tes machines</span>}
-                <LignesSorties sorties={jeu.sorties} machines={jeu.horsMachines ? undefined : machines} />
-              </div>
-              <button type="button" className="bouton" onClick={() => retirerJeu(jeu.igdbId)} aria-label={`Retirer ${jeu.titre}`}>Retirer</button>
-            </li>
+          {visibles.map((jeu) => (
+            <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} plusProche={cleJeu(jeu) === premier && tri === 'proche'} onRetirer={retirerJeu} />
           ))}
         </ul>
       </section>
 
-      <Reglages choixTheme={choix} onTheme={choisirTheme} machines={machines} onMachines={choisirMachines} relais={relais} onRelais={setRelais} erreur={erreur} />
+      {retire && (
+        <div className="annulation" role="status">
+          <span>« {retire.jeu.titre} » retiré.</span>
+          <button type="button" className="bouton" onClick={annulerRetrait}>Annuler</button>
+        </div>
+      )}
+
+      <Reglages choixTheme={choix} onTheme={choisirTheme} machines={machines} onMachines={choisirMachines} region={region} onRegion={choisirRegion}
+        relais={relais} onRelais={setRelais} cleRawg={cleRawg} onCleRawg={setCleRawg} erreur={erreur} />
     </main>
   )
 }

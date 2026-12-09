@@ -88,3 +88,17 @@ deux thèmes : zones de 48 px, pire contraste 4,88:1 (pastille Switch 2), aucun 
 SHA d'action écrit de mémoire, remplacé avant tout commit par celui de game-library ; et un premier push sur une branche
 `socle-pr1` que la session n'impose pas (sa suppression distante a été refusée, à retirer à la main).
 
+### La liste détaillée, PR 3 (T4 à T6) — 09/12/2026
+
+PR 2 fusionnée sur ton go, la PR 3 repart de `main`. Lignes d'un jeu groupées par date (deux consoles le même jour partagent la
+ligne), tri « sortie proche » (exacte à venir, puis vague, puis TBD, puis sorti), filtre par console, région prioritaire, retrait
+avec annulation de 5 s qui remet le jeu à sa place. L'unicité d'un jeu se juge sur la source ET l'identifiant (un jeu RAWG et un jeu
+IGDB peuvent avoir le même numéro). Une seule horloge, recalculée à chaque tic : elle passe à la seconde dès qu'une sortie entre
+sous 24 h, et s'arrête onglet caché. Palier en clair : les couleurs de la spec (#8488e7, #be82cf, #f87db7) ne tenaient pas 4,5:1 sur
+blanc, j'ai assombri ces trois couleurs plutôt que de mesurer un trait de contour que l'outil ne sait pas évaluer ; en sombre, les
+couleurs de la spec sont gardées (5,4:1 au pire). La clé RAWG se saisit dans l'appli (`gt_keys`), n'est jamais écrite dans le dépôt,
+et l'appel part directement du navigateur comme dans game-library. Les tuiles débordaient de la colonne de texte à 412 px : elles
+prennent maintenant toute la largeur de la carte. Essai local, 412 px, deux thèmes, horloge truquée : aucune seconde ne défile au-delà
+de 24 h, zones de 48 px, pire contraste 4,64:1, aucun débordement. Tests vus échouer sur des versions cassées (tri, groupement,
+annulation, TBD RAWG, clé RAWG, décomposition des tuiles).
+

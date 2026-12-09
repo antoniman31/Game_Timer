@@ -1,0 +1,19 @@
+// Les lignes de sortie d'un jeu : une par date, les consoles qui sortent le même jour partagent la ligne (spec 4). Seules les
+// machines cochées comptent (spec 2) ; un jeu suivi « quand même » montre toutes ses consoles.
+import { dateRetenue, aCompteARebours } from './dates.js';
+
+export function lignesJeu(jeu, machines, { preferMonde = false, filtre = '' } = {}) {
+  let cles = [...new Set(jeu.sorties.map((s) => s.plateforme))];
+  if (!jeu.horsMachines) cles = cles.filter((c) => machines.includes(c));
+  if (filtre) cles = cles.filter((c) => c === filtre);
+  const parDate = new Map();
+  for (const cle of cles) {
+    const r = dateRetenue(jeu.sorties.filter((s) => s.plateforme === cle), { preferMonde });
+    const id = `${r.precision}|${r.date}|${r.regionEcrite}`;
+    if (!parDate.has(id)) parDate.set(id, { cles: [], date: r.date, precision: r.precision, regionEcrite: r.regionEcrite, source: jeu.source });
+    parDate.get(id).cles.push(cle);
+  }
+  // Dates exactes d'abord (par date), puis les dates vagues, puis TBD.
+  const rang = (l) => (aCompteARebours(l) ? 0 : l.date ? 1 : 2);
+  return [...parDate.values()].sort((x, y) => rang(x) - rang(y) || String(x.date).localeCompare(String(y.date)));
+}

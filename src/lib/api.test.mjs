@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rechercherJeux, chargerJeux, ErreurApi } from './api.js';
+import { rechercherJeux, chargerJeux, rechercherRawg, testerCleRawg, ErreurApi } from './api.js';
 
 const reponse = (corps, statut = 200) => async () => new Response(JSON.stringify(corps), { status: statut });
 
@@ -28,4 +28,19 @@ test('relais absent, injoignable ou en erreur : une phrase qui dit quoi faire', 
 test('une recherche annulée rend l\'AbortError tel quel, pas une erreur d\'API', async () => {
   const annule = async () => { throw new DOMException('annulée', 'AbortError'); };
   await assert.rejects(rechercherJeux('https://relais.test', 'x', { fetchFn: annule }), (e) => e.name === 'AbortError' && !(e instanceof ErreurApi));
+});
+
+test('RAWG : la clé part en paramètre encodé, la réponse est normalisée', async () => {
+  let vu;
+  const r = await rechercherRawg('ma clé&x', 'zelda', { fetchFn: async (url) => { vu = String(url); return new Response(JSON.stringify({ results: [{ id: 5, name: 'Z', released: '2027-01-02', platforms: [{ platform: { name: 'PC' } }] }] })); } });
+  assert.equal(vu, 'https://api.rawg.io/api/games?key=ma%20cl%C3%A9%26x&search=zelda&page_size=10');
+  assert.equal(r[0].source, 'rawg');
+});
+
+test('RAWG : sans clé, clé refusée, réseau coupé — chaque erreur dit quoi faire', async () => {
+  await assert.rejects(rechercherRawg('', 'x'), /Aucune clé RAWG/);
+  await assert.rejects(testerCleRawg('mauvaise', { fetchFn: async () => new Response('{}', { status: 401 }) }), /refuse cette clé/);
+  await assert.rejects(testerCleRawg('k', { fetchFn: async () => { throw new TypeError('x'); } }), /injoignable/);
+  await assert.rejects(testerCleRawg('k', { fetchFn: async () => new Response('{}', { status: 500 }) }), /injoignable/);
+  assert.equal(await testerCleRawg('bonne', { fetchFn: async () => new Response('{"results":[]}') }), true);
 });

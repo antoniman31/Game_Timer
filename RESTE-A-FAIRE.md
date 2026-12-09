@@ -2,7 +2,7 @@
 
 ## Par quoi reprendre
 
-1. **Antoni relit la PR 2** (recherche : T1, T2, T3) et donne son « go » pour la fusion.
+1. **Antoni relit la PR 3** (liste détaillée, tri et filtre, réglages et repli RAWG : T4, T5, T6).
 2. **Avant d'essayer pour de vrai** : créer l'application Twitch, saisir `TWITCH_CLIENT_ID` et `TWITCH_CLIENT_SECRET` dans les
    secrets du Worker (`wrangler secret put`), `CLOUDFLARE_API_TOKEN` dans les secrets GitHub (sinon `worker.yml` saute le
    déploiement avec un avertissement), puis coller l'adresse du Worker dans Réglages › Relais. Activer GitHub Pages.
@@ -14,6 +14,13 @@
 5. **Icônes Material Symbols** (règle « Design ») : aucune icône pour l'instant, les boutons sont en texte. À embarquer quand
    un bouton en aura besoin.
 6. Puis les PR 3 à 6 du plan : liste détaillée et compteurs, grille et fiche, Discord, mise en service.
+
+- **Contraste des compteurs en clair** : la spec prévoit un trait de contour de 1,5 px sur les chiffres colorés ; il ne se mesure pas
+  avec l'outil du dépôt, donc le thème clair utilise des couleurs de palier assombries (4,5:1 mesuré à la main). À valider par
+  Antoni sur le S26.
+- **Horloge** : « carte visible » est approché par « carte de la liste » (pas d'IntersectionObserver).
+- **Champs RAWG** (`platforms`, `tba`, `background_image`) : seul `released` est connu par game-library en production ; la doc RAWG
+  est illisible ici. À confirmer sur une vraie réponse, comme les réponses fabriquées de `rawg.test.mjs`.
 
 ## Questions ouvertes (spec)
 
