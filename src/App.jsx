@@ -119,7 +119,10 @@ export default function App() {
   return (
     <>
     <main className="page">
-      <header className="entete"><h1>Game Timer</h1></header>
+      <header className="entete">
+        <img className="entete__logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="36" height="36" />
+        <h1>Game Timer</h1>
+      </header>
 
       {/* Visible dans toutes les vues : une écriture qui échoue ne doit pas rester cachée dans Réglages. */}
       {erreur && <p className="erreur" role="alert">{erreur}</p>}

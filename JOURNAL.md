@@ -163,3 +163,14 @@ retiré, note du message TEST retirée : chacun fait échouer un test.
 GitHub Pages est activé et le déploiement du site passe. `RESTE-A-FAIRE.md` donne maintenant l'ordre exact pour le Worker : le
 déploiement ne part seul que si `worker/` change, donc après avoir saisi `CLOUDFLARE_API_TOKEN` il faut le lancer à la main, et les
 secrets du Worker se saisissent une fois qu'il existe.
+
+### Esthétique alignée sur les autres dépôts — 09/12/2026
+
+Comparaison avec `Bricks_List`, `game-library`, `gta6-backend` et `Chrono-MCU`. Cinq écarts repris : contour des contrôles dans un jeton
+à part (`--bordure-champ`, 4,0:1 sur le fond d'un bouton en sombre, 3,6:1 en clair, seuil 3:1) au lieu du filet décoratif à 1,3:1 ;
+sélection tonale (`--accent-conteneur`, texte dessus 10,0:1 en sombre et 10,1:1 en clair) à la place de l'aplat plein, y compris la
+pastille de la vue active ; couches d'état au survol (souris seulement) et à l'appui ; en-tête collant à fond plein avec l'icône de
+l'appli et la zone sûre du haut ; boutons en pilule. Le texte courant passe à la police du système (rien à embarquer) ; JetBrains
+Mono reste pour le titre, les titres de section et les chiffres des compteurs, comme dans gta6-backend. La couleur d'une console
+active reste pleine : c'est son identité. Essai local, 412 px, deux thèmes : pire contraste de texte de bouton 10,04:1 et 10,13:1,
+pire contour 4,30:1 et 4,02:1 sur le fond du bloc, aucune zone sous 48 px, aucun débordement, en-tête collé en haut après défilement.

@@ -14,11 +14,20 @@
   --panel: #10151a;
   --elevated: #161c22;
   --line: #1e2730;
+  /* Contour d'un contrôle (champ, bouton) : 4,0:1 sur --elevated, 4,3:1 sur --panel (WCAG 1.4.11 : 3:1). --line reste pour les filets
+     décoratifs, qui n'ont pas à se voir. */
+  --bordure-champ: #6b7d8a;
   --text: #e4ece8;
   --dim: #7e918b;
   --accent: #3380ff;
   --accent-fond: #3380ff;
   --texte-sur-accent: #0a0d0f; /* le blanc sur ce bleu ne donne que 3,7:1 */
+  /* Sélection « tonale » (comme Bricks_List et game-library) : fond teinté plutôt qu'aplat. Texte dessus 10,0:1, contour d'accent 3,5:1. */
+  --accent-conteneur: #14315f;
+  --sur-accent-conteneur: #d6e4ff;
+  /* Couches d'état posées sur le fond du contrôle, au survol et à l'appui. */
+  --survol: rgb(228 236 232 / 0.08);
+  --appui: rgb(228 236 232 / 0.14);
   --danger: #ff6b6b;
   --logo-contour: #2464c0;
   --logo-remplissage: #4aabff;
@@ -29,19 +38,26 @@
   --panel: #ffffff;
   --elevated: #eef3f8;
   --line: #d7e1ea;
+  --bordure-champ: #6f8191; /* 3,6:1 sur --elevated, 4,0:1 sur --panel */
   --text: #10222f;
   --dim: #566b7e;
   --accent: #1f5fd9;
   --accent-fond: #1f5fd9;
   --texte-sur-accent: #ffffff;
+  --accent-conteneur: #d6e4ff; /* texte dessus 10,1:1, contour d'accent 4,4:1 */
+  --sur-accent-conteneur: #0f2f66;
+  --survol: rgb(16 34 47 / 0.06);
+  --appui: rgb(16 34 47 / 0.12);
   --danger: #b91c1c;
 }
 :root {
-  --r-s: 4px; --r-m: 8px; --r-l: 12px;
+  --r-s: 4px; --r-m: 8px; --r-l: 12px; --r-pilule: 999px;
   --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 24px;
   --tap: 48px;
   --barre-basse: 64px; --rail: 88px;
-  --police: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  /* Corps en police du système (rien à embarquer) ; la mono est réservée à la marque, aux titres et aux chiffres, comme gta6-backend. */
+  --police: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --police-marque: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
 }
 
 * { box-sizing: border-box; }
@@ -56,9 +72,12 @@ body {
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 .page { max-width: 40rem; margin: 0 auto; padding: var(--e-4); padding-bottom: calc(var(--barre-basse) + var(--e-5) + env(safe-area-inset-bottom)); padding-inline: max(var(--e-4), env(safe-area-inset-left), env(safe-area-inset-right)); }
-.entete h1 { margin: var(--e-4) 0; font-size: 1.5rem; letter-spacing: 0.04em; text-transform: uppercase; }
-h2 { font-size: 1.125rem; margin: 0 0 var(--e-3); }
-h3 { font-size: 0.8125rem; margin: var(--e-4) 0 var(--e-2); color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; }
+/* En-tête collant à fond plein (comme Bricks_List) : la liste défile dessous sans transparaître ; la zone sûre du haut est respectée. */
+.entete { position: sticky; top: 0; z-index: 9; display: flex; align-items: center; gap: var(--e-3); --gouttiere: max(var(--e-4), env(safe-area-inset-left), env(safe-area-inset-right)); margin: calc(var(--e-4) * -1) calc(var(--gouttiere) * -1) var(--e-3); padding: calc(var(--e-3) + env(safe-area-inset-top)) var(--gouttiere) var(--e-3); background: var(--bg); border-bottom: 1px solid var(--line); }
+.entete__logo { flex: none; width: 36px; height: 36px; border-radius: var(--r-m); }
+.entete h1 { margin: 0; font-family: var(--police-marque); font-size: 1.5rem; letter-spacing: 0.04em; text-transform: uppercase; }
+h2 { font-family: var(--police-marque); font-size: 1.125rem; margin: 0 0 var(--e-3); }
+h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4) 0 var(--e-2); color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; }
 .vide { color: var(--dim); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); padding: var(--e-5); }
 .reglages { margin-top: var(--e-2); }
 .carte { margin-bottom: var(--e-4); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); padding: var(--e-4); }
@@ -67,9 +86,10 @@ h3 { font-size: 0.8125rem; margin: var(--e-4) 0 var(--e-2); color: var(--dim); t
 .choix { display: flex; flex-wrap: wrap; gap: var(--e-2); }
 .bouton {
   min-height: var(--tap); min-width: var(--tap); padding: 0 var(--e-4); font: inherit; color: var(--text);
-  background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); cursor: pointer;
+  background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-pilule); cursor: pointer;
 }
-.bouton[aria-pressed='true'] { background: var(--accent-fond); border-color: var(--accent-fond); color: var(--texte-sur-accent); font-weight: 700; }
+/* Sélection tonale : fond teinté et contour d'accent, au lieu d'un aplat plein. */
+.bouton[aria-pressed='true'] { background: var(--accent-conteneur); border-color: var(--accent); color: var(--sur-accent-conteneur); font-weight: 700; }
 .erreur { color: var(--danger); margin: var(--e-2) 0 0; }
 
 /* Signature AM.31 (règle commune « Interface »), reprise de game-library. */
@@ -96,7 +116,7 @@ h3 { font-size: 0.8125rem; margin: var(--e-4) 0 var(--e-2); color: var(--dim); t
 .recherche, .liste { margin-top: var(--e-5); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); padding: var(--e-4); }
 .champ { display: grid; gap: var(--e-1); }
 .champ__libelle { font-size: 0.8125rem; color: var(--dim); }
-.champ input { min-height: var(--tap); padding: 0 var(--e-3); font: inherit; color: var(--text); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); width: 100%; }
+.champ input { min-height: var(--tap); padding: 0 var(--e-3); font: inherit; color: var(--text); background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-m); width: 100%; }
 .relais { display: grid; gap: var(--e-2); }
 .relais .bouton { justify-self: start; }
 .alerte { background: var(--elevated); border: 1px solid var(--accent); border-radius: var(--r-m); padding: var(--e-3); margin: var(--e-3) 0; }
@@ -122,12 +142,12 @@ h3 { font-size: 0.8125rem; margin: var(--e-4) 0 var(--e-2); color: var(--dim); t
   --p-mois: #1f5fd9; --p-semaine: #1f5fd9; --p-jours: #4f54c9; --p-heures: #8e3fb3; --p-minutes: #c21a6e; --p-sorti: #127034;
   --halo: none;
 }
-.compteur { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; text-shadow: var(--halo); }
+.compteur { font-family: var(--police-marque); white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; text-shadow: var(--halo); }
 .compteur--mois { color: var(--p-mois); } .compteur--semaine { color: var(--p-semaine); } .compteur--jours { color: var(--p-jours); }
 .compteur--heures { color: var(--p-heures); } .compteur--minutes { color: var(--p-minutes); } .compteur--sorti { color: var(--p-sorti); }
 .tuiles { flex-basis: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--e-2); margin-top: var(--e-2); }
 .tuile { display: grid; justify-items: center; padding: var(--e-2); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); }
-.tuile__chiffre { font-size: 1.5rem; font-variant-numeric: tabular-nums; text-shadow: var(--halo); }
+.tuile__chiffre { font-family: var(--police-marque); font-size: 1.5rem; font-variant-numeric: tabular-nums; text-shadow: var(--halo); }
 .tuile__libelle { font-size: 0.6875rem; color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; }
 
 /* Carte de jeu : jaquette à cadre réservé (264 × 374, rapport d'IGDB), liseré de console, lignes de sortie. */
@@ -140,7 +160,7 @@ h3 { font-size: 0.8125rem; margin: var(--e-4) 0 var(--e-2); color: var(--dim); t
 
 /* Filtres et annulation. */
 .filtres { display: grid; gap: var(--e-2); margin-bottom: var(--e-3); }
-.bouton--console[aria-pressed='true'] { background: var(--console); border-color: var(--console); color: #ffffff; }
+.bouton--console[aria-pressed='true'] { background: var(--console); border-color: var(--console); color: #ffffff; } /* la couleur de la console reste pleine : c'est son identité */
 .annulation { position: sticky; bottom: calc(var(--barre-basse) + var(--e-4) + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); margin-top: var(--e-4); padding: var(--e-2) var(--e-3); background: var(--panel); border: 1px solid var(--accent); border-radius: var(--r-m); }
 .bouton:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -171,7 +191,7 @@ h3 { font-size: 0.8125rem; margin: var(--e-4) 0 var(--e-2); color: var(--dim); t
 .nav__item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-1); min-height: var(--barre-basse); border: 0; background: transparent; color: var(--dim); font: inherit; font-size: 0.75rem; cursor: pointer; }
 .nav__icone { display: grid; place-items: center; width: 56px; height: 28px; border-radius: 14px; }
 .nav__item[aria-current='page'] { color: var(--text); font-weight: 600; }
-.nav__item[aria-current='page'] .nav__icone { background: var(--accent-fond); color: var(--texte-sur-accent); }
+.nav__item[aria-current='page'] .nav__icone { background: var(--accent-conteneur); color: var(--sur-accent-conteneur); }
 @media (min-width: 600px) {
   body { padding-left: var(--rail); }
   .page { padding-bottom: var(--e-5); }
@@ -179,3 +199,9 @@ h3 { font-size: 0.8125rem; margin: var(--e-4) 0 var(--e-2); color: var(--dim); t
   .nav__item { flex: none; min-height: 72px; }
 }
 @media (min-width: 600px) { .annulation { bottom: var(--e-4); } }
+
+/* États : survol (seulement avec une vraie souris) et appui, par couche posée sur le fond du contrôle. */
+@media (hover: hover) {
+  .bouton:not(:disabled):hover, .suggestion:hover, .grille__bouton:hover, .nav__item:hover { box-shadow: inset 0 0 0 999px var(--survol); }
+}
+.bouton:not(:disabled):active, .suggestion:active, .grille__bouton:active, .nav__item:active { box-shadow: inset 0 0 0 999px var(--appui); }

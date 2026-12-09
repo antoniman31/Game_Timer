@@ -25,6 +25,8 @@
 - **Contraste des compteurs en clair** : la spec prévoit un trait de contour de 1,5 px sur les chiffres colorés ; il ne se mesure pas
   avec l'outil du dépôt, donc le thème clair utilise des couleurs de palier assombries (4,5:1 mesuré à la main). À valider par
   Antoni sur le S26.
+- **Esthétique** : à regarder sur le S26 (sélection tonale, boutons en pilule, en-tête collant, police du système) ; une valeur
+  de jeton qui déplaît se change dans `index.css`, un seul endroit par thème.
 - **Horloge** : « carte visible » est approché par « carte de la liste » (pas d'IntersectionObserver).
 - **Champs RAWG** (`platforms`, `tba`, `background_image`) : seul `released` est connu par game-library en production ; la doc RAWG
   est illisible ici. À confirmer sur une vraie réponse, comme les réponses fabriquées de `rawg.test.mjs`.
