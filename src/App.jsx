@@ -9,7 +9,7 @@ import Filtres from './components/Filtres.jsx'
 import { useHorloge } from './components/useHorloge.js'
 import { lireChoix, ecrireChoix, appliquerTheme } from './lib/theme.js'
 import { lireListe, ecrireListe, ajouter, retirer, reinserer, cleJeu } from './lib/liste.js'
-import { lireCode, ecrireCode } from './lib/synchro.js'
+import { lireCode, ecrireCode, statutDepot } from './lib/synchro.js'
 import { deposerListe, envoyerEssai } from './lib/api.js'
 import { lireMachines, ecrireMachines, lireRelais, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, lireAffichage, ecrireAffichage } from './lib/reglages.js'
 import { trier, filtrer } from './lib/tri.js'
@@ -32,7 +32,7 @@ export default function App() {
   const [region, setRegion] = useState(lireRegion)
   const [affichage, setAffichage] = useState(lireAffichage)
   const [code, setCode] = useState(lireCode)
-  const [synchro, setSynchro] = useState('') // '', 'ok' ou 'echec' : le dernier dépôt de la liste chez le relais
+  const [synchro, setSynchro] = useState('') // '', 'ok', 'webhook' (refusé par Discord) ou 'echec' : le dernier dépôt de la liste chez le relais
   const [vue, setVue] = useState('avenir') // 'avenir', 'sortis' ou 'reglages'
   const onglet = vue === 'sortis' ? 'sortis' : 'avenir'
   const [ouvert, setOuvert] = useState(null) // jeu dont la fiche est ouverte
@@ -56,7 +56,7 @@ export default function App() {
   useEffect(() => {
     if (!relais || !code) return undefined
     const minuteur = setTimeout(() => {
-      deposerListe(relais, code, { jeux, machines, region }).then(() => setSynchro('ok'), () => setSynchro('echec'))
+      deposerListe(relais, code, { jeux, machines, region }).then((r) => setSynchro(statutDepot(r)), () => setSynchro('echec'))
     }, DELAI_DEPOT_MS)
     return () => clearTimeout(minuteur)
   }, [relais, code, jeux, machines, region])

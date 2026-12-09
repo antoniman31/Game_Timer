@@ -149,3 +149,11 @@ arrondis (schedule, check_circle, settings) copiés dans `Icone.jsx`, sans requ�
 l'appli : une écriture qui échoue depuis la liste ne restait visible que dans Réglages. La barre d'annulation d'un retrait remonte
 au-dessus de la barre de navigation. Essai local, 412 px (sombre, clair) et 900 px : contraste des libellés 5,51:1 au pire en sombre
 et 5,53:1 en clair, pastille active 5,27:1 et 5,68:1, aucune zone sous 48 px, aucun débordement, aucune erreur console.
+
+### Webhook Discord révoqué signalé dans l'appli — 09/12/2026
+
+Le plan prévoyait de signaler un webhook révoqué au prochain dépôt de liste ; la PR 5 ne le faisait pas. Quand Discord répond 401,
+403 ou 404 au cron ou au message TEST, le Worker note `webhook:<empreinte>` = `revoque` (une panne 500 ne compte pas) ; un envoi
+réussi l'efface. `PUT /liste` répond maintenant avec `webhook`, et Réglages dit de recréer le webhook et de remplacer le secret
+`DISCORD_WEBHOOK_URL`. Aucune route ajoutée. Contrôles cassés exprès : note du cron retirée, 500 compté comme révocation, effacement
+retiré, note du message TEST retirée : chacun fait échouer un test.

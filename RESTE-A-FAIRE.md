@@ -26,8 +26,6 @@
 - **Champs RAWG** (`platforms`, `tba`, `background_image`) : seul `released` est connu par game-library en production ; la doc RAWG
   est illisible ici. À confirmer sur une vraie réponse, comme les réponses fabriquées de `rawg.test.mjs`.
 
-- **Webhook révoqué** : le plan prévoyait de le signaler dans l'app au prochain dépôt de liste ; ce n'est pas fait (le refus de
-  Discord est journalisé, URL masquée, et l'état n'avance pas, mais l'app ne le dit pas).
 - **Ordre état / envoi** : le plan écrivait l'état avant l'envoi ; j'écris l'état après un envoi réussi, pour qu'un refus de
   Discord soit réessayé le tour suivant. Contrepartie : si l'écriture KV échoue juste après un envoi réussi, le message peut
   repartir une fois.
