@@ -89,6 +89,7 @@ h3 { font-size: 0.8125rem; margin: var(--e-4) 0 var(--e-2); color: var(--dim); t
 
 /* Recherche, liste, pastilles. */
 .dim { color: var(--dim); margin: var(--e-2) 0 0; }
+.code { margin: var(--e-2) 0 0; padding: var(--e-3); border: 1px solid var(--line); border-radius: var(--r-m); word-break: break-all; user-select: all; }
 .recherche, .liste { margin-top: var(--e-5); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); padding: var(--e-4); }
 .champ { display: grid; gap: var(--e-1); }
 .champ__libelle { font-size: 0.8125rem; color: var(--dim); }

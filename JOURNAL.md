@@ -114,3 +114,19 @@ deux thèmes, horloge truquée : grille mémorisée après rechargement, barres 
 avec le jour cerclé, texte seul au-delà de 14 jours, Échap, retrait depuis la fiche, zones de 48 px, pire contraste 4,88:1, aucun
 débordement. Tests vus échouer sur des versions cassées (lendemain de sortie, date vague, annonce invalide, ajout de jours).
 
+
+### Discord : liste en KV, message, cron, PR 5 (T7 à T9) — 09/12/2026
+
+PR 4 fusionnée sur ton go. Le Worker reçoit ta liste (`PUT /liste`, code dans l'en-tête `X-Code-Liste`, jamais dans l'URL) et la
+garde sous l'empreinte SHA-256 du code ; elle est revalidée à l'arrivée (entrées invalides écartées, 500 jeux et 400 ko au plus).
+Les messages sont construits par des fonctions pures (`worker/discord.js`, l'heure toujours passée en argument) : un jalon n'est
+annoncé qu'une fois, un report ou une avance seulement si l'ancienne date était exacte (vague → exacte n'est pas un changement), les
+événements d'un même jeu, type et jour sont groupés, tout tient dans un message de 10 embeds au plus avec une carte « … et N autres »,
+`allowed_mentions` vide. Le cron tourne à 03:30 et 04:30 UTC et n'agit que si l'heure de Paris est 5 ou 6 et que rien n'est parti
+ce jour-là : l'été et l'hiver tombent donc tous deux sur 5 h 30 ou 6 h 30. L'état n'est écrit qu'après un envoi réussi (un refus de
+Discord se réessaie au tour suivant) ; l'URL du webhook n'est jamais journalisée ni renvoyée. Côté appli, le code se génère (26
+caractères de Crockford via `crypto.getRandomValues`) et reste dans `gt_code` ; la liste est déposée 2 s après le dernier
+changement, un échec s'affiche dans Réglages. « Message TEST » (une fois par minute) est déclenché par toi seul. Essai local, 412 px,
+deux thèmes, relais simulé : dépôt envoyé avec l'en-tête, aucune zone sous 48 px, aucun débordement. Contrôles cassés exprès : jalon
+J-1 retiré, heure 6 retirée, garde « une fois par jour » retirée, couleur changée, mentions autorisées : chacun fait échouer un test
+(deux d'entre eux n'en avaient aucun, tests ajoutés). Rien n'a tourné contre le vrai Discord ni le vrai IGDB.

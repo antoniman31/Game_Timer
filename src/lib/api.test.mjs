@@ -44,3 +44,26 @@ test('RAWG : sans clé, clé refusée, réseau coupé — chaque erreur dit quoi
   await assert.rejects(testerCleRawg('k', { fetchFn: async () => new Response('{}', { status: 500 }) }), /injoignable/);
   assert.equal(await testerCleRawg('bonne', { fetchFn: async () => new Response('{"results":[]}') }), true);
 });
+
+test('copie de la liste : le code part dans l\'en-tête X-Code-Liste, jamais dans l\'URL ni le corps', async () => {
+  const code = 'ABCDEFGHJKMNPQRSTVWXYZ0123';
+  const vus = [];
+  const fetchFn = async (url, init) => { vus.push({ url, init }); return new Response('{"ok":true}'); };
+  const { deposerListe, lireListeDistante, envoyerEssai } = await import('./api.js');
+  await deposerListe('https://relais.test', code, { jeux: [], machines: ['PC'], region: 'europe' }, { fetchFn });
+  await lireListeDistante('https://relais.test', code, { fetchFn });
+  await envoyerEssai('https://relais.test', code, { fetchFn });
+  assert.deepEqual(vus.map((v) => [v.init.method, v.url]), [['PUT', 'https://relais.test/liste'], ['GET', 'https://relais.test/liste'], ['POST', 'https://relais.test/essai']]);
+  for (const v of vus) {
+    assert.equal(v.init.headers['X-Code-Liste'], code);
+    assert.equal(v.url.includes(code), false);
+    assert.equal(String(v.init.body ?? '').includes(code), false);
+  }
+  assert.equal(vus[1].init.body, undefined);
+});
+
+test('copie de la liste : relais absent ou refus du relais, une phrase qui dit quoi faire', async () => {
+  const { deposerListe, envoyerEssai } = await import('./api.js');
+  await assert.rejects(deposerListe('', 'X', {}), /renseigne son adresse/);
+  await assert.rejects(envoyerEssai('https://relais.test', 'X', { fetchFn: async () => new Response('{"erreur":"Génère ton code."}', { status: 400 }) }), /Génère ton code/);
+});
