@@ -11,9 +11,11 @@ import Hero, { BarreHeros } from './components/Hero.jsx'
 import Agenda from './components/Agenda.jsx'
 import ParConsole from './components/ParConsole.jsx'
 import Icone from './components/Icone.jsx'
+import EditionJeu from './components/EditionJeu.jsx'
 import { useHorloge } from './components/useHorloge.js'
 import { lireChoix, ecrireChoix, appliquerTheme } from './lib/theme.js'
-import { lireListe, ecrireListe, ajouter, retirer, reinserer, cleJeu } from './lib/liste.js'
+import { lireListe, ecrireListe, ajouter, retirer, reinserer, modifierJeu, cleJeu } from './lib/liste.js'
+import { brouillonVide, brouillonDepuisJeu, nouveauJeuManuel } from './lib/edition.js'
 import { lireCode, ecrireCode, statutDepot } from './lib/synchro.js'
 import { deposerListe, envoyerEssai } from './lib/api.js'
 import { lireMachines, ecrireMachines, lireRelais, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, lireAffichage, ecrireAffichage } from './lib/reglages.js'
@@ -42,7 +44,9 @@ export default function App() {
   const [vue, setVue] = useState('avenir') // 'avenir', 'sortis' ou 'reglages'
   const onglet = vue === 'sortis' ? 'sortis' : 'avenir'
   const [ouvert, setOuvert] = useState(null) // jeu dont la fiche est ouverte
-  const [feuille, setFeuille] = useState(null) // null, 'recherche' ou 'filtres'
+  const [feuille, setFeuille] = useState(null) // null, 'recherche', 'filtres' ou 'manuel' (ajout à la main)
+  const [titreManuel, setTitreManuel] = useState('') // titre déjà tapé dans la recherche, repris par le formulaire manuel
+  const [edition, setEdition] = useState(null) // jeu dont la fiche est en cours de modification
   const [heroHorsEcran, setHeroHorsEcran] = useState(false)
   const [erreur, setErreur] = useState(initiale.alerte)
   const [retire, setRetire] = useState(null) // { jeu, position } pendant les 5 s d'annulation
@@ -133,6 +137,30 @@ export default function App() {
     setRetire(null)
   }
 
+  // Ajout à la main (sans relais, ou pour un jeu que la recherche ne trouve pas) : même chemin d'écriture que l'ajout par la recherche.
+  const ajouterManuel = (valeurs) => {
+    const r = ajouter(jeux, nouveauJeuManuel(valeurs, jeux), { machines, quandMeme: true })
+    if (!r.ok) return r
+    const e = ecrireListe(r.jeux)
+    if (!e.ok) return { ok: false, raison: e.raison }
+    setJeux(r.jeux)
+    setErreur('')
+    setFeuille(null)
+    return { ok: true }
+  }
+  // Modification d'une fiche : n'importe quel jeu, à tout moment. La fiche se rouvre sur le jeu à jour.
+  const enregistrerEdition = (valeurs) => {
+    const r = modifierJeu(jeux, cleJeu(edition), valeurs, { machines })
+    if (!r.ok) return r
+    const e = ecrireListe(r.jeux)
+    if (!e.ok) return { ok: false, raison: e.raison }
+    setJeux(r.jeux)
+    setErreur('')
+    setEdition(null)
+    setOuvert(r.jeu)
+    return { ok: true }
+  }
+
   const choisirVue = (v) => { setVue(v); window.scrollTo(0, 0) }
 
   return (
@@ -172,7 +200,7 @@ export default function App() {
                 )}
               </div>
             )}
-            {jeux.length === 0 && <p className="vide">Aucun jeu pour l'instant : touche « + » en haut pour chercher un titre.</p>}
+            {jeux.length === 0 && <p className="vide">Aucun jeu pour l'instant : touche « + » en haut pour chercher un titre ou l'ajouter à la main.</p>}
             {jeux.length > 0 && montres.length === 0 && <p className="vide">{onglet === 'sortis' ? "Aucun jeu n'est encore sorti sur toutes tes machines." : 'Aucun jeu à venir : touche « + » en haut pour en ajouter.'}</p>}
             {mode === 'agenda' && montres.length > 0 && (groupes.length > 0
               ? <Agenda groupes={groupes} maintenant={maintenant} onOuvrir={setOuvert} />
@@ -190,7 +218,25 @@ export default function App() {
         </>
       )}
 
-      {feuille === 'recherche' && <Feuille libelle="Ajouter un jeu" onFermer={() => setFeuille(null)}><Recherche relais={relais} cleRawg={cleRawg} machines={machines} onAjouter={ajouterJeu} /></Feuille>}
+      {feuille === 'recherche' && (
+        <Feuille libelle="Ajouter un jeu" onFermer={() => setFeuille(null)}>
+          <div className="choix choix--segments" role="group" aria-label="Façon d'ajouter">
+            <button type="button" className="bouton" aria-pressed="true">Chercher</button>
+            <button type="button" className="bouton" aria-pressed="false" onClick={() => { setTitreManuel(''); setFeuille('manuel') }}>À la main</button>
+          </div>
+          <Recherche relais={relais} cleRawg={cleRawg} machines={machines} onAjouter={ajouterJeu} onMain={(titre) => { setTitreManuel(titre); setFeuille('manuel') }} />
+        </Feuille>
+      )}
+      {feuille === 'manuel' && (
+        <EditionJeu libelle="Ajouter à la main" initial={brouillonVide(machines, titreManuel)} machines={machines} avecJaquette
+          etiquette="Pour un jeu que la recherche ne trouve pas, ou sans relais. Il reçoit ses messages Discord de 5 h 30 (J-30, J-7, J-1, jour J) d'après les dates que tu écris."
+          onEnregistrer={ajouterManuel} onFermer={() => setFeuille(null)} />
+      )}
+      {edition && (
+        <EditionJeu key={cleJeu(edition)} libelle="Modifier la fiche" initial={brouillonDepuisJeu(edition)} machines={machines} avecJaquette={edition.source === 'manuel'}
+          etiquette={edition.source === 'igdb' ? "Corriger les dates fige le jeu : IGDB ne les écrase plus. Un changement de titre seul ne fige rien." : ''}
+          onEnregistrer={enregistrerEdition} onFermer={() => setEdition(null)} />
+      )}
       {feuille === 'filtres' && (
         <Feuille libelle="Filtres" onFermer={() => setFeuille(null)}>
           <h2>Filtres</h2>
@@ -198,7 +244,7 @@ export default function App() {
         </Feuille>
       )}
 
-      {ouvert && <Fiche jeu={ouvert} machines={machines} region={region} maintenant={maintenant} onFermer={() => setOuvert(null)} onRetirer={retirerJeu} />}
+      {ouvert && <Fiche jeu={ouvert} machines={machines} region={region} maintenant={maintenant} onFermer={() => setOuvert(null)} onRetirer={retirerJeu} onModifier={(j) => { setOuvert(null); setEdition(j) }} />}
 
       {retire && (
         <div className="annulation" role="status">

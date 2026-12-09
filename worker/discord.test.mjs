@@ -136,3 +136,36 @@ test('l\'URL du webhook est masquée dans tout texte', () => {
 test('couleurs de palier : valeurs exactes de la spec', () => {
   assert.deepEqual(COULEURS, { rose: 0xf87db7, orange: 0xf59e0b, jaune: 0xeab308, bleu: 0x3380ff });
 });
+
+// Jeux ajoutés à la main (source « manuel ») ou dont les dates ont été corrigées à la main (« modifie ») : figés, le cron ne les relit
+// pas chez IGDB mais annonce quand même leurs jalons d'après les dates gardées.
+const manuel = (id, titre, sorties, extra = {}) => jeu(id, titre, sorties, { source: 'manuel', ...extra });
+
+test('un jeu manuel reçoit ses jalons, mais jamais de « report » (rien à relire chez IGDB)', () => {
+  const l = liste([manuel(5, 'Maison', [s('PC', '2027-06-30')])]);
+  const r = aAnnoncer(l, SANS, {}, cron('2027-06-23'));
+  assert.equal(r.evenements.length, 1);
+  assert.deepEqual([r.evenements[0].type, r.evenements[0].jalon, r.evenements[0].jeu.titre], ['jalon', 7, 'Maison']);
+  const apres = aAnnoncer(l, SANS, r.etatSuivant, cron('2027-06-23'));
+  assert.equal(apres.evenements.length, 0, 'une seule fois');
+  // Antoni change la date à la main : l'état gardé porte l'ancienne date, ce n'est pas un report à annoncer.
+  const corrige = liste([manuel(5, 'Maison', [s('PC', '2027-07-30')])]);
+  assert.equal(aAnnoncer(corrige, SANS, r.etatSuivant, cron('2027-06-24')).evenements.length, 0);
+});
+
+test('un jeu IGDB aux dates corrigées à la main garde ses dates : la relecture IGDB est ignorée, aucun report', () => {
+  const corrige = jeu(7, 'Corrigé', [s('PC', '2027-06-30')], { modifie: true });
+  const frais = new Map([[7, jeu(7, 'Corrigé', [s('PC', '2027-09-01')])]]);
+  const r = aAnnoncer(liste([corrige]), frais, { dates: { 'igdb:7|PC': '2027-06-15|jour' } }, cron('2027-06-23'));
+  assert.deepEqual(r.evenements.map((e) => [e.type, e.jalon, e.date]), [['jalon', 7, '2027-06-30']], 'jalon d\'après la date gardée, pas de report vers septembre');
+  const normal = jeu(7, 'Normal', [s('PC', '2027-06-30')]);
+  const vu = aAnnoncer(liste([normal]), frais, { dates: { 'igdb:7|PC': '2027-06-30|jour' } }, cron('2027-06-23'));
+  assert.equal(vu.evenements[0].type, 'report', 'sans le drapeau, la relecture compte toujours');
+});
+
+test('le message d\'essai montre aussi les jeux manuels ; un jeu RAWG reste ignoré', () => {
+  const l = liste([manuel(5, 'Maison', [s('PC', '2027-06-30')]), jeu(8, 'Rawg', [s('PC', '2027-06-29')], { source: 'rawg' })]);
+  const m = messageEssai(l, cron('2027-06-20'));
+  assert.match(JSON.stringify(m), /Maison/);
+  assert.doesNotMatch(JSON.stringify(m), /Rawg/);
+});

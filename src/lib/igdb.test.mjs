@@ -70,6 +70,8 @@ test('l\'image de jaquette n\'est acceptée que sous sa forme d\'identifiant IGD
 test('la jaquette dépend de la source du jeu', () => {
   assert.equal(jaquetteDe({ source: 'igdb', jaquette: 'co4jni' }, 'cover_small'), 'https://images.igdb.com/igdb/image/upload/t_cover_small/co4jni.jpg');
   assert.equal(jaquetteDe({ source: 'rawg', jaquette: 'https://media.rawg.io/x.jpg' }), 'https://media.rawg.io/x.jpg');
+  assert.equal(jaquetteDe({ source: 'manuel', jaquette: 'https://exemple.test/x.jpg' }), 'https://exemple.test/x.jpg', 'jeu manuel : l\'adresse collée');
+  assert.equal(jaquetteDe({ source: 'manuel', jaquette: '' }), '', 'jeu manuel sans jaquette : cadre gris');
   assert.equal(jaquetteDe({ source: 'rawg', jaquette: 'javascript:alert(1)' }), '');
   assert.equal(jaquetteDe({ source: 'igdb', jaquette: '' }), '');
 });

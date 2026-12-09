@@ -8,7 +8,7 @@ const DELAI_MS = 300
 
 // Recherche d'un jeu : 300 ms après la dernière frappe, la requête précédente est annulée, les suggestions sont de vrais
 // boutons. Un jeu qui ne sort sur aucune machine cochée demande un choix avant d'être ajouté.
-export default function Recherche({ relais, cleRawg, machines, onAjouter }) {
+export default function Recherche({ relais, cleRawg, machines, onAjouter, onMain }) {
   const [q, setQ] = useState('')
   const [resultats, setResultats] = useState([])
   const [etat, setEtat] = useState('repos') // repos | chargement | erreur | vide
@@ -71,6 +71,7 @@ export default function Recherche({ relais, cleRawg, machines, onAjouter }) {
         {retour}
       </div>
       {etatAffiche === 'erreur' && <p className="erreur" role="alert">{message}</p>}
+      {(etatAffiche === 'erreur' || etatAffiche === 'vide') && onMain && <button type="button" className="bouton" onClick={() => onMain(q.trim())}>Ajouter « {q.trim()} » à la main</button>}
 
       {enAttente && (
         <div className="alerte" role="alertdialog" aria-labelledby="t-hors">

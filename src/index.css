@@ -118,7 +118,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .recherche, .liste { margin-top: var(--e-5); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); padding: var(--e-4); }
 .champ { display: grid; gap: var(--e-1); }
 .champ__libelle { font-size: 0.8125rem; color: var(--dim); }
-.champ input { min-height: var(--tap); padding: 0 var(--e-3); font: inherit; color: var(--text); background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-m); width: 100%; }
+.champ input, .champ select { min-height: var(--tap); padding: 0 var(--e-3); font: inherit; color: var(--text); background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-m); width: 100%; }
 .relais { display: grid; gap: var(--e-2); }
 .relais .bouton { justify-self: start; }
 .alerte { background: var(--elevated); border: 1px solid var(--accent); border-radius: var(--r-m); padding: var(--e-3); margin: var(--e-3) 0; }
@@ -253,3 +253,13 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .feuille h2 { margin: 0; }
 @media (hover: hover) { .barre-heros:hover, .hero__point:hover { box-shadow: inset 0 0 0 999px var(--survol); } }
 .barre-heros:active, .hero__point:active { box-shadow: inset 0 0 0 999px var(--appui); }
+
+/* Formulaire d'ajout et de modification : champs à 16 px (en dessous, certains navigateurs zooment à la prise de focus). */
+.champ input, .champ select { font-size: 1rem; }
+.champ__erreur { margin: 0; color: var(--danger); font-size: 0.875rem; }
+.formulaire { display: grid; gap: var(--e-3); }
+.formulaire h2 { margin: 0; }
+.formulaire .dim { margin: 0; }
+.saisie-sortie { display: grid; gap: var(--e-2); margin: 0; padding: var(--e-3); border: 1px solid var(--line); border-radius: var(--r-m); min-width: 0; }
+.saisie-sortie legend { padding: 0 var(--e-1); font-family: var(--police-marque); font-size: 0.8125rem; color: var(--dim); }
+.bouton--principal { background: var(--accent-conteneur); border-color: var(--accent); color: var(--sur-accent-conteneur); font-weight: 700; }

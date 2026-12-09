@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lireListe, ecrireListe, ajouter, retirer, reinserer, cleJeu, horsMachines, validerEntree, CLE } from './liste.js';
+import { lireListe, ecrireListe, ajouter, retirer, reinserer, cleJeu, horsMachines, validerEntree, modifierJeu, urlHttps, CLE } from './liste.js';
 
 const faux = (init) => { const m = new Map(init ? [[CLE, init]] : []); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 const jeu = (id, plateformes = ['PC']) => ({ igdbId: id, titre: `Jeu ${id}`, jaquette: 'co4jni', source: 'igdb', ecartees: 0, sorties: plateformes.map((p) => ({ plateforme: p, date: '2027-03-12', precision: 'jour', region: 'europe' })) });
@@ -73,4 +73,46 @@ test('annuler un retrait remet le jeu à sa place, une seule fois', () => {
   assert.deepEqual(reinserer([a, c], b, 1), [a, b, c]);
   assert.deepEqual(reinserer([a, b, c], b, 0), [a, b, c]);
   assert.deepEqual(reinserer([a], b, 99), [a, b]);
+});
+
+test('jeu manuel : la source est gardée, la jaquette doit être une adresse https propre, le drapeau « modifie » n\'existe que vrai', () => {
+  const base = { igdbId: 1789000000000, titre: 'Maison', jaquette: 'https://exemple.test/a.jpg', source: 'manuel', ajouteLe: '2027-01-01T00:00:00.000Z', sorties: [] };
+  assert.equal(validerEntree(base).source, 'manuel');
+  assert.equal(validerEntree(base).jaquette, 'https://exemple.test/a.jpg');
+  for (const mauvaise of ['http://exemple.test/a.jpg', 'javascript:alert(1)', 'https://exemple.test/a b.jpg', 'pas une url', `https://exemple.test/${'a'.repeat(500)}`]) assert.equal(validerEntree({ ...base, jaquette: mauvaise }).jaquette, '', mauvaise);
+  assert.equal(validerEntree({ ...base, source: 'inconnue' }).source, 'igdb', 'une source inconnue retombe sur IGDB comme avant');
+  assert.equal(validerEntree({ ...base, modifie: true }).modifie, true);
+  for (const faux_ of [false, 'oui', 1, undefined]) assert.equal('modifie' in validerEntree({ ...base, modifie: faux_ }), false);
+  assert.equal(validerEntree({ ...base, source: 'igdb', jaquette: 'https://exemple.test/a.jpg' }).jaquette, '', 'une jaquette IGDB reste un identifiant, pas une adresse');
+  assert.equal(urlHttps('https://exemple.test/a.jpg'), true);
+});
+
+test('modifierJeu : garde la place, l\'identité et la date d\'ajout ; seules les dates d\'un jeu IGDB le figent', () => {
+  const a = jeu(1); const b = jeu(2); const c = jeu(3);
+  const liste = [a, b, c].map((j) => ({ ...j, ajouteLe: '2026-12-01T00:00:00.000Z', horsMachines: false }));
+  const nouvellesDates = [{ plateforme: 'PC', date: '2027-09-01', precision: 'jour', region: 'europe' }];
+  const r = modifierJeu(liste, 'igdb:2', { titre: '  Nouveau titre ', jaquette: '', sorties: nouvellesDates }, { machines: MACHINES });
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.jeux.map((j) => j.igdbId), [1, 2, 3], 'même place');
+  assert.equal(r.jeu.titre, 'Nouveau titre');
+  assert.equal(r.jeu.ajouteLe, '2026-12-01T00:00:00.000Z');
+  assert.equal(r.jeu.modifie, true, 'les dates ont changé : le cron ne le relit plus');
+  assert.equal(r.jeu.jaquette, 'co4jni', 'la jaquette d\'un jeu IGDB ne se change pas');
+  assert.equal(liste[1].modifie, undefined, 'la liste d\'origine n\'est pas modifiée');
+  const titreSeul = modifierJeu(liste, 'igdb:2', { titre: 'Autre titre', jaquette: '', sorties: liste[1].sorties }, { machines: MACHINES });
+  assert.equal('modifie' in titreSeul.jeu, false, 'un titre seul ne fige rien');
+  const manuel = { igdbId: 9, titre: 'Maison', jaquette: '', source: 'manuel', ajouteLe: '2027-01-01T00:00:00.000Z', horsMachines: false, sorties: nouvellesDates };
+  const m = modifierJeu([manuel], 'manuel:9', { titre: 'Maison', jaquette: 'https://exemple.test/x.png', sorties: nouvellesDates }, { machines: MACHINES });
+  assert.equal(m.jeu.jaquette, 'https://exemple.test/x.png');
+  assert.equal('modifie' in m.jeu, false, 'un jeu manuel est figé par sa source, pas par le drapeau');
+});
+
+test('modifierJeu : horsMachines est recalculé, un jeu disparu ou une saisie illisible est refusé avec une raison', () => {
+  const liste = [jeu(1)];
+  const ps5 = [{ plateforme: 'PS5', date: '2027-09-01', precision: 'jour', region: 'europe' }];
+  assert.equal(modifierJeu(liste, 'igdb:1', { titre: 'A', jaquette: '', sorties: ps5 }, { machines: MACHINES }).jeu.horsMachines, true);
+  assert.match(modifierJeu(liste, 'igdb:99', { titre: 'A', jaquette: '', sorties: ps5 }, { machines: MACHINES }).raison, /n'est plus dans ta liste/);
+  const vide = modifierJeu(liste, 'igdb:1', { titre: '   ', jaquette: '', sorties: ps5 }, { machines: MACHINES });
+  assert.equal(vide.ok, false);
+  assert.match(vide.raison, /titre/);
 });

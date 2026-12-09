@@ -7,6 +7,11 @@ export const CLE = 'gt_v1';
 export const cleJeu = (j) => `${j.source}:${j.igdbId}`;
 const ERREUR_ECRITURE = "La liste n'a pas pu être enregistrée : le stockage du navigateur est indisponible ou plein. Libère de la place ou autorise-le, puis réessaie.";
 const IMAGE_ID = /^[a-z0-9]{6,40}$/i;
+// Adresse d'image collée par Antoni pour un jeu ajouté à la main : https seulement, sans espace, 500 caractères au plus.
+export function urlHttps(texte) {
+  if (typeof texte !== 'string' || texte.length > 500 || /\s/.test(texte)) return false;
+  try { return new URL(texte).protocol === 'https:'; } catch { return false; }
+}
 
 function validerSortie(s) {
   if (!s || typeof s !== 'object' || typeof s.plateforme !== 'string' || !s.plateforme || !PRECISIONS.includes(s.precision)) return null;
@@ -18,11 +23,12 @@ export function validerEntree(e) {
   if (!e || typeof e !== 'object' || !Number.isSafeInteger(e.igdbId) || e.igdbId <= 0) return null;
   const titre = typeof e.titre === 'string' ? e.titre.trim().slice(0, 200) : '';
   if (!titre) return null;
-  const source = e.source === 'rawg' ? 'rawg' : 'igdb';
-  const jaquette = typeof e.jaquette === 'string' && (source === 'igdb' ? IMAGE_ID.test(e.jaquette) : e.jaquette.startsWith('https://')) ? e.jaquette : '';
+  const source = e.source === 'rawg' ? 'rawg' : e.source === 'manuel' ? 'manuel' : 'igdb';
+  const jaquette = typeof e.jaquette === 'string' && (source === 'igdb' ? IMAGE_ID.test(e.jaquette) : source === 'manuel' ? urlHttps(e.jaquette) : e.jaquette.startsWith('https://')) ? e.jaquette : '';
   const ajouteLe = typeof e.ajouteLe === 'string' && !Number.isNaN(Date.parse(e.ajouteLe)) ? e.ajouteLe : new Date(0).toISOString();
   const sorties = Array.isArray(e.sorties) ? e.sorties.map(validerSortie).filter(Boolean) : [];
-  return { igdbId: e.igdbId, titre, jaquette, source, ajouteLe, horsMachines: e.horsMachines === true, sorties };
+  // `modifie` : les dates d'un jeu IGDB ont été corrigées à la main, le cron ne le relit plus (le drapeau n'existe que s'il est vrai).
+  return { igdbId: e.igdbId, titre, jaquette, source, ajouteLe, horsMachines: e.horsMachines === true, sorties, ...(e.modifie === true ? { modifie: true } : {}) };
 }
 
 // Lit la liste ; renvoie aussi le nombre d'entrées écartées et une alerte si le stockage est illisible.
@@ -65,4 +71,24 @@ export function reinserer(jeux, jeu, position) {
   if (jeux.some((j) => cleJeu(j) === cleJeu(jeu))) return jeux;
   const i = Math.min(Math.max(position, 0), jeux.length);
   return [...jeux.slice(0, i), jeu, ...jeux.slice(i)];
+}
+
+// Enregistre une modification d'Antoni (titre, sorties, et jaquette pour un jeu manuel) en gardant la place, l'identité et la date
+// d'ajout du jeu. Corriger les DATES d'un jeu IGDB le fige (`modifie`) : sans ça, le cron relirait IGDB le lendemain matin et
+// écraserait la correction. Un simple changement de titre ne fige rien. N'écrit pas : l'appelant écrit puis affiche l'échec.
+export function modifierJeu(jeux, cle, valeurs, { machines }) {
+  const i = jeux.findIndex((j) => cleJeu(j) === cle);
+  if (i < 0) return { ok: false, raison: "Ce jeu n'est plus dans ta liste : ferme la fiche et recommence." };
+  const ancien = jeux[i];
+  const datesChangees = JSON.stringify(ancien.sorties) !== JSON.stringify(valeurs.sorties);
+  const brouillon = {
+    ...ancien,
+    titre: valeurs.titre,
+    sorties: valeurs.sorties,
+    ...(ancien.source === 'manuel' ? { jaquette: valeurs.jaquette } : {}),
+    ...(datesChangees && ancien.source === 'igdb' ? { modifie: true } : {}),
+  };
+  const jeu = validerEntree({ ...brouillon, horsMachines: horsMachines(brouillon, machines) });
+  if (!jeu) return { ok: false, raison: "Les informations saisies n'ont pas pu être enregistrées : vérifie le titre et les dates." };
+  return { ok: true, jeu, jeux: [...jeux.slice(0, i), jeu, ...jeux.slice(i + 1)] };
 }

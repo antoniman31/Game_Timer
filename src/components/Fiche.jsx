@@ -9,7 +9,7 @@ import { prochainMessage, texteMessage } from '../lib/agenda.js'
 
 // Fiche d'un jeu : une ligne par console avec sa date et son compteur, puis la frise des 14 prochains jours pour la sortie la
 // plus proche (du texte au-delà). C'est un <dialog> natif : le focus y reste, Échap le ferme.
-export default function Fiche({ jeu, machines, region, maintenant, onFermer, onRetirer }) {
+export default function Fiche({ jeu, machines, region, maintenant, onFermer, onRetirer, onModifier }) {
   const ref = useRef(null)
   useEffect(() => {
     const d = ref.current
@@ -33,6 +33,8 @@ export default function Fiche({ jeu, machines, region, maintenant, onFermer, onR
           <div>
             <h2 id="t-fiche">{jeu.titre}</h2>
             {jeu.horsMachines && <p className="dim">Hors de tes machines</p>}
+            {jeu.source === 'manuel' && <p className="dim">Ajouté à la main</p>}
+            {jeu.modifie && <p className="dim">Dates modifiées à la main : IGDB ne les écrase plus.</p>}
           </div>
         </div>
         <ul className="sorties">
@@ -48,7 +50,8 @@ export default function Fiche({ jeu, machines, region, maintenant, onFermer, onR
         )}
         <div className="choix">
           <button type="button" className="bouton" onClick={onFermer}>Fermer</button>
-          <button type="button" className="bouton" onClick={() => { onRetirer(jeu); onFermer() }}>Retirer de ma liste</button>
+          <button type="button" className="bouton" onClick={() => onModifier(jeu)}>Modifier</button>
+          <button type="button" className="bouton" onClick={() => { onRetirer(jeu); onFermer() }}>Supprimer</button>
         </div>
       </div>
     </dialog>

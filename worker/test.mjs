@@ -354,3 +354,30 @@ test('message TEST refusé avec 404 : le webhook est noté révoqué', async () 
   j.fin();
   assert.equal((await (await traiter(put({ jeux: [jeuValide(1)] }), e)).json()).webhook, 'revoque');
 });
+
+test('cron : un jeu manuel part en jalon sans appeler IGDB, un jeu IGDB aux dates corrigées n\'est pas relu', async () => {
+  const e = env({ DISCORD_WEBHOOK_URL: WEBHOOK });
+  await avecListe(e, [jeuValide(1, { source: 'manuel', titre: 'Maison' }), jeuValide(2, { modifie: true, titre: 'Corrigé' })]);
+  const envois = [];
+  const igdb = [];
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    if (u.startsWith('https://discord.com/')) { envois.push(JSON.parse(init.body)); return new Response(null, { status: 204 }); }
+    if (u.startsWith('https://id.twitch.tv/')) return new Response(JSON.stringify({ access_token: 't', expires_in: 5000000 }));
+    igdb.push(u);
+    return new Response('[]');
+  };
+  const r = await executerCron(e, cron5h30('2027-06-23'), { pause: () => Promise.resolve() });
+  assert.equal(r.envoyes, 1);
+  assert.equal(igdb.length, 0, 'aucun des deux jeux n\'est relu chez IGDB');
+  const titres = envois[0].embeds.map((c) => c.title).join(' | ');
+  assert.match(titres, /Maison/);
+  assert.match(titres, /Corrigé/);
+});
+
+test('la liste reçue garde les jeux manuels (jaquette https propre) et le drapeau « modifie », mais pas une jaquette http', async () => {
+  const e = env();
+  await traiter(put({ jeux: [jeuValide(1789000000000, { source: 'manuel', jaquette: 'https://exemple.test/a.jpg' }), jeuValide(2, { modifie: true }), jeuValide(3, { source: 'manuel', jaquette: 'http://exemple.test/a.jpg' })] }), e);
+  const lue = JSON.parse([...e.GT_KV.m.values()][0]);
+  assert.deepEqual(lue.jeux.map((j) => [j.source, j.modifie ?? null, j.jaquette]), [['manuel', null, 'https://exemple.test/a.jpg'], ['igdb', true, 'co4jni'], ['manuel', null, '']]);
+});

@@ -192,3 +192,19 @@ Les tuiles ne vont plus sur la première carte de la liste : le héros les porte
 Material Symbols (arrondi), copiés comme ceux de la navigation. Essai local, 360 / 412 / 900 px, deux thèmes : sélecteur sur une
 ligne de 48 px dès 320 px, aucune zone sous 48 px, aucun débordement, pire contraste de texte 4,64:1 en sombre et 4,88:1 en clair,
 aucune erreur de console. Rien vu sur un appareil réel.
+
+### Ajout à la main et modification d'une fiche — 09/12/2026
+
+Demande d'Antoni : pouvoir ajouter un jeu sans être connecté au Worker, et modifier ou supprimer une fiche à tout moment, comme dans
+`game-library`. Rien n'y était copiable tel quel (styles intégrés, autre modèle) : j'en ai repris les mécanismes (brouillon local,
+validation avant écriture, garde-fou « Abandonner les modifications ? », champs déclarés au niveau du module pour que le clavier du
+téléphone ne se ferme pas à chaque lettre). Nouvelle source `manuel` (identifiant = heure d'ajout en millisecondes, jaquette en https
+facultative) et drapeau `modifie` pour un jeu IGDB dont les dates ont été corrigées. Choix d'Antoni : les jeux manuels reçoivent les
+jalons Discord ; corriger les dates d'un jeu IGDB le fige. Worker : le cron ne relit plus un jeu figé chez IGDB, annonce ses jalons
+d'après les dates gardées, et ne dit jamais « report » pour lui (une correction d'Antoni n'en est pas un) ; le message TEST les montre
+aussi. Appli : `src/lib/edition.js` (brouillon, validation d'une phrase par erreur, jour impossible refusé, année entre 1990 et 2100,
+doublon console + région refusé) et `modifierJeu` (garde la place, l'identité et la date d'ajout) ; feuille « À la main » (aussi
+proposée quand la recherche échoue), bouton « Modifier » et « Supprimer » dans la fiche, étiquettes « Ajouté à la main » et « Dates
+modifiées à la main ». Tests : 14 nouveaux dans `liste`, `edition`, `igdb`, `discord` et le Worker ; vingt et une versions cassées exprès ont
+chacune fait échouer un test. Essai local, 360 et 412 px, deux thèmes : aucune zone sous 48 px, aucun débordement, pire contraste 5,51:1,
+aucune erreur de console. Rien vu sur un appareil réel ; le Worker n'a pas été redéployé hors CI.
