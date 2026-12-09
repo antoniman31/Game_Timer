@@ -130,3 +130,11 @@ changement, un échec s'affiche dans Réglages. « Message TEST » (une fois par
 deux thèmes, relais simulé : dépôt envoyé avec l'en-tête, aucune zone sous 48 px, aucun débordement. Contrôles cassés exprès : jalon
 J-1 retiré, heure 6 retirée, garde « une fois par jour » retirée, couleur changée, mentions autorisées : chacun fait échouer un test
 (deux d'entre eux n'en avaient aucun, tests ajoutés). Rien n'a tourné contre le vrai Discord ni le vrai IGDB.
+
+### Mise en service, PR 6 (T10) — 09/12/2026
+
+PR 5 fusionnée sur ton go. Cette PR ne touche que de la documentation : les tâches T0 à T9 sont cochées dans le plan (les points
+d'étape et T10 restent ouverts), README et RESTE-A-FAIRE disent l'état exact, avec les critères de réussite de la spec un par un et
+ce qui n'a tourné que contre un relais simulé. T10 lui-même (cron en réel, report simulé dans le KV) ne peut pas être fait d'ici :
+il faut ton application Twitch, tes secrets Cloudflare et le webhook Discord. Deux écarts au plan sont notés : le webhook révoqué
+n'est pas signalé dans l'app, et l'état du cron s'écrit après l'envoi, pas avant.

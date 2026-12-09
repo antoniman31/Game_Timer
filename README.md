@@ -5,12 +5,10 @@ Xbox Series X|S et PC), avec un message Discord à 5 h 30, heure de Paris, quand
 
 ## État actuel
 
-**Socle, recherche, liste détaillée, grille, fiche et onglet « Sortis » en ligne (PR 1 à 4) ; le message Discord (PR 5) est écrit,
-pas encore fusionné.** Le Worker garde une copie de ta liste en KV (clé : l'empreinte de ton code de 26 caractères, généré dans
-Réglages), et son cron `30 3` / `30 4 * * *` UTC n'agit qu'à 5 h ou 6 h heure de Paris, une fois par jour : jalons J-30, J-7, J-1 et
-Jour J, reports et avances, « Cette semaine » le dimanche, le tout dans un seul message à embeds. Un bouton « Message TEST »
-(Réglages) envoie un message marqué TEST. Essayé avec un relais et un Discord simulés ; **jamais contre le vrai IGDB ni le vrai
-Discord** (pas de secrets, Worker non déployé).
+**Tout le code du plan est fusionné (PR 1 à 5) : recherche IGDB avec repli RAWG, liste, grille, fiche, onglet « Sortis »,
+copie de la liste en KV, message Discord quotidien (jalons, reports, « Cette semaine »), cron 5 h 30 heure de Paris, « Message
+TEST ».** Rien n'a tourné pour de vrai : pas de secrets Twitch ni Discord, Worker non déployé ; tout a été essayé avec un relais et
+un Discord simulés. La mise en service attend tes secrets (voir `RESTE-A-FAIRE.md`).
 
 Prévu par la spec : une PWA sur GitHub Pages (`antoniman31.github.io/Game_Timer/`, React 19 et Vite), un Worker Cloudflare
 `game-timer-proxy` qui interroge IGDB (RAWG en repli) et envoie les messages Discord par son cron.

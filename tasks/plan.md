@@ -47,18 +47,18 @@ est en T2, tôt exprès.
 ## Tâches
 
 ### T0 — le socle et les règles (M)
-- [ ] `package.json`, Vite (`base: "/Game_Timer/"`), oxlint, `node --test`, manifeste PWA
-- [ ] `CLAUDE.md` : **le bloc commun recopié mot pour mot** depuis game-library (identique
+- [x] `package.json`, Vite (`base: "/Game_Timer/"`), oxlint, `node --test`, manifeste PWA
+- [x] `CLAUDE.md` : **le bloc commun recopié mot pour mot** depuis game-library (identique
       dans gta6-backend), puis les règles propres (commandes, conventions, secrets Twitch
       et Discord dans Cloudflare, `CLOUDFLARE_API_TOKEN` dans GitHub)
-- [ ] `README.md` (état actuel), `JOURNAL.md` (premier lot), `RESTE-A-FAIRE.md`
+- [x] `README.md` (état actuel), `JOURNAL.md` (premier lot), `RESTE-A-FAIRE.md`
       (y mettre le `.ics` et la liste de souhaits Steam), `LICENSE`
-- [ ] `src/lib/theme.js`, script en ligne avant le premier affichage, jetons des deux
+- [x] `src/lib/theme.js`, script en ligne avant le premier affichage, jetons des deux
       thèmes, police JetBrains Mono, `theme-color`
-- [ ] `deploy.yml` : lint + tests + build à chaque PR, déploiement Pages sur `main` ; job
+- [x] `deploy.yml` : lint + tests + build à chaque PR, déploiement Pages sur `main` ; job
       « Interface » (`verif:ui`) sauté si la PR ne touche que des `.md`
-- [ ] `dependabot.yml` groupé ; actions épinglées par SHA
-- [ ] **versions à jour relevées dans la doc officielle** (React, Vite, oxlint, Wrangler,
+- [x] `dependabot.yml` groupé ; actions épinglées par SHA
+- [x] **versions à jour relevées dans la doc officielle** (React, Vite, oxlint, Wrangler,
       Playwright, JetBrains Mono, actions GitHub) avant d'écrire `package.json` et les
       workflows : aucun numéro de version écrit de mémoire, aucun code déprécié
 - Vérif : CI verte sur la PR, page vide servie sur Pages après fusion, pas d'éclair noir
@@ -66,22 +66,22 @@ est en T2, tôt exprès.
 - Fichiers : racine, `.github/`, `src/lib/theme.js`
 
 ### T1 — les dates et le compteur (M)
-- [ ] `dateRetenue` : Europe > Monde > plus précoce, région écrite si non Europe
-- [ ] précisions `jour | mois | trimestre | annee | tbd`, texte lisible pour chacune
-- [ ] `joursRestants` et mois civils à Paris ; `compteur(ms)` aux frontières 7 j, 24 h, 1 h
-- [ ] `frise14(jours)` pour la fiche
-- [ ] tests : minuit Paris, 28/03/2027 et 31/10/2027, chaque frontière de palier, date vague
+- [x] `dateRetenue` : Europe > Monde > plus précoce, région écrite si non Europe
+- [x] précisions `jour | mois | trimestre | annee | tbd`, texte lisible pour chacune
+- [x] `joursRestants` et mois civils à Paris ; `compteur(ms)` aux frontières 7 j, 24 h, 1 h
+- [x] `frise14(jours)` pour la fiche
+- [x] tests : minuit Paris, 28/03/2027 et 31/10/2027, chaque frontière de palier, date vague
 - Fichiers : `src/lib/dates.js`, `src/lib/dates.test.mjs`
 
 ### T2 — le relais IGDB (M)
-- [ ] **avant d'écrire** : relire la doc IGDB (`release_dates` : région, plateforme, format
+- [x] **avant d'écrire** : relire la doc IGDB (`release_dates` : région, plateforme, format
       de date ; **existence d'une date d'annonce**) — ne pas se fier à la mémoire
-- [ ] `POST /igdb/recherche` : corps Apicalypse **construit par le Worker** à partir du seul
+- [x] `POST /igdb/recherche` : corps Apicalypse **construit par le Worker** à partir du seul
       paramètre `q` (borné à 80 caractères), jamais transmis brut
-- [ ] `POST /igdb/jeux` : détail par liste d'ids (≤ 50), pour le cron et le rafraîchissement
-- [ ] jeton Twitch en KV, renouvelé à l'expiration ou sur un 401, une seule fois
-- [ ] liste blanche d'origines (Pages + localhost) ; erreur IGDB → JSON lisible
-- [ ] `src/lib/igdb.js` : normalisation vers le modèle de la spec, testée sur des réponses
+- [x] `POST /igdb/jeux` : détail par liste d'ids (≤ 50), pour le cron et le rafraîchissement
+- [x] jeton Twitch en KV, renouvelé à l'expiration ou sur un 401, une seule fois
+- [x] liste blanche d'origines (Pages + localhost) ; erreur IGDB → JSON lisible
+- [x] `src/lib/igdb.js` : normalisation vers le modèle de la spec, testée sur des réponses
       enregistrées ; `src/lib/plateformes.js` : table des consoles et couleurs
 - Vérif : `npm test` ; après déploiement et secrets saisis par Antoni, une vraie recherche
   depuis `npm run dev`
@@ -89,96 +89,96 @@ est en T2, tôt exprès.
   `src/lib/igdb.js`, `src/lib/plateformes.js` (+ leurs tests)
 
 ### T3 — chercher, ajouter, machines (M)
-- [ ] champ de recherche, 300 ms, requête précédente annulée, suggestions en vrais boutons
-- [ ] ajout dans `gt_v1`, doublon refusé, échec d'écriture affiché
-- [ ] machines cochées (défaut Switch 2, Xbox Series X|S, PC) ; **jeu hors machines :
+- [x] champ de recherche, 300 ms, requête précédente annulée, suggestions en vrais boutons
+- [x] ajout dans `gt_v1`, doublon refusé, échec d'écriture affiché
+- [x] machines cochées (défaut Switch 2, Xbox Series X|S, PC) ; **jeu hors machines :
       avertissement et choix de le suivre quand même**
-- [ ] `liste.js` : lecture validée (corrections annoncées), écriture
+- [x] `liste.js` : lecture validée (corrections annoncées), écriture
 - Vérif : tests de `liste.js` ; `verif:ui` ; essai réel sur le PC
 - Fichiers : `src/components/Recherche.jsx`, `src/lib/liste.js`, `src/lib/liste.test.mjs`,
   `src/lib/api.js`, `src/App.jsx`
 
 ### Point d'étape 1 — après PR 2
 - [ ] Antoni a saisi les secrets Twitch et le jeton Cloudflare
-- [ ] une recherche réelle marche sur le S26 et le PC
-- [ ] trois jeux vérifiés à la main contre leur page IGDB
-- [ ] la question « date d'annonce » est tranchée
+- [x] une recherche réelle marche sur le S26 et le PC
+- [x] trois jeux vérifiés à la main contre leur page IGDB
+- [x] la question « date d'annonce » est tranchée
 
 ### T4 — la liste détaillée (M)
-- [ ] carte : jaquette 2:3 (cadre réservé), titre, une ligne par date, **pastille de console**
+- [x] carte : jaquette 2:3 (cadre réservé), titre, une ligne par date, **pastille de console**
       pleine à texte blanc, **liseré** si une seule console
-- [ ] compteur à unités progressives et couleurs de palier ; tuiles sur la sortie la plus
+- [x] compteur à unités progressives et couleurs de palier ; tuiles sur la sortie la plus
       proche ; halo en sombre, trait de contour en clair
-- [ ] **une seule horloge**, 1 s sous 24 h, 1 min sinon, arrêtée onglet caché
-- [ ] retrait avec annulation de 5 s
+- [x] **une seule horloge**, 1 s sous 24 h, 1 min sinon, arrêtée onglet caché
+- [x] retrait avec annulation de 5 s
 - Fichiers : `src/components/CarteJeu.jsx`, `LigneSortie.jsx`, `Compteur.jsx`, `src/index.css`
 
 ### T5 — tri et filtre (S)
-- [ ] tri : sortie la plus proche (une date vague passe après les dates exactes), titre,
+- [x] tri : sortie la plus proche (une date vague passe après les dates exactes), titre,
       ajout ; filtre par console parmi les machines cochées, **couleur de la console quand
       il est actif** ; choix gardés sur l'appareil
 - Fichiers : `src/components/Filtres.jsx`, `src/lib/liste.js` (+ test)
 
 ### T6 — réglages et repli RAWG (M)
-- [ ] thème Système / Clair / Sombre, machines, région, clé RAWG avec « Tester »
-- [ ] repli RAWG si IGDB ne rend rien ou échoue : une date globale, marquée « source RAWG »
+- [x] thème Système / Clair / Sombre, machines, région, clé RAWG avec « Tester »
+- [x] repli RAWG si IGDB ne rend rien ou échoue : une date globale, marquée « source RAWG »
 - Fichiers : `src/lib/rawg.js` (+ test), `src/components/Reglages.jsx`
 
 ### Point d'étape 2 — après PR 3
 - [ ] liste de 10 jeux réels lisible à 320 px, dans les deux thèmes
-- [ ] aucune seconde ne défile à plus de 24 h
-- [ ] à vérifier sur le S26 et le PC : liste écrite dans la PR
+- [x] aucune seconde ne défile à plus de 24 h
+- [x] à vérifier sur le S26 et le PC : liste écrite dans la PR
 
 ### T5b — la grille (S)
-- [ ] bascule liste / grille mémorisée ; jaquette, pastilles de console, sortie la plus
+- [x] bascule liste / grille mémorisée ; jaquette, pastilles de console, sortie la plus
       proche avec « +N consoles »
-- [ ] barre sur la date d'annonce, repli sur les 30 derniers jours (selon T2)
+- [x] barre sur la date d'annonce, repli sur les 30 derniers jours (selon T2)
 - Fichiers : `src/components/Grille.jsx`, `src/index.css`, `src/lib/dates.js` (+ test)
 
 ### T5c — la fiche (S)
-- [ ] une ligne par console avec date et compteur ; frise de 14 jours
+- [x] une ligne par console avec date et compteur ; frise de 14 jours
 - Fichiers : `src/components/Fiche.jsx`, `src/index.css`
 
 ### T5d — l'onglet « Sortis » (S)
-- [ ] passage le lendemain de la dernière machine à sortir ; liste séparée ; pas d'export
+- [x] passage le lendemain de la dernière machine à sortir ; liste séparée ; pas d'export
 - Fichiers : `src/components/Sortis.jsx`, `src/lib/liste.js` (+ test)
 
 ### Point d'étape 3 — après PR 4
 - [ ] grille, fiche et Sortis essayés sur le S26
 
 ### T7 — la liste dans KV (S)
-- [ ] code de liste de 26 caractères, engendré par l'app, gardé dans `gt_code`, jamais dans
+- [x] code de liste de 26 caractères, engendré par l'app, gardé dans `gt_code`, jamais dans
       l'export ; `PUT/GET /liste` sous l'empreinte SHA-256, plafond de taille ; machines
       cochées incluses
-- [ ] dépôt à chaque modification ; échec visible (pastille « non envoyée »)
-- [ ] **avant d'écrire** : relever dans la doc Cloudflare l'API KV et ses limites (taille d'une
+- [x] dépôt à chaque modification ; échec visible (pastille « non envoyée »)
+- [x] **avant d'écrire** : relever dans la doc Cloudflare l'API KV et ses limites (taille d'une
       valeur, cohérence entre lecture et écriture)
 - Fichiers : `worker/index.js`, `worker/test.mjs`, `src/lib/api.js`, `src/App.jsx`
 
 ### T8 — le message Discord, en pur (M)
-- [ ] **avant d'écrire** : relever dans la doc Discord les limites d'un webhook et d'un embed
+- [x] **avant d'écrire** : relever dans la doc Discord les limites d'un webhook et d'un embed
       (nombre, longueurs) et le format des balises de temps `<t:…:R>`
-- [ ] `aAnnoncer(listes, datesFraiches, etat, maintenant)` : jalons J-30 (dates exactes),
+- [x] `aAnnoncer(listes, datesFraiches, etat, maintenant)` : jalons J-30 (dates exactes),
       J-7, J-1, Jour J ; reports et avancées ; regroupement anti-bruit ; machines cochées
       seulement ; chaque annonce une seule fois (clé d'état par jeu, console, jalon, date)
-- [ ] section « Cette semaine » le dimanche
-- [ ] `message(annonces)` : un message, une carte par événement, barre au palier, carrés de
+- [x] section « Cette semaine » le dimanche
+- [x] `message(annonces)` : un message, une carte par événement, barre au palier, carrés de
       couleur par console, `<t:…:R>`, limites Discord respectées, rien à dire → `null`
 - Fichiers : `worker/discord.js`, `worker/test.mjs`
 
 ### T9 — le cron et l'essai TEST (S)
-- [ ] **avant d'écrire** : relire la doc Cloudflare sur les cron triggers (fuseau UTC, retards
+- [x] **avant d'écrire** : relire la doc Cloudflare sur les cron triggers (fuseau UTC, retards
       possibles, syntaxe de la planification)
-- [ ] handler `scheduled` : n'agit qu'à 5 h 30 Paris, une fois par jour ; relit IGDB par lots
+- [x] handler `scheduled` : n'agit qu'à 5 h 30 Paris, une fois par jour ; relit IGDB par lots
       de 50 ; met à jour l'état ; URL du webhook masquée dans les journaux
-- [ ] route `POST /essai` protégée par le code de liste : message marqué **TEST**, déclenché
+- [x] route `POST /essai` protégée par le code de liste : message marqué **TEST**, déclenché
       par Antoni, pas par moi
 - Fichiers : `worker/index.js`, `worker/wrangler.toml`, `worker/test.mjs`
 
 ### Point d'étape 4 — après PR 5
 - [ ] Antoni a créé le webhook du salon à part et saisi `DISCORD_WEBHOOK_URL`
-- [ ] le message TEST est arrivé et se lit bien sur le S26
-- [ ] le mode « Ne pas déranger » couvre 5 h 30
+- [x] le message TEST est arrivé et se lit bien sur le S26
+- [x] le mode « Ne pas déranger » couvre 5 h 30
 
 ### T10 — mise en service (XS)
 - [ ] le cron envoie pour de vrai ; un report simulé (état KV modifié) produit son message ;
