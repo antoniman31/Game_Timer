@@ -51,7 +51,7 @@ function LigneDate({ ligne, indice, erreur, consoles, peutRetirer, onChange, onR
 // « Annuler » retrouve vraiment l'état d'avant, et rien n'est écrit en stockage à chaque lettre. Échap, un tap hors de la feuille
 // ou « Annuler » avec une saisie en cours demandent d'abord confirmation, dans la page (pas de boîte du navigateur).
 // `onEnregistrer(valeurs)` rend { ok } ou { ok: false, raison }.
-export default function EditionJeu({ libelle, initial, machines, cleRawg, aideJaquette, etiquette, onEnregistrer, onFermer }) {
+export default function EditionJeu({ libelle, initial, machines, cleRawg, relais, aideJaquette, etiquette, onEnregistrer, onFermer }) {
   const [brouillon, setBrouillon] = useState(initial)
   const [erreurs, setErreurs] = useState({})
   const [echec, setEchec] = useState('')
@@ -102,7 +102,7 @@ export default function EditionJeu({ libelle, initial, machines, cleRawg, aideJa
         {etiquette && <p className="dim">{etiquette}</p>}
         <Champ libelle="Titre" erreur={erreurs.titre}><input type="text" value={brouillon.titre} onChange={champ('titre')} autoComplete="off" /></Champ>
         <Champ libelle="Adresse de la jaquette" aide={aideJaquette || 'facultatif, en https'} erreur={erreurs.jaquette}><input type="url" inputMode="url" value={brouillon.jaquette} onChange={champ('jaquette')} autoComplete="off" spellCheck="false" /></Champ>
-        <CompleterFiche titre={brouillon.titre} cleRawg={cleRawg} onChoisir={appliquerFiche} />
+        <CompleterFiche titre={brouillon.titre} cleRawg={cleRawg} relais={relais} onChoisir={appliquerFiche} />
         <Champ libelle="Description" aide="facultatif" erreur={erreurs.description}><textarea rows={5} value={brouillon.description} onChange={champ('description')} /></Champ>
         <Champ libelle="Développeur" aide="séparés par des virgules" erreur={erreurs.developpeurs}><input type="text" value={brouillon.developpeurs} onChange={champ('developpeurs')} autoComplete="off" /></Champ>
         <Champ libelle="Éditeur" aide="séparés par des virgules" erreur={erreurs.editeurs}><input type="text" value={brouillon.editeurs} onChange={champ('editeurs')} autoComplete="off" /></Champ>

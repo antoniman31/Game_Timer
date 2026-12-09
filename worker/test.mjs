@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { traiter, ORIGINES, empreinte, executerCron, envoyerDiscord } from './index.js';
 import { minuitParis } from '../src/lib/dates.js';
-import { corpsRecherche, corpsJeux, nettoyerQ, Q_MAX } from './requete.js';
+import { corpsRecherche, corpsJeux, nettoyerQ, termeSgdb, Q_MAX } from './requete.js';
 
 const ORIGINE = ORIGINES[0];
 const SECRET = 'secret-tres-confidentiel';
@@ -392,4 +392,80 @@ test('la liste reçue garde les jeux manuels (jaquette https propre) et le drape
   await traiter(put({ jeux: [jeuValide(1789000000000, { source: 'manuel', jaquette: 'https://exemple.test/a.jpg' }), jeuValide(2, { modifie: true }), jeuValide(3, { source: 'manuel', jaquette: 'http://exemple.test/a.jpg' })] }), e);
   const lue = JSON.parse([...e.GT_KV.m.values()][0]);
   assert.deepEqual(lue.jeux.map((j) => [j.source, j.modifie ?? null, j.jaquette]), [['manuel', null, 'https://exemple.test/a.jpg'], ['igdb', true, 'co4jni'], ['manuel', null, '']]);
+});
+
+// ---- SteamGridDB : jaquettes ----
+const CLE_SGDB = 'cle-sgdb-tres-confidentielle';
+function simulerSgdb(reponses) {
+  const appels = [];
+  globalThis.fetch = async (url, init) => { appels.push({ url: String(url), init }); const r = reponses.shift(); if (r instanceof Error) throw r; return new Response(typeof r.corps === 'string' ? r.corps : JSON.stringify(r.corps), { status: r.statut }); };
+  return appels;
+}
+const envSgdb = (extra = {}) => env({ SGDB_API_KEY: CLE_SGDB, ...extra });
+
+test('SteamGridDB : la recherche part sur un chemin fixe avec la clé en Bearer ; la réponse est réduite à { id, name }', async () => {
+  const a = simulerSgdb([{ statut: 200, corps: { success: true, data: [{ id: 5, name: 'Hollow Knight', verified: true, types: ['steam'] }, { id: 0, name: 'invalide' }] } }]);
+  const r = await traiter(requete('/sgdb/recherche', { q: 'Hollow Knight', url: 'https://evil.test/', chemin: '/../admin' }), envSgdb());
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { data: [{ id: 5, name: 'Hollow Knight' }] });
+  assert.equal(a.length, 1);
+  assert.equal(a[0].url, 'https://www.steamgriddb.com/api/v2/search/autocomplete/Hollow%20Knight');
+  assert.equal(a[0].init.headers.Authorization, `Bearer ${CLE_SGDB}`);
+});
+
+test('SteamGridDB : le terme est encodé dans le chemin et ne peut pas en sortir', async () => {
+  const a = simulerSgdb([{ statut: 200, corps: { data: [] } }]);
+  await traiter(requete('/sgdb/recherche', { q: 'a/b?c#d%e' }), envSgdb());
+  assert.equal(a[0].url, 'https://www.steamgriddb.com/api/v2/search/autocomplete/a%2Fb%3Fc%23d%25e');
+  assert.equal(termeSgdb('..'), '');
+  assert.equal(termeSgdb(' / '), '');
+  assert.equal(termeSgdb('"; ;'), '');
+  assert.equal(termeSgdb(5), '');
+  assert.equal(termeSgdb('Pokémon Épée'), 'Pokémon Épée');
+  assert.equal(termeSgdb('x'.repeat(500)).length, Q_MAX);
+  for (const q of ['..', '   ', '/', undefined]) assert.equal((await traiter(requete('/sgdb/recherche', { q }), envSgdb())).status, 400, String(q));
+  assert.equal(a.length, 1, 'aucun appel pour un terme inexploitable');
+});
+
+test('SteamGridDB : les jaquettes d\'un jeu partent sur un chemin fixe, seul un identifiant entier positif est accepté, https seulement en retour', async () => {
+  const a = simulerSgdb([{ statut: 200, corps: { data: [{ url: 'https://cdn2.steamgriddb.com/grid/a.png', thumb: 'https://cdn2.steamgriddb.com/thumb/a.jpg', score: 9 }, { url: 'http://x.test/b.png' }] } }]);
+  const r = await traiter(requete('/sgdb/grilles', { id: 5 }), envSgdb());
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { data: [{ thumb: 'https://cdn2.steamgriddb.com/thumb/a.jpg', url: 'https://cdn2.steamgriddb.com/grid/a.png' }] });
+  assert.equal(a[0].url, 'https://www.steamgriddb.com/api/v2/grids/game/5?dimensions=600x900');
+  for (const id of ['5', '5/../x', 0, -1, 1.5, null, undefined, [5], { toString: () => '5' }, 1e21]) assert.equal((await traiter(requete('/sgdb/grilles', { id }), envSgdb())).status, 400, JSON.stringify(id));
+  assert.equal(a.length, 1, 'aucun appel pour un identifiant invalide');
+});
+
+test('SteamGridDB : clé absente, refusée, limite de débit, panne, format inattendu : une phrase qui dit quoi faire, jamais la clé', async () => {
+  const cas = [
+    [null, 500, /SGDB_API_KEY/],
+    [{ statut: 401, corps: {} }, 502, /refusé la clé/],
+    [{ statut: 403, corps: {} }, 502, /refusé la clé/],
+    [{ statut: 429, corps: {} }, 429, /limite les requêtes/],
+    [{ statut: 500, corps: {} }, 502, /erreur/],
+    [{ statut: 200, corps: 'pas du json' }, 502, /format inattendu/],
+    [{ statut: 200, corps: { success: true } }, 502, /format inattendu/],
+    [new TypeError('réseau'), 502, /injoignable/],
+  ];
+  for (const [reponse, statut, motif] of cas) {
+    const a = simulerSgdb(reponse === null ? [] : [reponse]);
+    const r = await traiter(requete('/sgdb/recherche', { q: 'zelda' }), reponse === null ? env() : envSgdb());
+    const texte = await r.text();
+    assert.equal(r.status, statut, texte);
+    assert.match(JSON.parse(texte).erreur, motif);
+    assert.equal(texte.includes(CLE_SGDB), false, 'la clé ne sort jamais');
+    if (reponse === null) assert.equal(a.length, 0, 'sans clé, aucun appel');
+  }
+});
+
+test('SteamGridDB : origine refusée = 403 sans appel ; autre méthode que POST = 405 ; ni Twitch ni IGDB ne sont appelés', async () => {
+  const a = simulerSgdb([]);
+  for (const origine of ['https://evil.example', null]) assert.equal((await traiter(requete('/sgdb/recherche', { q: 'x' }, { origine }), envSgdb())).status, 403);
+  assert.equal((await traiter(requete('/sgdb/grilles', '', { methode: 'GET' }), envSgdb())).status, 405);
+  assert.equal((await traiter(requete('/sgdb/autre', {}), envSgdb())).status, 404);
+  assert.equal(a.length, 0);
+  const b = simulerSgdb([{ statut: 200, corps: { data: [] } }]);
+  await traiter(requete('/sgdb/recherche', { q: 'x' }), envSgdb());
+  assert.deepEqual(b.map((x) => new URL(x.url).hostname), ['www.steamgriddb.com']);
 });

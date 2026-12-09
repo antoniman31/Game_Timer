@@ -4,7 +4,7 @@ main = "index.js"
 compatibility_date = "2026-12-09"
 workers_dev = true
 
-# Secrets (jamais ici) : TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET et DISCORD_WEBHOOK_URL, saisis par Antoni avec `wrangler secret put`.
+# Secrets (jamais ici) : TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET, DISCORD_WEBHOOK_URL et SGDB_API_KEY (jaquettes SteamGridDB, facultatif), saisis par Antoni avec `wrangler secret put`.
 
 # Cron en UTC (doc Cloudflare) : 5 h 30 Paris = 03:30 UTC l'été, 04:30 UTC l'hiver. Les deux tours tournent, le code n'agit que
 # quand il est 5 h ou 6 h à Paris et pas déjà envoyé aujourd'hui.

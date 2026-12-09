@@ -1,10 +1,11 @@
 // Worker `game-timer-proxy` : relais IGDB pour l'appli. IGDB n'accepte aucun appel depuis un navigateur (CORS) et demande un
 // jeton Twitch ; le secret reste donc ici, dans les secrets Cloudflare, et ne sort jamais : aucune route ne le renvoie et
 // aucun journal ne l'écrit.
-import { corpsRecherche, corpsJeux } from './requete.js';
+import { corpsRecherche, corpsJeux, termeSgdb } from './requete.js';
 import { aAnnoncer, message, messageEssai, masquerUrl, fige } from './discord.js';
 import { validerEntree, pourRelais } from '../src/lib/liste.js';
 import { normaliserReponse } from '../src/lib/igdb.js';
+import { jeuxSgdb, grillesSgdb } from '../src/lib/sgdb.js';
 import { machinesValides } from '../src/lib/plateformes.js';
 import { aujourdhuiParis, partiesParis } from '../src/lib/dates.js';
 
@@ -67,6 +68,22 @@ export async function appelIgdb(env, corps) {
   const donnees = await rep.json().catch(() => null);
   if (!Array.isArray(donnees)) throw new ErreurRelais(502, 'IGDB a répondu dans un format inattendu : réessaie plus tard.');
   return donnees;
+}
+
+// --- SteamGridDB (jaquettes) : le chemin est fixe, seul un terme borné ou un identifiant entier y entre, jamais une adresse du client. ---
+const SGDB = 'https://www.steamgriddb.com/api/v2';
+
+// La clé part dans l'en-tête Authorization de CET appel seulement : aucune réponse, aucun message d'erreur ni journal ne la contient.
+export async function appelSgdb(env, chemin) {
+  if (!env.SGDB_API_KEY) throw new ErreurRelais(500, "Le relais n'a pas sa clé SteamGridDB : ajoute le secret SGDB_API_KEY au Worker.");
+  let rep;
+  try { rep = await fetch(`${SGDB}${chemin}`, { headers: { Authorization: `Bearer ${env.SGDB_API_KEY}`, Accept: 'application/json' } }); } catch { throw new ErreurRelais(502, 'SteamGridDB est injoignable : réessaie dans un instant.'); }
+  if (rep.status === 401 || rep.status === 403) throw new ErreurRelais(502, 'SteamGridDB a refusé la clé du relais : vérifie le secret SGDB_API_KEY.');
+  if (rep.status === 429) throw new ErreurRelais(429, 'SteamGridDB limite les requêtes : réessaie dans un instant.');
+  if (!rep.ok) throw new ErreurRelais(502, 'SteamGridDB a répondu par une erreur : réessaie plus tard.');
+  const donnees = await rep.json().catch(() => null);
+  if (!donnees || !Array.isArray(donnees.data)) throw new ErreurRelais(502, 'SteamGridDB a répondu dans un format inattendu : réessaie plus tard.');
+  return donnees.data;
 }
 
 // --- La liste en KV (T7) ---
@@ -173,6 +190,17 @@ export async function traiter(request, env) {
       const corps = corpsJeux(ids);
       if (!corps) return erreur(400, 'La liste est invalide : envoie de 1 à 50 identifiants entiers positifs.', cors);
       return json(await appelIgdb(env, corps), 200, cors);
+    }
+    if (pathname === '/sgdb/recherche') {
+      const { q } = (await lireCorps(request)) ?? {};
+      const terme = termeSgdb(q);
+      if (!terme) return erreur(400, 'La recherche est vide : tape au moins une lettre.', cors);
+      return json({ data: jeuxSgdb(await appelSgdb(env, `/search/autocomplete/${encodeURIComponent(terme)}`)) }, 200, cors);
+    }
+    if (pathname === '/sgdb/grilles') {
+      const { id } = (await lireCorps(request)) ?? {};
+      if (!Number.isSafeInteger(id) || id <= 0) return erreur(400, "L'identifiant du jeu est invalide : choisis un jeu dans les résultats.", cors);
+      return json({ data: grillesSgdb(await appelSgdb(env, `/grids/game/${id}?dimensions=600x900`)) }, 200, cors);
     }
     return erreur(404, 'Adresse inconnue.', cors);
   } catch (e) {

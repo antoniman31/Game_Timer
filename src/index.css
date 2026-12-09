@@ -279,3 +279,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .fiche__infos dd { margin: 0; overflow-wrap: anywhere; }
 .fiche__infos .dim { margin: 0; }
 .fiche__infos a { color: var(--accent); }
+/* Jaquettes SteamGridDB : miniatures verticales (600 × 900), chacune un bouton d'au moins 48 px */
+.completer__grilles { display: grid; grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); gap: var(--e-2); margin: 0; padding: 0; list-style: none; }
+.completer__grille { display: block; width: 100%; min-height: var(--tap); padding: 0; overflow: hidden; background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-m); cursor: pointer; }
+.completer__grille img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; }

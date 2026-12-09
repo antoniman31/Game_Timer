@@ -1,6 +1,7 @@
 // Seul point de passage réseau de l'appli (convention du dépôt) : le relais `game-timer-proxy`. Aucune clé ici.
 import { normaliserReponse } from './igdb.js';
 import { normaliserReponseRawg } from './rawg.js';
+import { jeuxSgdb, grillesSgdb } from './sgdb.js';
 import { titresWikipedia, meilleurTitre, articleWikipedia, qidWikidata, idsWikidata, infosWikidata, ficheDepuisWikipedia, ficheDepuisRawg } from './fiche.js';
 
 const MESSAGE_INJOIGNABLE = "Le relais est injoignable : vérifie ta connexion et l'adresse du relais dans Réglages, puis réessaie.";
@@ -28,6 +29,16 @@ export async function rechercherJeux(relais, q, options) {
 
 export async function chargerJeux(relais, ids, options) {
   return normaliserReponse(await appeler(relais, '/igdb/jeux', { ids }, options));
+}
+
+// --- Jaquettes SteamGridDB : via le relais, qui garde la clé (secret SGDB_API_KEY). ---
+export async function chercherJaquettes(relais, q, options) {
+  return jeuxSgdb((await appeler(relais, '/sgdb/recherche', { q }, options))?.data).map((j) => ({ titre: j.name, id: j.id }));
+}
+
+export async function lireJaquettes(relais, id, options) {
+  if (!Number.isSafeInteger(id) || id <= 0) throw new ErreurApi("Ce jeu n'a pas d'identifiant valide : relance la recherche et choisis un résultat.");
+  return grillesSgdb((await appeler(relais, '/sgdb/grilles', { id }, options))?.data);
 }
 
 // --- RAWG (repli) : appelé directement depuis le navigateur avec la clé d'Antoni, saisie dans Réglages (jamais dans le dépôt). ---

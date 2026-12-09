@@ -33,3 +33,10 @@ export function corpsJeux(ids) {
   const uniques = [...new Set(ids)];
   return `fields ${CHAMPS}; where id = (${uniques.join(',')}); limit ${IDS_MAX};`;
 }
+
+// Nom de jeu cherché chez SteamGridDB : il entre dans le CHEMIN de l'URL (encodé par l'appelant), donc même nettoyage que pour IGDB et au
+// moins une lettre ou un chiffre (« .. » ou « / » ne désignent aucun jeu et n'ont rien à faire dans un chemin). '' si rien d'exploitable.
+export function termeSgdb(q) {
+  const propre = nettoyerQ(q);
+  return /[\p{L}\p{N}]/u.test(propre) ? propre : '';
+}

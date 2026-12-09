@@ -228,12 +228,12 @@ export default function App() {
         </Feuille>
       )}
       {feuille === 'manuel' && (
-        <EditionJeu libelle="Ajouter à la main" initial={brouillonVide(machines, titreManuel)} machines={machines} cleRawg={cleRawg}
+        <EditionJeu libelle="Ajouter à la main" initial={brouillonVide(machines, titreManuel)} machines={machines} cleRawg={cleRawg} relais={relais}
           etiquette="Pour un jeu que la recherche ne trouve pas, ou sans relais. Il reçoit ses messages Discord de 5 h 30 (J-30, J-7, J-1, jour J) d'après les dates que tu écris."
           onEnregistrer={ajouterManuel} onFermer={() => setFeuille(null)} />
       )}
       {edition && (
-        <EditionJeu key={cleJeu(edition)} libelle="Modifier la fiche" initial={brouillonDepuisJeu(edition)} machines={machines} cleRawg={cleRawg} aideJaquette={edition.source === 'manuel' ? '' : "facultatif, en https ; vide = la jaquette d'origine"}
+        <EditionJeu key={cleJeu(edition)} libelle="Modifier la fiche" initial={brouillonDepuisJeu(edition)} machines={machines} cleRawg={cleRawg} relais={relais} aideJaquette={edition.source === 'manuel' ? '' : "facultatif, en https ; vide = la jaquette d'origine"}
           etiquette={edition.source === 'igdb' ? "Corriger les dates fige le jeu : IGDB ne les écrase plus. Un changement de titre seul ne fige rien." : ''}
           onEnregistrer={enregistrerEdition} onFermer={() => setEdition(null)} />
       )}
