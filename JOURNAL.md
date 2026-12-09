@@ -157,3 +157,9 @@ Le plan prévoyait de signaler un webhook révoqué au prochain dépôt de liste
 réussi l'efface. `PUT /liste` répond maintenant avec `webhook`, et Réglages dit de recréer le webhook et de remplacer le secret
 `DISCORD_WEBHOOK_URL`. Aucune route ajoutée. Contrôles cassés exprès : note du cron retirée, 500 compté comme révocation, effacement
 retiré, note du message TEST retirée : chacun fait échouer un test.
+
+### Étapes de mise en service précisées — 09/12/2026
+
+GitHub Pages est activé et le déploiement du site passe. `RESTE-A-FAIRE.md` donne maintenant l'ordre exact pour le Worker : le
+déploiement ne part seul que si `worker/` change, donc après avoir saisi `CLOUDFLARE_API_TOKEN` il faut le lancer à la main, et les
+secrets du Worker se saisissent une fois qu'il existe.
