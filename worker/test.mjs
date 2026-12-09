@@ -6,7 +6,7 @@ import { corpsRecherche, corpsJeux, nettoyerQ, Q_MAX } from './requete.js';
 
 const ORIGINE = ORIGINES[0];
 const SECRET = 'secret-tres-confidentiel';
-const KV = () => { const m = new Map(); return { m, async get(k, t) { const v = m.get(k); return v ? (t === 'json' ? JSON.parse(v) : v) : null; }, async put(k, v) { m.set(k, v); }, async list({ prefix }) { return { keys: [...m.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }; } }; };
+const KV = () => { const m = new Map(); return { m, async get(k, t) { const v = m.get(k); return v ? (t === 'json' ? JSON.parse(v) : v) : null; }, async put(k, v) { m.set(k, v); }, async delete(k) { m.delete(k); }, async list({ prefix }) { return { keys: [...m.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }; } }; };
 const env = (extra = {}) => ({ TWITCH_CLIENT_ID: 'client-id', TWITCH_CLIENT_SECRET: SECRET, GT_KV: KV(), ...extra });
 const requete = (chemin, corps, { origine = ORIGINE, methode = 'POST' } = {}) =>
   new Request(`https://relais.test${chemin}`, { method: methode, headers: { ...(origine ? { Origin: origine } : {}), 'Content-Type': 'application/json' }, body: methode === 'POST' ? (typeof corps === 'string' ? corps : JSON.stringify(corps)) : undefined });
@@ -319,4 +319,38 @@ test('cron : la section « Cette semaine » du dimanche ne part qu\'une fois ce 
   assert.equal(envois.length, 1);
   await executerCron(e, cron5h30(dimanche) + 3600000, { pause });
   assert.equal(envois.length, 1, 'le second tour du même dimanche ne renvoie pas');
+});
+
+test('webhook révoqué : le cron le note, le dépôt suivant de la liste le signale, un envoi réussi l\'efface', async () => {
+  const e = env({ DISCORD_WEBHOOK_URL: WEBHOOK });
+  await avecListe(e, [jeuValide(1)]);
+  const pause = () => Promise.resolve();
+  const j = journaux();
+  for (const statut of [404, 401, 403]) {
+    e.GT_KV.m.delete(`webhook:${await empreinte(CODE)}`);
+    simulerDiscord({ statut });
+    await executerCron(e, cron5h30('2027-06-23'), { pause });
+    const r = await (await traiter(put({ jeux: [jeuValide(1)] }), e)).json();
+    assert.equal(r.webhook, 'revoque', `HTTP ${statut}`);
+  }
+  simulerDiscord({ statut: 500 });
+  e.GT_KV.m.set(`webhook:${await empreinte(CODE)}`, 'ok');
+  await executerCron(e, cron5h30('2027-06-23'), { pause });
+  assert.equal((await (await traiter(put({ jeux: [jeuValide(1)] }), e)).json()).webhook, 'ok', 'une panne 500 de Discord ne dit pas « révoqué »');
+  simulerDiscord();
+  e.GT_KV.m.set(`webhook:${await empreinte(CODE)}`, 'revoque');
+  await executerCron(e, cron5h30('2027-06-23') + 3600000, { pause });
+  j.fin();
+  assert.equal((await (await traiter(put({ jeux: [jeuValide(1)] }), e)).json()).webhook, 'ok', 'un envoi réussi efface le signalement');
+  assert.equal(j.lignes.join('\n').includes('jeton-discord-secret'), false);
+});
+
+test('message TEST refusé avec 404 : le webhook est noté révoqué', async () => {
+  simulerDiscord({ statut: 404 });
+  const e = env({ DISCORD_WEBHOOK_URL: WEBHOOK });
+  await avecListe(e, [jeuValide(1)]);
+  const j = journaux();
+  assert.equal((await traiter(essai(), e)).status, 502);
+  j.fin();
+  assert.equal((await (await traiter(put({ jeux: [jeuValide(1)] }), e)).json()).webhook, 'revoque');
 });

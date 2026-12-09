@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { genererCode, normaliserCode, lireCode, ecrireCode, FORME_CODE, CLE_CODE } from './synchro.js';
+import { statutDepot, genererCode, normaliserCode, lireCode, ecrireCode, FORME_CODE, CLE_CODE } from './synchro.js';
 
 const stockage = () => { const m = new Map(); return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 
@@ -39,4 +39,11 @@ test('lecture/écriture du code : valeur abîmée = pas de code ; échec d\'écr
   const r = ecrireCode(code, plein);
   assert.equal(r.ok, false);
   assert.match(r.raison, /libère de la place/);
+});
+
+test('statutDepot : seul un webhook révoqué change l\'état ; une réponse absente ou inconnue reste « ok »', () => {
+  assert.equal(statutDepot({ ok: true, webhook: 'revoque' }), 'webhook');
+  assert.equal(statutDepot({ ok: true, webhook: 'ok' }), 'ok');
+  assert.equal(statutDepot({ ok: true }), 'ok');
+  assert.equal(statutDepot(null), 'ok');
 });

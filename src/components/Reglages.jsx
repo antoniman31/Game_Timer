@@ -112,7 +112,7 @@ export default function Reglages({ choixTheme, onTheme, machines, onMachines, re
         <div className="choix"><button type="button" className="bouton" onClick={generer}>Générer mon code</button></div>
       )}
       {code && codeVisible && <p className="code" aria-label="Ton code de liste">{code}</p>}
-      {code && <p className="dim" role="status">{!relais ? 'Renseigne l\'adresse du relais pour envoyer ta liste.' : synchro === 'echec' ? 'Liste non envoyée au relais : vérifie ta connexion, elle sera renvoyée au prochain changement.' : synchro === 'ok' ? 'Liste envoyée au relais.' : 'Liste pas encore envoyée.'}</p>}
+      {code && <p className="dim" role="status">{!relais ? 'Renseigne l\'adresse du relais pour envoyer ta liste.' : synchro === 'webhook' ? 'Discord refuse le webhook du salon (supprimé ou révoqué) : crée-en un nouveau et remplace le secret DISCORD_WEBHOOK_URL du Worker.' : synchro === 'echec' ? 'Liste non envoyée au relais : vérifie ta connexion, elle sera renvoyée au prochain changement.' : synchro === 'ok' ? 'Liste envoyée au relais.' : 'Liste pas encore envoyée.'}</p>}
       <form onSubmit={reprendre} className="relais">
         <label className="champ">
           <span className="champ__libelle">Reprendre un code existant</span>

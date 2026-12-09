@@ -86,13 +86,22 @@ export function validerListe(brut) {
 }
 
 // --- Discord (T8/T9) ---
-export async function envoyerDiscord(env, contenu) {
+// `retour.statut` reçoit le code HTTP de Discord : 401, 403 et 404 disent que le webhook est révoqué ou supprimé.
+const WEBHOOK_REVOQUE = [401, 403, 404];
+export async function envoyerDiscord(env, contenu, retour = {}) {
   if (!env.DISCORD_WEBHOOK_URL) { console.log('Discord : le secret DISCORD_WEBHOOK_URL est absent, rien envoyé.'); return false; }
   try {
     const rep = await fetch(env.DISCORD_WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(contenu) });
+    retour.statut = rep.status;
     if (!rep.ok) { console.log(masquerUrl(`Discord a refusé le message (HTTP ${rep.status}).`)); return false; }
     return true;
   } catch (e) { console.log(masquerUrl(`Discord injoignable : ${e?.message ?? e}`)); return false; }
+}
+
+// État du webhook gardé à part de l'état des annonces : l'app le lit au prochain dépôt de liste (PUT /liste) et le dit à Antoni.
+async function noterWebhook(env, hash, ok, statut) {
+  if (ok) { await env.GT_KV.put(`webhook:${hash}`, 'ok'); return; }
+  if (WEBHOOK_REVOQUE.includes(statut)) await env.GT_KV.put(`webhook:${hash}`, 'revoque');
 }
 
 // Relit les jeux chez IGDB par lots de 50 (4 requêtes par seconde au plus, doc IGDB). Un échec rend ce qu'on a : le cron
@@ -124,7 +133,12 @@ export async function executerCron(env, maintenantMs, options) {
     const frais = await relireChezIgdb(env, liste.jeux, options);
     const annonce = aAnnoncer(liste, frais, etat, maintenantMs);
     const contenu = message(annonce, { maintenantMs });
-    if (contenu && !(await envoyerDiscord(env, contenu))) { resultat.sautes += 1; continue; } // pas d'état écrit : le tour suivant réessaie
+    const retour = {};
+    if (contenu) {
+      const envoye = await envoyerDiscord(env, contenu, retour);
+      await noterWebhook(env, hash, envoye, retour.statut);
+      if (!envoye) { resultat.sautes += 1; continue; } // pas d'état écrit : le tour suivant réessaie
+    }
     await env.GT_KV.put(`etat:${hash}`, JSON.stringify({ ...annonce.etatSuivant, envoyeLe: aujourdhui }));
     if (contenu) resultat.envoyes += 1;
   }
@@ -183,7 +197,8 @@ async function routeListe(request, env, cors) {
   const liste = validerListe(brut);
   if (!liste) return erreur(400, `La liste est invalide : elle doit contenir au plus ${JEUX_MAX} jeux.`, cors);
   await env.GT_KV.put(cle, JSON.stringify(liste));
-  return json({ ok: true, jeux: liste.jeux.length }, 200, cors);
+  const webhook = (await env.GT_KV.get(`webhook:${await empreinte(code)}`)) === 'revoque' ? 'revoque' : 'ok';
+  return json({ ok: true, jeux: liste.jeux.length, webhook }, 200, cors);
 }
 
 // Message TEST : déclenché par Antoni depuis Réglages, jamais par moi. Une fois par minute au plus.
@@ -199,7 +214,10 @@ async function routeEssai(request, env, cors) {
   const dernier = Number(await env.GT_KV.get(`essai:${hash}`)) || 0;
   if (Date.now() - dernier < ESSAI_PAUSE_MS) return erreur(429, "Un essai vient d'être envoyé : attends une minute avant d'en envoyer un autre.", cors);
   await env.GT_KV.put(`essai:${hash}`, String(Date.now()), { expirationTtl: 120 });
-  if (!(await envoyerDiscord(env, messageEssai(liste, Date.now())))) return erreur(502, "Discord a refusé le message : vérifie le webhook du salon dans les secrets du Worker.", cors);
+  const retour = {};
+  const envoye = await envoyerDiscord(env, messageEssai(liste, Date.now()), retour);
+  await noterWebhook(env, hash, envoye, retour.statut);
+  if (!envoye) return erreur(502, "Discord a refusé le message : vérifie le webhook du salon dans les secrets du Worker.", cors);
   return json({ ok: true }, 200, cors);
 }
 

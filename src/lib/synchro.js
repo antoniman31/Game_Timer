@@ -28,3 +28,6 @@ export function ecrireCode(code, stockage = globalThis.localStorage) {
     return { ok: false, raison: "Le code n'a pas pu être enregistré sur cet appareil : libère de la place ou autorise le stockage du site, puis réessaie." };
   }
 }
+
+// Réponse de PUT /liste -> état affiché dans Réglages. `webhook: 'revoque'` : Discord a refusé le webhook (401, 403 ou 404).
+export const statutDepot = (reponse) => (reponse?.webhook === 'revoque' ? 'webhook' : 'ok');
