@@ -6,6 +6,11 @@ import CarteJeu from './components/CarteJeu.jsx'
 import CarteGrille from './components/CarteGrille.jsx'
 import Fiche from './components/Fiche.jsx'
 import Filtres from './components/Filtres.jsx'
+import Feuille from './components/Feuille.jsx'
+import Hero, { BarreHeros } from './components/Hero.jsx'
+import Agenda from './components/Agenda.jsx'
+import ParConsole from './components/ParConsole.jsx'
+import Icone from './components/Icone.jsx'
 import { useHorloge } from './components/useHorloge.js'
 import { lireChoix, ecrireChoix, appliquerTheme } from './lib/theme.js'
 import { lireListe, ecrireListe, ajouter, retirer, reinserer, cleJeu } from './lib/liste.js'
@@ -16,6 +21,7 @@ import { trier, filtrer } from './lib/tri.js'
 import { lignesJeu } from './lib/lignes.js'
 import { aCompteARebours } from './lib/dates.js'
 import { separer } from './lib/sortis.js'
+import { grouperAgenda, sortiesHeros, entreesParConsole } from './lib/agenda.js'
 
 const DELAI_ANNULATION_MS = 5000
 const DELAI_DEPOT_MS = 2000
@@ -36,6 +42,8 @@ export default function App() {
   const [vue, setVue] = useState('avenir') // 'avenir', 'sortis' ou 'reglages'
   const onglet = vue === 'sortis' ? 'sortis' : 'avenir'
   const [ouvert, setOuvert] = useState(null) // jeu dont la fiche est ouverte
+  const [feuille, setFeuille] = useState(null) // null, 'recherche' ou 'filtres'
+  const [heroHorsEcran, setHeroHorsEcran] = useState(false)
   const [erreur, setErreur] = useState(initiale.alerte)
   const [retire, setRetire] = useState(null) // { jeu, position } pendant les 5 s d'annulation
   const minuteurRetrait = useRef(null)
@@ -71,7 +79,18 @@ export default function App() {
   const { avenir, sortis } = useMemo(() => separer(jeux, machines, maintenant, preferences), [jeux, machines, maintenant, preferences])
   const montres = onglet === 'sortis' ? sortis : avenir
   const visibles = useMemo(() => trier(filtrer(montres, filtre), tri, machines, maintenant, preferences), [montres, filtre, tri, machines, maintenant, preferences])
-  const premier = visibles[0] ? cleJeu(visibles[0]) : ''
+
+  // Modes d'affichage : dans « Sortis », seuls Liste et Grille ont un sens (agenda et console regroupent des sorties à venir).
+  const mode = onglet === 'avenir' || affichage === 'liste' || affichage === 'grille' ? affichage : 'liste'
+  const consoleActive = machines.includes(filtre) ? filtre : machines[0]
+  const options = useMemo(() => ({ preferMonde: region === 'monde' }), [region])
+  const heros = useMemo(() => (onglet === 'avenir' ? sortiesHeros(avenir, machines, maintenant, options) : []), [onglet, avenir, machines, maintenant, options])
+  const groupes = useMemo(() => (mode === 'agenda' ? grouperAgenda(filtrer(avenir, filtre), machines, maintenant, preferences) : []), [mode, avenir, filtre, machines, maintenant, preferences])
+  const entreesConsole = useMemo(() => (mode === 'console' && consoleActive ? entreesParConsole(avenir, machines, consoleActive, maintenant, options) : []), [mode, avenir, machines, consoleActive, maintenant, options])
+  // Ce que la feuille « Filtres » propose dépend du mode ; la pastille compte seulement ce qui s'y règle et s'écarte du défaut.
+  const avecTri = mode === 'liste' || mode === 'grille'
+  const avecConsole = mode !== 'console'
+  const nbFiltres = (avecConsole && filtre !== '' ? 1 : 0) + (avecTri && tri !== 'proche' ? 1 : 0)
 
   const reglage = (r, appliquer) => { setErreur(r.ok ? '' : r.raison); appliquer() }
   const choisirTheme = (c) => { const r = ecrireChoix(c); setErreur(r.ok ? '' : r.raison); setChoix(c) }
@@ -118,10 +137,12 @@ export default function App() {
 
   return (
     <>
-    <main className="page">
+    <main className="page" data-barre={vue === 'avenir' && heros.length > 0 && heroHorsEcran ? 'oui' : undefined}>
       <header className="entete">
         <img className="entete__logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="36" height="36" />
         <h1>Game Timer</h1>
+        {vue === 'avenir' && <button type="button" className="bouton bouton--icone entete__ajout" aria-label="Ajouter un jeu" onClick={() => setFeuille('recherche')}><Icone nom="ajouter" /></button>}
+        {vue === 'avenir' && heros.length > 0 && heroHorsEcran && <BarreHeros entree={heros[0]} maintenant={maintenant} onOuvrir={setOuvert} />}
       </header>
 
       {/* Visible dans toutes les vues : une écriture qui échoue ne doit pas rester cachée dans Réglages. */}
@@ -133,29 +154,48 @@ export default function App() {
           relais={relais} onRelais={setRelais} code={code} onCode={changerCode} synchro={synchro} onEssai={essai} cleRawg={cleRawg} onCleRawg={setCleRawg} />
       ) : (
         <>
-          {vue === 'avenir' && <Recherche relais={relais} cleRawg={cleRawg} machines={machines} onAjouter={ajouterJeu} />}
+          {vue === 'avenir' && heros.length > 0 && <Hero sorties={heros} maintenant={maintenant} onOuvrir={setOuvert} onHorsEcran={setHeroHorsEcran} />}
 
           <section className="liste" aria-labelledby="t-liste">
             <h2 id="t-liste">{vue === 'sortis' ? 'Sortis' : 'À venir'}</h2>
             {jeux.length > 0 && (
               <div className="barre-vue">
-                <div className="choix" role="group" aria-label="Affichage">
-                  <button type="button" className="bouton" aria-pressed={affichage === 'liste'} onClick={() => choisirAffichage('liste')}>Liste</button>
-                  <button type="button" className="bouton" aria-pressed={affichage === 'grille'} onClick={() => choisirAffichage('grille')}>Grille</button>
+                <div className="choix choix--segments" role="group" aria-label="Affichage">
+                  {[['liste', 'Liste'], ['grille', 'Grille'], ...(onglet === 'avenir' ? [['agenda', 'Agenda'], ['console', 'Console']] : [])].map(([cle, libelle]) => (
+                    <button key={cle} type="button" className="bouton" aria-pressed={mode === cle} onClick={() => choisirAffichage(cle)}>{libelle}</button>
+                  ))}
                 </div>
+                {(avecTri || avecConsole) && (
+                  <button type="button" className="bouton bouton--filtres" aria-label={nbFiltres > 0 ? `Filtres, ${nbFiltres} actif${nbFiltres > 1 ? 's' : ''}` : 'Filtres'} onClick={() => setFeuille('filtres')}>
+                    <Icone nom="filtres" /> Filtres {nbFiltres > 0 && <span className="compte" aria-hidden="true">{nbFiltres}</span>}
+                  </button>
+                )}
               </div>
             )}
-            {jeux.length > 0 && <Filtres machines={machines} filtre={filtre} onFiltre={choisirFiltre} tri={tri} onTri={choisirTri} />}
-            {jeux.length === 0 && <p className="vide">Aucun jeu pour l'instant : cherche un titre dans « À venir ».</p>}
-            {jeux.length > 0 && montres.length === 0 && <p className="vide">{onglet === 'sortis' ? "Aucun jeu n'est encore sorti sur toutes tes machines." : 'Aucun jeu à venir : ajoute un titre ci-dessus.'}</p>}
-            {montres.length > 0 && visibles.length === 0 && <p className="vide">Aucun jeu ne sort sur cette console : choisis « Toutes » pour tout revoir.</p>}
-            <ul className={affichage === 'grille' ? 'grille' : 'jeux'}>
-              {visibles.map((jeu) => (affichage === 'grille'
-                ? <CarteGrille key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onOuvrir={setOuvert} />
-                : <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} plusProche={cleJeu(jeu) === premier && tri === 'proche' && onglet === 'avenir'} onRetirer={retirerJeu} onOuvrir={setOuvert} />))}
-            </ul>
+            {jeux.length === 0 && <p className="vide">Aucun jeu pour l'instant : touche « + » en haut pour chercher un titre.</p>}
+            {jeux.length > 0 && montres.length === 0 && <p className="vide">{onglet === 'sortis' ? "Aucun jeu n'est encore sorti sur toutes tes machines." : 'Aucun jeu à venir : touche « + » en haut pour en ajouter.'}</p>}
+            {mode === 'agenda' && montres.length > 0 && (groupes.length > 0
+              ? <Agenda groupes={groupes} maintenant={maintenant} onOuvrir={setOuvert} />
+              : <p className="vide">Aucun jeu ne sort sur cette console : ouvre « Filtres » et choisis « Toutes ».</p>)}
+            {mode === 'console' && montres.length > 0 && consoleActive && <ParConsole entrees={entreesConsole} machines={machines} active={consoleActive} onChoisir={choisirFiltre} maintenant={maintenant} onOuvrir={setOuvert} />}
+            {(mode === 'liste' || mode === 'grille') && montres.length > 0 && visibles.length === 0 && <p className="vide">Aucun jeu ne sort sur cette console : ouvre « Filtres » et choisis « Toutes ».</p>}
+            {(mode === 'liste' || mode === 'grille') && (
+              <ul className={mode === 'grille' ? 'grille' : 'jeux'}>
+                {visibles.map((jeu) => (mode === 'grille'
+                  ? <CarteGrille key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onOuvrir={setOuvert} />
+                  : <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onRetirer={retirerJeu} onOuvrir={setOuvert} />))}
+              </ul>
+            )}
           </section>
         </>
+      )}
+
+      {feuille === 'recherche' && <Feuille libelle="Ajouter un jeu" onFermer={() => setFeuille(null)}><Recherche relais={relais} cleRawg={cleRawg} machines={machines} onAjouter={ajouterJeu} /></Feuille>}
+      {feuille === 'filtres' && (
+        <Feuille libelle="Filtres" onFermer={() => setFeuille(null)}>
+          <h2>Filtres</h2>
+          <Filtres machines={machines} filtre={filtre} onFiltre={choisirFiltre} tri={tri} onTri={choisirTri} avecTri={avecTri} avecConsole={avecConsole} />
+        </Feuille>
       )}
 
       {ouvert && <Fiche jeu={ouvert} machines={machines} region={region} maintenant={maintenant} onFermer={() => setOuvert(null)} onRetirer={retirerJeu} />}

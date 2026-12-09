@@ -78,4 +78,6 @@ test('affichage : liste par défaut, grille mémorisée, valeur inconnue = liste
   ecrireAffichage('liste', s); assert.equal(s.getItem('gt_affichage'), null);
   assert.equal(lireAffichage(faux({ gt_affichage: 'mosaique' })), 'liste');
   assert.equal(ecrireAffichage('grille', { setItem() { throw new Error('x'); } }).ok, false);
+  for (const m of ['agenda', 'console']) { ecrireAffichage(m, s); assert.equal(lireAffichage(s), m, m); }
+  ecrireAffichage('inconnu', s); assert.equal(lireAffichage(s), 'liste', 'une valeur inconnue n\'est jamais écrite telle quelle');
 });

@@ -55,6 +55,8 @@
   --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 24px;
   --tap: 48px;
   --barre-basse: 64px; --rail: 88px;
+  /* Hauteur de l'en-tête collant : même valeur dans toutes les vues (le bouton « + » fait 48 px), pour qu'il ne saute pas d'un onglet à l'autre. */
+  --entete-hauteur: calc(var(--e-3) * 2 + var(--tap) + 1px + env(safe-area-inset-top));
   /* Corps en police du système (rien à embarquer) ; la mono est réservée à la marque, aux titres et aux chiffres, comme gta6-backend. */
   --police: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --police-marque: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
@@ -73,7 +75,7 @@ body {
 
 .page { max-width: 40rem; margin: 0 auto; padding: var(--e-4); padding-bottom: calc(var(--barre-basse) + var(--e-5) + env(safe-area-inset-bottom)); padding-inline: max(var(--e-4), env(safe-area-inset-left), env(safe-area-inset-right)); }
 /* En-tête collant à fond plein (comme Bricks_List) : la liste défile dessous sans transparaître ; la zone sûre du haut est respectée. */
-.entete { position: sticky; top: 0; z-index: 9; display: flex; align-items: center; gap: var(--e-3); --gouttiere: max(var(--e-4), env(safe-area-inset-left), env(safe-area-inset-right)); margin: calc(var(--e-4) * -1) calc(var(--gouttiere) * -1) var(--e-3); padding: calc(var(--e-3) + env(safe-area-inset-top)) var(--gouttiere) var(--e-3); background: var(--bg); border-bottom: 1px solid var(--line); }
+.entete { position: sticky; top: 0; min-height: var(--entete-hauteur); z-index: 9; display: flex; align-items: center; gap: var(--e-3); --gouttiere: max(var(--e-4), env(safe-area-inset-left), env(safe-area-inset-right)); margin: calc(var(--e-4) * -1) calc(var(--gouttiere) * -1) var(--e-3); padding: calc(var(--e-3) + env(safe-area-inset-top)) var(--gouttiere) var(--e-3); background: var(--bg); border-bottom: 1px solid var(--line); }
 .entete__logo { flex: none; width: 36px; height: 36px; border-radius: var(--r-m); }
 .entete h1 { margin: 0; font-family: var(--police-marque); font-size: 1.5rem; letter-spacing: 0.04em; text-transform: uppercase; }
 h2 { font-family: var(--police-marque); font-size: 1.125rem; margin: 0 0 var(--e-3); }
@@ -145,7 +147,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .compteur { font-family: var(--police-marque); white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; text-shadow: var(--halo); }
 .compteur--mois { color: var(--p-mois); } .compteur--semaine { color: var(--p-semaine); } .compteur--jours { color: var(--p-jours); }
 .compteur--heures { color: var(--p-heures); } .compteur--minutes { color: var(--p-minutes); } .compteur--sorti { color: var(--p-sorti); }
-.tuiles { flex-basis: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--e-2); margin-top: var(--e-2); }
+.tuiles { flex-basis: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-2); margin-top: var(--e-2); }
 .tuile { display: grid; justify-items: center; padding: var(--e-2); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); }
 .tuile__chiffre { font-family: var(--police-marque); font-size: 1.5rem; font-variant-numeric: tabular-nums; text-shadow: var(--halo); }
 .tuile__libelle { font-size: 0.6875rem; color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; }
@@ -205,3 +207,49 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
   .bouton:not(:disabled):hover, .suggestion:hover, .grille__bouton:hover, .nav__item:hover { box-shadow: inset 0 0 0 999px var(--survol); }
 }
 .bouton:not(:disabled):active, .suggestion:active, .grille__bouton:active, .nav__item:active { box-shadow: inset 0 0 0 999px var(--appui); }
+
+/* Écran « À venir » : héros, sélecteur d'affichage, agenda, « Par console », feuilles. */
+.bouton--icone { padding: 0; width: var(--tap); display: inline-grid; place-items: center; }
+.entete__ajout { margin-left: auto; }
+.choix--segments { display: grid; grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr)); gap: var(--e-1); }
+.choix--segments .bouton { padding: 0 var(--e-1); }
+.bouton--filtres { justify-self: start; display: inline-flex; align-items: center; gap: var(--e-2); }
+.compte { display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding: 0 var(--e-1); border-radius: var(--r-pilule); background: var(--accent-conteneur); color: var(--sur-accent-conteneur); font-size: 0.8125rem; font-weight: 700; }
+
+.hero { margin-top: var(--e-4); }
+.hero__piste { list-style: none; margin: 0; padding: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: var(--r-l); }
+.hero__piste::-webkit-scrollbar { display: none; }
+.hero__carte { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; display: grid; gap: var(--e-3); padding: var(--e-4); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); }
+.hero__tete { display: flex; gap: var(--e-3); align-items: flex-start; }
+.hero__texte { display: grid; gap: var(--e-1); align-content: start; min-width: 0; }
+.hero__titre { font-family: var(--police-marque); font-size: 1.125rem; overflow-wrap: anywhere; }
+.hero__carte .tuiles { margin-top: 0; }
+.hero__jour { margin: 0; padding: var(--e-4); text-align: center; font-family: var(--police-marque); font-size: 1.25rem; font-weight: 700; color: var(--p-sorti); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); }
+.hero__note { margin: 0; }
+.hero__points { display: flex; justify-content: center; }
+.hero__point { position: relative; width: var(--tap); height: var(--tap); padding: 0; background: none; border: 0; cursor: pointer; }
+.hero__point::before { content: ''; position: absolute; inset: 0; margin: auto; width: 10px; height: 10px; border-radius: var(--r-pilule); background: var(--bordure-champ); }
+.hero__point[aria-current='true']::before { width: 24px; background: var(--accent); }
+
+/* Barre réduite : posée SOUS l'en-tête sans prendre de place (position absolue), sinon son apparition déplacerait le héros et
+   ferait osciller l'observateur. */
+.barre-heros { position: absolute; top: 100%; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: var(--e-2); min-height: var(--tap); padding: 0 var(--gouttiere); font: inherit; color: var(--text); background: var(--panel); border: 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.barre-heros__titre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+.page[data-barre] .agenda__titre { top: calc(var(--entete-hauteur) + var(--tap)); } /* sous la barre réduite quand elle est là */
+.agenda__groupe + .agenda__groupe { margin-top: var(--e-4); }
+.agenda__titre { position: sticky; top: var(--entete-hauteur); z-index: 1; margin: 0 0 var(--e-2); padding: var(--e-1) 0; background: var(--panel); }
+.agenda__bascule { min-height: var(--tap); padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; background: none; border: 0; cursor: pointer; }
+.rangee { display: grid; gap: var(--e-1); padding: var(--e-2) var(--e-3); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); }
+.rangee__titre { overflow-wrap: anywhere; justify-self: start; }
+.rangee__note { font-size: 0.8125rem; }
+.par-console { display: grid; gap: var(--e-3); }
+
+/* Feuille du bas : ancrée en bas, coins arrondis en haut seulement. */
+.feuille { width: min(40rem, 100%); max-width: 100%; max-height: 85dvh; margin: auto auto 0; padding: 0; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-bottom: 0; border-radius: var(--r-l) var(--r-l) 0 0; }
+.feuille::backdrop { background: color-mix(in srgb, var(--bg) 70%, transparent); }
+.feuille__contenu { display: grid; gap: var(--e-3); padding: var(--e-4); padding-bottom: calc(var(--e-4) + env(safe-area-inset-bottom)); }
+.feuille .recherche { margin: 0; padding: 0; background: none; border: 0; }
+.feuille h2 { margin: 0; }
+@media (hover: hover) { .barre-heros:hover, .hero__point:hover { box-shadow: inset 0 0 0 999px var(--survol); } }
+.barre-heros:active, .hero__point:active { box-shadow: inset 0 0 0 999px var(--appui); }

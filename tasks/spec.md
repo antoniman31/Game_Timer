@@ -49,8 +49,8 @@ inutile.
 
    Les **secondes n'apparaissent que le dernier jour.** Il y a **une seule horloge** pour
    toute la page : cadence d'une seconde seulement si une carte visible est sous 24 h,
-   d'une minute sinon, arrêtée quand l'onglet est caché. Sur la sortie la plus proche en
-   tête de liste, des **tuiles** (jours, heures, min, s) remplacent le texte.
+   d'une minute sinon, arrêtée quand l'onglet est caché. Le **héros** de « À venir » montre la sortie la plus proche avec des **tuiles** : jours, heures,
+   minutes au-delà de 24 h ; heures, minutes, secondes en dessous.
 6. **Vue grille**, au choix par un bouton liste / grille (choix gardé sur l'appareil) :
    jaquette, **pastilles de console** en haut à gauche, titre, sortie la plus proche
    avec « +2 consoles », et une **barre** de progression calée sur la **date d'annonce**
