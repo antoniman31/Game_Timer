@@ -25,6 +25,12 @@
    à chaque lettre), choisir les quatre précisions de date, enregistrer, puis modifier la fiche d'un jeu IGDB (changer la date doit afficher
    « Dates modifiées à la main ») et vérifier qu'Échap ou un tap hors de la feuille demande confirmation quand une saisie est en cours.
    Le Worker doit être redéployé (CI) pour que les jeux manuels reçoivent leurs jalons : à vérifier avec « Message TEST ».
+10. **Compléter la fiche (Wikipédia, Wikidata, RAWG)** : sur le S26, ouvrir « Modifier » d'un jeu, « Chercher sur Wikipédia » (puis, avec
+   ta clé RAWG de Réglages, « Chercher sur RAWG »), choisir un résultat, relire la description et les infos, « Utiliser l'image comme
+   jaquette », enregistrer ; la fiche doit montrer le texte, les infos et « Source : Wikipédia, « titre » (CC BY-SA 4.0) » avec son lien.
+   **Les réponses réelles de Wikipédia et de Wikidata n'ont pas été vues** (leur API a répondu « trop de requêtes » depuis le bac à sable
+   de développement, quelle que soit l'attente) : les lecteurs suivent l'API et le code de game-library, testés sur des réponses
+   simulées. Si une fiche sort vide ou mal remplie, dis-moi le jeu.
 8. **Écran « À venir » (héros, agenda, console, feuilles)** : à essayer sur le S26 et le PC : glisser le héros, la barre réduite
    qui apparaît puis disparaît au défilement, les titres de l'agenda collés, les quatre boutons d'affichage sur une ligne, les deux
    feuilles, le clavier sur le héros (flèches).
@@ -39,6 +45,14 @@
   encore de bouton « Revenir aux dates d'IGDB » (il faudrait le relais pour relire le jeu). Pour revenir en arrière : supprimer le jeu
   et le rechercher à nouveau. Un changement de titre seul ne fige rien : le message Discord garde alors le titre d'IGDB.
 - **Console et filtre** : les boutons de l'affichage Console écrivent le même réglage que le filtre par console ; en revenant à Liste, la console choisie reste filtrée (la pastille de « Filtres » le montre).
+- **RAWG, description et conditions** : `description_raw`, `developers`, `publishers`, `tags` ne sont pas confirmés dans la doc RAWG
+  (page illisible ici, comme les champs de recherche) ; l'attribution « Source : RAWG » est affichée sans lien, à vérifier dans leurs
+  conditions d'usage (un lien vers RAWG est peut-être exigé).
+- **Image de la fiche** : l'image de Wikipédia peut être un logo, celle de RAWG est une capture d'écran large (`background_image`), pas
+  une jaquette verticale : elle n'est utilisée que si tu cliques « Utiliser l'image… ». Elle se charge depuis le serveur de la source :
+  celui-ci voit ton adresse IP (permis par les règles, à savoir).
+- **Fiche sur l'appareil seulement** : la description et les infos ne partent pas chez le relais (la copie en KV est limitée à
+  400 000 caractères et le cron n'en a pas besoin) ; un autre navigateur n'a pas ta fiche. Pas de synchro entre appareils.
 - **Champs RAWG** (`platforms`, `tba`, `background_image`) : seul `released` est connu par game-library en production ; la doc RAWG
   est illisible ici. À confirmer sur une vraie réponse, comme les réponses fabriquées de `rawg.test.mjs`.
 

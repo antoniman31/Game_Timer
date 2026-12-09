@@ -162,6 +162,18 @@ test('la liste est gardée sous l\'empreinte SHA-256 du code, jamais sous le cod
   assert.deepEqual(lue.machines, ['PC']);
 });
 
+test('la copie ne garde ni fiche ni image choisie, même si le client les envoie', async () => {
+  const e = env();
+  const gros = { description: 'x'.repeat(2000), developpeurs: ['D'], editeurs: [], modes: [], serie: '' };
+  const r = await traiter(put({ jeux: [jeuValide(1, { fiche: gros, jaquetteUrl: 'https://x.test/c.jpg' })], machines: ['PC'], region: 'monde' }), e);
+  assert.equal(r.status, 200);
+  const lue = await (await traiter(get(), e)).json();
+  assert.equal(lue.jeux.length, 1);
+  assert.equal('fiche' in lue.jeux[0], false);
+  assert.equal('jaquetteUrl' in lue.jeux[0], false);
+  assert.equal(lue.jeux[0].titre, 'Jeu 1');
+});
+
 test('code absent ou mal formé : 400 ; liste inconnue : 404 ; origine refusée : 403', async () => {
   const e = env();
   for (const code of ['', 'trop-court', 'ABCDEFGHJKMNPQRSTVWXYZ012I', 'abcdefghjkmnpqrstvwxyz0123']) assert.equal((await traiter(put({ jeux: [] }, code), e)).status, 400, code);

@@ -7,6 +7,27 @@ import { lignesJeu } from '../lib/lignes.js'
 import { aCompteARebours, aujourdhuiParis, texteDate } from '../lib/dates.js'
 import { prochainMessage, texteMessage } from '../lib/agenda.js'
 
+const LIENS = { wikipedia: (t) => `https://fr.wikipedia.org/wiki/${encodeURIComponent(t.replace(/ /g, '_'))}` }
+const INFOS = [['developpeurs', 'Développeur'], ['editeurs', 'Éditeur'], ['modes', 'Modes de jeu']]
+
+// Description et infos du jeu, avec leur source : le texte de Wikipédia est sous licence CC BY-SA, l'attribution est donc affichée.
+function FicheInfos({ fiche }) {
+  const lignes = INFOS.filter(([cle]) => fiche[cle].length).map(([cle, nom]) => [nom, fiche[cle].join(', ')])
+  if (fiche.serie) lignes.push(['Série', fiche.serie])
+  const s = fiche.source
+  return (
+    <section className="fiche__infos" aria-label="Description du jeu">
+      {fiche.description && <p className="fiche__description">{fiche.description}</p>}
+      {lignes.length > 0 && <dl>{lignes.map(([nom, valeur]) => <div key={nom}><dt>{nom}</dt><dd>{valeur}</dd></div>)}</dl>}
+      {s && (
+        <p className="dim">Source : {s.nom === 'wikipedia' && s.titre
+          ? <a href={LIENS.wikipedia(s.titre)} target="_blank" rel="noopener noreferrer">Wikipédia, « {s.titre} »</a>
+          : s.nom === 'wikipedia' ? 'Wikipédia' : 'RAWG'}{s.nom === 'wikipedia' ? ' (CC BY-SA 4.0)' : ''}</p>
+      )}
+    </section>
+  )
+}
+
 // Fiche d'un jeu : une ligne par console avec sa date et son compteur, puis la frise des 14 prochains jours pour la sortie la
 // plus proche (du texte au-delà). C'est un <dialog> natif : le focus y reste, Échap le ferme.
 export default function Fiche({ jeu, machines, region, maintenant, onFermer, onRetirer, onModifier }) {
@@ -37,6 +58,7 @@ export default function Fiche({ jeu, machines, region, maintenant, onFermer, onR
             {jeu.modifie && <p className="dim">Dates modifiées à la main : IGDB ne les écrase plus.</p>}
           </div>
         </div>
+        {jeu.fiche && <FicheInfos fiche={jeu.fiche} />}
         <ul className="sorties">
           {parConsole.map((l) => <LigneSortie key={l.cles[0]} ligne={l} maintenant={maintenant} />)}
         </ul>

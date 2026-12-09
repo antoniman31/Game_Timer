@@ -45,14 +45,38 @@ test('chaque règle a son message d\'une phrase : titre, jour impossible, mois, 
   assert.equal(validerEdition(brouillon([ligne({ jour: '2027-03-12' })])).valeurs.titre, 'Maison');
 });
 
-test('la jaquette : adresse https propre, vide permise, ignorée hors jeu manuel ; rien n\'est rendu tant qu\'il reste une erreur', () => {
+test('la jaquette : adresse https propre, vide permise pour tous les jeux ; rien n\'est rendu tant qu\'il reste une erreur', () => {
   const b = (jaquette) => brouillon([ligne({ jour: '2027-03-12' })], { jaquette });
-  assert.match(validerEdition(b('http://x.test/a.png'), { avecJaquette: true }).erreurs.jaquette, /https/);
-  assert.match(validerEdition(b('https://x.test/a b.png'), { avecJaquette: true }).erreurs.jaquette, /espace/);
-  assert.equal(validerEdition(b('  https://x.test/a.png '), { avecJaquette: true }).valeurs.jaquette, 'https://x.test/a.png');
-  assert.equal(validerEdition(b(''), { avecJaquette: true }).valeurs.jaquette, '');
-  assert.equal(validerEdition(b('http://x.test/a.png'), { avecJaquette: false }).valeurs.jaquette, '', 'jeu IGDB : le champ n\'existe pas, sa valeur ne compte pas');
+  assert.match(validerEdition(b('http://x.test/a.png')).erreurs.jaquette, /https/);
+  assert.match(validerEdition(b('https://x.test/a b.png')).erreurs.jaquette, /espace/);
+  assert.equal(validerEdition(b('  https://x.test/a.png ')).valeurs.jaquette, 'https://x.test/a.png');
+  assert.equal(validerEdition(b('')).valeurs.jaquette, '');
   assert.equal(validerEdition(brouillon([ligne({ jour: 'x' })])).valeurs, undefined);
+});
+
+test('la fiche : listes saisies en une ligne, bornes avec un message d\'une phrase, vide = pas de fiche, source gardée', () => {
+  const b = (extra) => brouillon([ligne({ jour: '2027-03-12' })], extra);
+  assert.equal(validerEdition(b({})).valeurs.fiche, null, 'rien de saisi : pas de fiche');
+  const v = validerEdition(b({ description: 'Un jeu.', developpeurs: 'Capcom, Nintendo ; Capcom', editeurs: '', modes: 'solo', serie: ' Zelda ', ficheSource: { nom: 'wikipedia', titre: 'Zelda' } })).valeurs.fiche;
+  assert.deepEqual(v, { description: 'Un jeu.', developpeurs: ['Capcom', 'Nintendo'], editeurs: [], modes: ['solo'], serie: 'Zelda', source: { nom: 'wikipedia', titre: 'Zelda' } });
+  assert.equal(validerEdition(b({ ficheSource: { nom: 'wikipedia', titre: 'Zelda' } })).valeurs.fiche, null, 'une source seule ne fait pas une fiche');
+  assert.match(validerEdition(b({ description: 'x'.repeat(2001) })).erreurs.description, /2000 caractères/);
+  assert.match(validerEdition(b({ serie: 'x'.repeat(81) })).erreurs.serie, /80 caractères/);
+  assert.match(validerEdition(b({ developpeurs: Array.from({ length: 11 }, (_, i) => `d${i}`).join(', ') })).erreurs.developpeurs, /10 éléments au plus/);
+  assert.match(validerEdition(b({ modes: 'x'.repeat(81) })).erreurs.modes, /80 caractères chacun/);
+  assert.equal(validerEdition(b({ editeurs: Array.from({ length: 10 }, (_, i) => `e${i}`).join(', ') })).erreurs.editeurs, undefined, 'dix éléments : permis');
+});
+
+test('le brouillon relit la fiche et l\'image choisie : jaquetteUrl pour un jeu IGDB, jaquette pour un jeu manuel', () => {
+  const sorties = [{ plateforme: 'PC', date: '2027-03-12', precision: 'jour', region: 'europe' }];
+  const fiche = { description: 'Un jeu.', developpeurs: ['A', 'B'], editeurs: [], modes: ['solo'], serie: 'S', source: { nom: 'rawg', titre: 'Un jeu' } };
+  const b = brouillonDepuisJeu({ titre: 'Alpha', source: 'igdb', jaquette: 'co4jni', jaquetteUrl: 'https://x.test/c.jpg', fiche, sorties });
+  assert.equal(b.jaquette, 'https://x.test/c.jpg');
+  assert.equal(b.developpeurs, 'A, B');
+  assert.deepEqual(b.ficheSource, { nom: 'rawg', titre: 'Un jeu' });
+  assert.deepEqual(validerEdition(b).valeurs.fiche, fiche, 'aller-retour sans perte');
+  assert.equal(brouillonDepuisJeu({ titre: 'M', source: 'manuel', jaquette: 'https://x.test/m.jpg', sorties }).jaquette, 'https://x.test/m.jpg');
+  assert.equal(brouillonDepuisJeu({ titre: 'A', source: 'igdb', jaquette: 'co4jni', sorties }).jaquette, '', 'sans image choisie, le champ reste vide');
 });
 
 test('le brouillon d\'un jeu enregistré se relit à l\'identique, et le garde-fou ne s\'allume que si quelque chose a changé', () => {
@@ -73,5 +97,8 @@ test('un nouveau jeu manuel : source, identifiant unique même à la même milli
   assert.equal(b.igdbId, t + 1);
   assert.deepEqual([a.source, a.ajouteLe], ['manuel', '2026-12-09T10:00:00.000Z']);
   assert.deepEqual(validerEntree(a), a, 'la liste le relit sans rien changer');
+  const f = { description: 'Un jeu.', developpeurs: [], editeurs: [], modes: [], serie: '' };
+  assert.deepEqual(nouveauJeuManuel({ ...valeurs, fiche: f }, [], t).fiche, f, 'la fiche saisie est gardée');
+  assert.equal('fiche' in nouveauJeuManuel({ ...valeurs, fiche: null }, [], t), false, 'sans fiche, la clé n\'existe pas');
   assert.equal(nouveauJeuManuel(valeurs, [{ source: 'igdb', igdbId: t }], t).igdbId, t, 'un identifiant IGDB identique ne gêne pas : la source fait partie de la clé');
 });

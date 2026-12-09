@@ -208,3 +208,17 @@ proposée quand la recherche échoue), bouton « Modifier » et « Supprimer » 
 modifiées à la main ». Tests : 14 nouveaux dans `liste`, `edition`, `igdb`, `discord` et le Worker ; vingt et une versions cassées exprès ont
 chacune fait échouer un test. Essai local, 360 et 412 px, deux thèmes : aucune zone sous 48 px, aucun débordement, pire contraste 5,51:1,
 aucune erreur de console. Rien vu sur un appareil réel ; le Worker n'a pas été redéployé hors CI.
+
+### Compléter la fiche : Wikipédia, Wikidata, RAWG — 09/12/2026
+
+Réemploi des sources de game-library, sans nouvelle dépendance ni route du Worker. `src/lib/fiche.js` (logique pure : fiche bornée à 2000
+caractères de description et dix éléments par liste, meilleur article, lecture de Wikipédia, de Wikidata P178/P123/P404/P179 et du détail RAWG),
+`src/lib/url.js` (le contrôle d'adresse https, sorti de `liste.js` pour éviter un import circulaire) et trois appels dans `api.js`
+(`chercherWikipedia`, `lireWikipedia`, `lireRawg`, avec `origin=*` pour le navigateur et une phrase par erreur, dont la limite de débit).
+Un jeu peut avoir `fiche` et `jaquetteUrl` (image choisie, https) ; `pourRelais` les retire avant le dépôt de la liste et le Worker
+les retire aussi s'ils arrivent, pour ne pas dépasser les 400 000 caractères de la copie. Le formulaire gagne la section « Compléter la
+fiche » et cinq champs (description, développeur, éditeur, modes, série), l'adresse de jaquette existe pour tous les jeux ; la fiche
+affiche description et infos avec leur source. Seuls les champs que la source renseigne remplacent la saisie. Tests : 170 au lieu de 151 ;
+douze versions cassées exprès ont chacune fait échouer un test. Essai local dans Chromium (360, 412 et 900 px, deux thèmes, faux serveurs
+Wikipédia, Wikidata et RAWG) : aucune zone sous 48 px, aucun débordement, pire contraste 4,96:1 (le lien de source), aucune erreur de
+console. Les réponses réelles de Wikipédia et de Wikidata n'ont pas été vues (limite de débit côté bac à sable) ; rien vu sur un appareil réel.

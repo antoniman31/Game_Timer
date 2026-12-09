@@ -14,7 +14,7 @@ import Icone from './components/Icone.jsx'
 import EditionJeu from './components/EditionJeu.jsx'
 import { useHorloge } from './components/useHorloge.js'
 import { lireChoix, ecrireChoix, appliquerTheme } from './lib/theme.js'
-import { lireListe, ecrireListe, ajouter, retirer, reinserer, modifierJeu, cleJeu } from './lib/liste.js'
+import { lireListe, ecrireListe, ajouter, retirer, reinserer, modifierJeu, cleJeu, pourRelais } from './lib/liste.js'
 import { brouillonVide, brouillonDepuisJeu, nouveauJeuManuel } from './lib/edition.js'
 import { lireCode, ecrireCode, statutDepot } from './lib/synchro.js'
 import { deposerListe, envoyerEssai } from './lib/api.js'
@@ -68,7 +68,7 @@ export default function App() {
   useEffect(() => {
     if (!relais || !code) return undefined
     const minuteur = setTimeout(() => {
-      deposerListe(relais, code, { jeux, machines, region }).then((r) => setSynchro(statutDepot(r)), () => setSynchro('echec'))
+      deposerListe(relais, code, { jeux: jeux.map(pourRelais), machines, region }).then((r) => setSynchro(statutDepot(r)), () => setSynchro('echec'))
     }, DELAI_DEPOT_MS)
     return () => clearTimeout(minuteur)
   }, [relais, code, jeux, machines, region])
@@ -228,12 +228,12 @@ export default function App() {
         </Feuille>
       )}
       {feuille === 'manuel' && (
-        <EditionJeu libelle="Ajouter à la main" initial={brouillonVide(machines, titreManuel)} machines={machines} avecJaquette
+        <EditionJeu libelle="Ajouter à la main" initial={brouillonVide(machines, titreManuel)} machines={machines} cleRawg={cleRawg}
           etiquette="Pour un jeu que la recherche ne trouve pas, ou sans relais. Il reçoit ses messages Discord de 5 h 30 (J-30, J-7, J-1, jour J) d'après les dates que tu écris."
           onEnregistrer={ajouterManuel} onFermer={() => setFeuille(null)} />
       )}
       {edition && (
-        <EditionJeu key={cleJeu(edition)} libelle="Modifier la fiche" initial={brouillonDepuisJeu(edition)} machines={machines} avecJaquette={edition.source === 'manuel'}
+        <EditionJeu key={cleJeu(edition)} libelle="Modifier la fiche" initial={brouillonDepuisJeu(edition)} machines={machines} cleRawg={cleRawg} aideJaquette={edition.source === 'manuel' ? '' : "facultatif, en https ; vide = la jaquette d'origine"}
           etiquette={edition.source === 'igdb' ? "Corriger les dates fige le jeu : IGDB ne les écrase plus. Un changement de titre seul ne fige rien." : ''}
           onEnregistrer={enregistrerEdition} onFermer={() => setEdition(null)} />
       )}

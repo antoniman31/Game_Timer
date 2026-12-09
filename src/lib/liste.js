@@ -1,17 +1,15 @@
 // La liste des jeux suivis (gt_v1). Tout ce qui est relu du stockage passe par `validerEntree` : une entrée invalide est
 // écartée et comptée, le nombre de corrections est annoncé à l'écran (spec).
 import { jourValide, PRECISIONS } from './dates.js';
+import { urlHttps } from './url.js';
+import { validerFiche } from './fiche.js';
 
 export const CLE = 'gt_v1';
 // Un jeu IGDB et un jeu RAWG peuvent avoir le même numéro : l'unicité se juge sur la source ET l'identifiant.
 export const cleJeu = (j) => `${j.source}:${j.igdbId}`;
 const ERREUR_ECRITURE = "La liste n'a pas pu être enregistrée : le stockage du navigateur est indisponible ou plein. Libère de la place ou autorise-le, puis réessaie.";
 const IMAGE_ID = /^[a-z0-9]{6,40}$/i;
-// Adresse d'image collée par Antoni pour un jeu ajouté à la main : https seulement, sans espace, 500 caractères au plus.
-export function urlHttps(texte) {
-  if (typeof texte !== 'string' || texte.length > 500 || /\s/.test(texte)) return false;
-  try { return new URL(texte).protocol === 'https:'; } catch { return false; }
-}
+export { urlHttps };
 
 function validerSortie(s) {
   if (!s || typeof s !== 'object' || typeof s.plateforme !== 'string' || !s.plateforme || !PRECISIONS.includes(s.precision)) return null;
@@ -28,7 +26,20 @@ export function validerEntree(e) {
   const ajouteLe = typeof e.ajouteLe === 'string' && !Number.isNaN(Date.parse(e.ajouteLe)) ? e.ajouteLe : new Date(0).toISOString();
   const sorties = Array.isArray(e.sorties) ? e.sorties.map(validerSortie).filter(Boolean) : [];
   // `modifie` : les dates d'un jeu IGDB ont été corrigées à la main, le cron ne le relit plus (le drapeau n'existe que s'il est vrai).
-  return { igdbId: e.igdbId, titre, jaquette, source, ajouteLe, horsMachines: e.horsMachines === true, sorties, ...(e.modifie === true ? { modifie: true } : {}) };
+  // `fiche` (description, développeur…) et `jaquetteUrl` (image choisie à la main pour un jeu IGDB ou RAWG ; un jeu manuel a déjà `jaquette`)
+  // sont facultatifs : ils n'existent que s'ils sont valides.
+  const fiche = validerFiche(e.fiche);
+  const jaquetteUrl = source !== 'manuel' && urlHttps(e.jaquetteUrl) ? e.jaquetteUrl : '';
+  return { igdbId: e.igdbId, titre, jaquette, source, ajouteLe, horsMachines: e.horsMachines === true, sorties, ...(e.modifie === true ? { modifie: true } : {}), ...(fiche ? { fiche } : {}), ...(jaquetteUrl ? { jaquetteUrl } : {}) };
+}
+
+// Ce que le relais reçoit d'un jeu : ni fiche ni image choisie. Le cron n'a besoin que du titre et des dates, et 500 fiches
+// dépasseraient la limite de taille de la copie (400 000 caractères) ; la fiche reste sur l'appareil.
+export function pourRelais(jeu) {
+  const copie = { ...jeu };
+  delete copie.fiche;
+  delete copie.jaquetteUrl;
+  return copie;
 }
 
 // Lit la liste ; renvoie aussi le nombre d'entrées écartées et une alerte si le stockage est illisible.
@@ -85,7 +96,9 @@ export function modifierJeu(jeux, cle, valeurs, { machines }) {
     ...ancien,
     titre: valeurs.titre,
     sorties: valeurs.sorties,
-    ...(ancien.source === 'manuel' ? { jaquette: valeurs.jaquette } : {}),
+    // Fiche et image choisie sont toujours remplacées par la saisie (vide = effacée) ; l'image d'un jeu manuel est sa `jaquette`.
+    ...(ancien.source === 'manuel' ? { jaquette: valeurs.jaquette } : { jaquetteUrl: valeurs.jaquette }),
+    fiche: valeurs.fiche,
     ...(datesChangees && ancien.source === 'igdb' ? { modifie: true } : {}),
   };
   const jeu = validerEntree({ ...brouillon, horsMachines: horsMachines(brouillon, machines) });

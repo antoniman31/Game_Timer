@@ -75,3 +75,10 @@ test('la jaquette dépend de la source du jeu', () => {
   assert.equal(jaquetteDe({ source: 'rawg', jaquette: 'javascript:alert(1)' }), '');
   assert.equal(jaquetteDe({ source: 'igdb', jaquette: '' }), '');
 });
+
+test('l\'image choisie à la main (https) passe avant celle d\'IGDB ou de RAWG ; une adresse non https est ignorée', () => {
+  assert.equal(jaquetteDe({ source: 'igdb', jaquette: 'co4jni', jaquetteUrl: 'https://x.test/c.jpg' }), 'https://x.test/c.jpg');
+  assert.equal(jaquetteDe({ source: 'rawg', jaquette: 'https://media.rawg.io/x.jpg', jaquetteUrl: 'https://x.test/c.jpg' }), 'https://x.test/c.jpg');
+  assert.equal(jaquetteDe({ source: 'igdb', jaquette: 'co4jni', jaquetteUrl: 'http://x.test/c.jpg' }, 'cover_small'), 'https://images.igdb.com/igdb/image/upload/t_cover_small/co4jni.jpg');
+  assert.equal(jaquetteDe({ source: 'igdb', jaquette: '', jaquetteUrl: 'javascript:alert(1)' }), '');
+});

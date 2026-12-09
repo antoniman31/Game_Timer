@@ -3,7 +3,7 @@
 // aucun journal ne l'écrit.
 import { corpsRecherche, corpsJeux } from './requete.js';
 import { aAnnoncer, message, messageEssai, masquerUrl, fige } from './discord.js';
-import { validerEntree } from '../src/lib/liste.js';
+import { validerEntree, pourRelais } from '../src/lib/liste.js';
 import { normaliserReponse } from '../src/lib/igdb.js';
 import { machinesValides } from '../src/lib/plateformes.js';
 import { aujourdhuiParis, partiesParis } from '../src/lib/dates.js';
@@ -81,7 +81,8 @@ const MESSAGE_CODE = 'Le code de liste est absent ou invalide : génère-le dans
 // Entrée non fiable : la liste reçue est revalidée entrée par entrée avant d'être gardée.
 export function validerListe(brut) {
   if (!brut || typeof brut !== 'object' || !Array.isArray(brut.jeux) || brut.jeux.length > JEUX_MAX) return null;
-  const jeux = brut.jeux.map(validerEntree).filter(Boolean);
+  // Même si un client envoie une fiche, la copie n'en garde rien (taille de la copie, et le cron n'en a pas besoin).
+  const jeux = brut.jeux.map(validerEntree).filter(Boolean).map(pourRelais);
   return { jeux, machines: machinesValides(brut.machines), region: brut.region === 'monde' ? 'monde' : 'europe', majLe: new Date().toISOString() };
 }
 
