@@ -2,14 +2,17 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Recherche from './components/Recherche.jsx'
 import Reglages from './components/Reglages.jsx'
 import CarteJeu from './components/CarteJeu.jsx'
+import CarteGrille from './components/CarteGrille.jsx'
+import Fiche from './components/Fiche.jsx'
 import Filtres from './components/Filtres.jsx'
 import { useHorloge } from './components/useHorloge.js'
 import { lireChoix, ecrireChoix, appliquerTheme } from './lib/theme.js'
 import { lireListe, ecrireListe, ajouter, retirer, reinserer, cleJeu } from './lib/liste.js'
-import { lireMachines, ecrireMachines, lireRelais, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg } from './lib/reglages.js'
+import { lireMachines, ecrireMachines, lireRelais, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, lireAffichage, ecrireAffichage } from './lib/reglages.js'
 import { trier, filtrer } from './lib/tri.js'
 import { lignesJeu } from './lib/lignes.js'
 import { aCompteARebours } from './lib/dates.js'
+import { separer } from './lib/sortis.js'
 
 const DELAI_ANNULATION_MS = 5000
 
@@ -23,6 +26,9 @@ export default function App() {
   const [tri, setTri] = useState(lireTri)
   const [filtre, setFiltre] = useState(lireFiltre)
   const [region, setRegion] = useState(lireRegion)
+  const [affichage, setAffichage] = useState(lireAffichage)
+  const [onglet, setOnglet] = useState('avenir')
+  const [ouvert, setOuvert] = useState(null) // jeu dont la fiche est ouverte
   const [erreur, setErreur] = useState(initiale.alerte)
   const [retire, setRetire] = useState(null) // { jeu, position } pendant les 5 s d'annulation
   const minuteurRetrait = useRef(null)
@@ -39,10 +45,12 @@ export default function App() {
   useEffect(() => () => clearTimeout(minuteurRetrait.current), [])
 
   const preferences = useMemo(() => ({ preferMonde: region === 'monde', filtre }), [region, filtre])
-  // Les dates exactes de TOUTE la liste cadencent l'horloge ; le tri se fait ensuite avec l'heure qu'elle donne.
+  // Les dates exactes des jeux À VENIR cadencent l'horloge ; le tri se fait ensuite avec l'heure qu'elle donne.
   const datesExactes = useMemo(() => jeux.flatMap((j) => lignesJeu(j, machines, preferences).filter(aCompteARebours).map((l) => l.date)), [jeux, machines, preferences])
   const maintenant = useHorloge(datesExactes)
-  const visibles = useMemo(() => trier(filtrer(jeux, filtre), tri, machines, maintenant, preferences), [jeux, filtre, tri, machines, maintenant, preferences])
+  const { avenir, sortis } = useMemo(() => separer(jeux, machines, maintenant, preferences), [jeux, machines, maintenant, preferences])
+  const montres = onglet === 'sortis' ? sortis : avenir
+  const visibles = useMemo(() => trier(filtrer(montres, filtre), tri, machines, maintenant, preferences), [montres, filtre, tri, machines, maintenant, preferences])
   const premier = visibles[0] ? cleJeu(visibles[0]) : ''
 
   const reglage = (r, appliquer) => { setErreur(r.ok ? '' : r.raison); appliquer() }
@@ -50,6 +58,7 @@ export default function App() {
   const choisirMachines = (liste) => { const r = ecrireMachines(liste); setErreur(r.ok ? '' : r.raison); setMachines(r.ok ? r.machines : liste) }
   const choisirTri = (t) => reglage(ecrireTri(t), () => setTri(t))
   const choisirFiltre = (f) => reglage(ecrireFiltre(f), () => setFiltre(f))
+  const choisirAffichage = (m) => reglage(ecrireAffichage(m), () => setAffichage(m))
   const choisirRegion = (r) => reglage(ecrireRegion(r), () => setRegion(r))
 
   // Ajout : on n'affiche le jeu comme ajouté que si l'écriture a réussi.
@@ -95,15 +104,30 @@ export default function App() {
 
       <section className="liste" aria-labelledby="t-liste">
         <h2 id="t-liste">Ma liste</h2>
+        {jeux.length > 0 && (
+          <div className="barre-vue">
+            <div className="choix" role="group" aria-label="Onglet">
+              <button type="button" className="bouton" aria-pressed={onglet === 'avenir'} onClick={() => setOnglet('avenir')}>À venir ({avenir.length})</button>
+              <button type="button" className="bouton" aria-pressed={onglet === 'sortis'} onClick={() => setOnglet('sortis')}>Sortis ({sortis.length})</button>
+            </div>
+            <div className="choix" role="group" aria-label="Affichage">
+              <button type="button" className="bouton" aria-pressed={affichage === 'liste'} onClick={() => choisirAffichage('liste')}>Liste</button>
+              <button type="button" className="bouton" aria-pressed={affichage === 'grille'} onClick={() => choisirAffichage('grille')}>Grille</button>
+            </div>
+          </div>
+        )}
         {jeux.length > 0 && <Filtres machines={machines} filtre={filtre} onFiltre={choisirFiltre} tri={tri} onTri={choisirTri} />}
         {jeux.length === 0 && <p className="vide">Aucun jeu pour l'instant : cherche un titre ci-dessus.</p>}
-        {jeux.length > 0 && visibles.length === 0 && <p className="vide">Aucun jeu ne sort sur cette console : choisis « Toutes » pour tout revoir.</p>}
-        <ul className="jeux">
-          {visibles.map((jeu) => (
-            <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} plusProche={cleJeu(jeu) === premier && tri === 'proche'} onRetirer={retirerJeu} />
-          ))}
+        {jeux.length > 0 && montres.length === 0 && <p className="vide">{onglet === 'sortis' ? "Aucun jeu n'est encore sorti sur toutes tes machines." : 'Aucun jeu à venir : ajoute un titre ci-dessus.'}</p>}
+        {montres.length > 0 && visibles.length === 0 && <p className="vide">Aucun jeu ne sort sur cette console : choisis « Toutes » pour tout revoir.</p>}
+        <ul className={affichage === 'grille' ? 'grille' : 'jeux'}>
+          {visibles.map((jeu) => (affichage === 'grille'
+            ? <CarteGrille key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onOuvrir={setOuvert} />
+            : <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} plusProche={cleJeu(jeu) === premier && tri === 'proche' && onglet === 'avenir'} onRetirer={retirerJeu} onOuvrir={setOuvert} />))}
         </ul>
       </section>
+
+      {ouvert && <Fiche jeu={ouvert} machines={machines} region={region} maintenant={maintenant} onFermer={() => setOuvert(null)} onRetirer={retirerJeu} />}
 
       {retire && (
         <div className="annulation" role="status">

@@ -1,0 +1,53 @@
+import { useEffect, useRef } from 'react'
+import LigneSortie from './LigneSortie.jsx'
+import Frise from './Frise.jsx'
+import { Compteur } from './Compteur.jsx'
+import { jaquetteDe } from '../lib/igdb.js'
+import { lignesJeu } from '../lib/lignes.js'
+import { aCompteARebours, aujourdhuiParis, texteDate } from '../lib/dates.js'
+
+// Fiche d'un jeu : une ligne par console avec sa date et son compteur, puis la frise des 14 prochains jours pour la sortie la
+// plus proche (du texte au-delà). C'est un <dialog> natif : le focus y reste, Échap le ferme.
+export default function Fiche({ jeu, machines, region, maintenant, onFermer, onRetirer }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const d = ref.current
+    if (d && !d.open) d.showModal()
+    return () => { if (d?.open) d.close() }
+  }, [])
+
+  const options = { preferMonde: region === 'monde' }
+  const cles = [...new Set(lignesJeu(jeu, machines, options).flatMap((l) => l.cles))]
+  const parConsole = cles.map((cle) => lignesJeu(jeu, machines, { ...options, filtre: cle })[0])
+  const aujourdhui = aujourdhuiParis(maintenant)
+  const proche = parConsole.filter((l) => aCompteARebours(l) && l.date >= aujourdhui).sort((a, b) => a.date.localeCompare(b.date))[0]
+  const url = jaquetteDe(jeu, 'cover_big')
+
+  return (
+    <dialog ref={ref} className="fiche" aria-labelledby="t-fiche" onClose={onFermer} onClick={(e) => { if (e.target === ref.current) onFermer() }}>
+      <div className="fiche__contenu">
+        <div className="fiche__tete">
+          <div className="jaquette">{url ? <img src={url} alt="" /> : null}</div>
+          <div>
+            <h2 id="t-fiche">{jeu.titre}</h2>
+            {jeu.horsMachines && <p className="dim">Hors de tes machines</p>}
+          </div>
+        </div>
+        <ul className="sorties">
+          {parConsole.map((l) => <LigneSortie key={l.cles[0]} ligne={l} maintenant={maintenant} />)}
+        </ul>
+        {proche && (
+          <div className="fiche__frise">
+            <h3>Prochaine sortie : {texteDate(proche)}</h3>
+            <Frise iso={proche.date} maintenant={maintenant} />
+            <p className="dim">Dans <Compteur iso={proche.date} maintenant={maintenant} /></p>
+          </div>
+        )}
+        <div className="choix">
+          <button type="button" className="bouton" onClick={onFermer}>Fermer</button>
+          <button type="button" className="bouton" onClick={() => { onRetirer(jeu); onFermer() }}>Retirer de ma liste</button>
+        </div>
+      </div>
+    </dialog>
+  )
+}

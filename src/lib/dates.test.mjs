@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decomposer, minuitParis, joursRestants, aujourdhuiParis, ajouterMois, moisEtJours, texteDate, aCompteARebours, dateRetenue, compteur, periodeHorloge, frise14, jourValide } from './dates.js';
+import { ajouterJours, progression, decomposer, minuitParis, joursRestants, aujourdhuiParis, ajouterMois, moisEtJours, texteDate, aCompteARebours, dateRetenue, compteur, periodeHorloge, frise14, jourValide } from './dates.js';
 
 const iso = (s) => Date.parse(s);
 
@@ -129,4 +129,26 @@ test('tuiles : décomposition du temps restant, null une fois la sortie passée'
   assert.deepEqual(decomposer(cible, avant(2 * J + 3 * H + 4 * 60000 + 5000)), { j: 2, h: 3, min: 4, s: 5 });
   assert.equal(decomposer(cible, avant(0)), null);
   assert.equal(decomposer(cible, avant(-J)), null);
+});
+
+test('barre de progression : 30 jours civils avant la sortie par défaut, bornée à 0 et 1', () => {
+  assert.equal(progression(cible, avant(40 * J)), 0);
+  assert.equal(progression(cible, avant(0)), 1);
+  assert.equal(progression(cible, avant(-3 * J)), 1);
+  assert.ok(Math.abs(progression(cible, avant(15 * J)) - 0.5) < 0.05, 'à mi-chemin des 30 jours');
+});
+
+test('barre de progression : la date d\'annonce, si elle est valide et avant la sortie, remplace le repli', () => {
+  assert.ok(Math.abs(progression('2027-06-20', minuitParis('2027-05-21'), '2027-04-21') - 0.5) < 0.02);
+  // Annonce impossible ou postérieure à la sortie : on retombe sur le repli, sans NaN.
+  const repli = progression('2027-06-20', minuitParis('2027-06-10'));
+  for (const mauvaise of ['2027-02-30', '2028-01-01', '2027-06-20', 'x', null, undefined]) assert.equal(progression('2027-06-20', minuitParis('2027-06-10'), mauvaise), repli, String(mauvaise));
+});
+
+test('ajouter des jours civils : fins de mois, d\'année et nuits de changement d\'heure', () => {
+  assert.equal(ajouterJours('2027-01-31', 1), '2027-02-01');
+  assert.equal(ajouterJours('2027-12-31', 1), '2028-01-01');
+  assert.equal(ajouterJours('2027-03-27', 2), '2027-03-29');
+  assert.equal(ajouterJours('2027-10-30', 2), '2027-11-01');
+  assert.equal(ajouterJours('2028-03-01', -1), '2028-02-29');
 });
