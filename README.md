@@ -13,6 +13,8 @@ un Discord simulés. L'appli a trois vues (À venir, Sortis, Réglages) dans une
 la fiche les affiche avec leur source (texte de Wikipédia sous CC BY-SA 4.0). Description et infos restent sur l'appareil : elles ne sont pas
 envoyées au relais. Avec un relais, « **Chercher une jaquette** » propose aussi des jaquettes verticales de SteamGridDB (le Worker garde la clé, secret `SGDB_API_KEY`). La mise en service attend tes secrets (voir `RESTE-A-FAIRE.md`).
 
+`npm run verif:ui` construit le site puis le mesure dans Chromium (360, 412 et 900 px, deux thèmes) : cibles de 48 px, contraste de 4,5:1, focus visible, mouvement réduit, débordements, erreurs JavaScript. Il tourne dans le job « Interface » de la CI (sauté sur une PR qui ne touche que des `.md`) et garde une capture par étape en artefact.
+
 Prévu par la spec : une PWA sur GitHub Pages (`antoniman31.github.io/Game_Timer/`, React 19 et Vite), un Worker Cloudflare
 `game-timer-proxy` qui interroge IGDB (RAWG en repli) et envoie les messages Discord par son cron.
 

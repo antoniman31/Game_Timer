@@ -37,3 +37,6 @@ dist-ssr
 *.pem
 .env
 .env.*
+
+# Captures de verif:ui (la CI les garde en artefact)
+verif-ui-captures/

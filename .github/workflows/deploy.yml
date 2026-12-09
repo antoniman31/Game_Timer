@@ -1,6 +1,7 @@
 name: Vérification et déploiement
 
-# Lint, tests et build tournent sur chaque PR ; le déploiement GitHub Pages seulement sur main.
+# Lint, tests et build tournent sur chaque PR ; le contrôle d'interface (navigateur) aussi, sauf si elle ne touche que des .md ;
+# le déploiement GitHub Pages seulement sur main.
 on:
   push:
     branches: [main]
@@ -50,9 +51,68 @@ jobs:
         with:
           path: dist
 
+  # Règle commune « CI, trois niveaux » : le contrôle d'interface (navigateur réel) est le niveau lourd. Une PR qui ne touche que des .md
+  # n'a rien à lui donner : le job est alors marqué « sauté », jamais retiré. Sur main et au lancement manuel, il tourne toujours.
+  changements:
+    name: Fichiers touchés
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.tri.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+      - id: tri
+        env:
+          EVENEMENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENEMENT" != pull_request ]; then echo code=true >> "$GITHUB_OUTPUT"; exit 0; fi
+          # Le commit de fusion d'une PR a pour premier parent la pointe de main : leur écart est exactement la PR.
+          fichiers=$(git diff --name-only HEAD^1 HEAD)
+          printf '%s\n' "$fichiers"
+          if printf '%s\n' "$fichiers" | grep -qvE '\.md$'; then echo code=true; else echo code=false; fi >> "$GITHUB_OUTPUT"
+
+  # Mesure les pixels rendus (cibles de 48 px, contraste 4,5:1, focus, mouvement réduit, débordements) sur le `dist/` construit,
+  # aux trois largeurs et dans les deux thèmes. Bloque le déploiement : un défaut d'interface n'arrive pas en ligne.
+  interface:
+    name: Interface
+    needs: changements
+    if: needs.changements.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci --no-audit --no-fund
+
+      - name: Installer le navigateur de test
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Vérifier l'interface
+        env:
+          CAPTURES: verif-ui-captures
+        run: npm run verif:ui
+
+      # Une capture par étape, pour voir ce que le script a mesuré quand il échoue (et pour relire l'interface sans l'ouvrir).
+      - name: Garder les captures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: captures-interface
+          path: verif-ui-captures
+          retention-days: 7
+          if-no-files-found: ignore
+
   deployer:
     name: Déployer sur GitHub Pages
-    needs: verifier
+    needs: [verifier, interface]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment:

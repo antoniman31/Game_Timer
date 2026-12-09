@@ -1,0 +1,323 @@
+// Ce qu'on ne voit pas en relisant le code : les règles d'interface portent sur des pixels rendus (zone tactile de 48 px, contraste de
+// 4,5:1, focus visible), pas sur des déclarations. Ce script ouvre l'appli CONSTRUITE (`dist/`, servie sous `/Game_Timer/` comme sur
+// GitHub Pages), à trois largeurs et dans les deux thèmes, parcourt chaque vue et chaque feuille, et échoue s'il trouve :
+//   - une cible sous 48 px de haut (24 px de large au plus, pour les commandes en ligne) ;
+//   - deux cibles voisines à moins de 8 px ;
+//   - un texte sous 12 px, un champ sous 16 px (Safari iOS zoome sinon) ;
+//   - un contraste de texte sous 4,5:1 ;
+//   - un focus clavier invisible ;
+//   - une animation qui tourne alors que le système demande de les réduire ;
+//   - un débordement horizontal, un libellé tronqué, des commandes flottantes qui se chevauchent ou posées dans la bande de gestes ;
+//   - une erreur JavaScript.
+// Les mesures de cibles, de voisinage, de troncature et de bande de gestes viennent de game-library (`scripts/verif-ui.mjs`), où chacune
+// a été écrite après avoir trouvé un vrai défaut ; le contraste, le focus et le mouvement réduit sont propres à ce dépôt.
+//
+// `npm run verif:ui` construit puis mesure, dans cet ordre : mesurer un `dist/` périmé ne dirait rien. Le serveur de 15 lignes plutôt qu'une
+// dépendance. CHROMIUM= désigne un binaire précis (CHROMIUM=/opt/pw-browsers/chromium), URL= vise un serveur déjà lancé,
+// CAPTURES=dossier enregistre une capture de chaque étape (la CI les garde en artefact).
+
+import { chromium } from 'playwright';
+import { readFileSync, mkdirSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const RACINE = fileURLToPath(new URL('../dist/', import.meta.url));
+const BASE = '/Game_Timer';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
+
+function servirDist(port) {
+  const s = createServer((req, rep) => {
+    let chemin = decodeURIComponent(req.url.split('?')[0]).replace(new RegExp(`^${BASE}`), '');
+    if (chemin.endsWith('/')) chemin += 'index.html';
+    try {
+      const corps = readFileSync(join(RACINE, normalize(chemin)));
+      rep.writeHead(200, { 'content-type': TYPES[extname(chemin)] || 'application/octet-stream' });
+      rep.end(corps);
+    } catch { rep.writeHead(404); rep.end('absent'); }
+  });
+  return new Promise((res) => s.listen(port, () => res(s)));
+}
+
+const PORT = 4178;
+const serveur = process.env.URL ? null : await servirDist(PORT);
+const URL_APP = process.env.URL || `http://localhost:${PORT}${BASE}/`;
+const CAPTURES = process.env.CAPTURES || '';
+if (CAPTURES) mkdirSync(CAPTURES, { recursive: true });
+
+const PLANCHERS = { hauteur: 48, largeur: 24, texte: 12, champ: 16, ecart: 8, contraste: 4.5 };
+const BARRE_GESTES = 34; // hauteur de la barre de gestes d'un téléphone récent (viewport-fit=cover : la page passe dessous)
+// LARGEURS=412 et THEMES=dark restreignent le passage (utile pour essayer un correctif) ; sans eux, les six combinaisons.
+const LARGEURS = (process.env.LARGEURS || '360,412,900').split(',').map(Number);
+const THEMES = (process.env.THEMES || 'dark,light').split(',');
+const ECRANS = LARGEURS.flatMap((l) => THEMES.map((t) => [l, t]));
+const MAINTENANT = '2027-06-01T10:00:00Z'; // horloge fixée : les compteurs et les groupes de l'agenda sont les mêmes à chaque passage
+
+// --- Données d'exemple : de quoi faire apparaître chaque état (héros, agenda, dates vagues, sortis, hors machines, fiche complète). ---
+const jeu = (id, titre, sorties, extra = {}) => ({ igdbId: id, titre, jaquette: 'co4jni', source: 'igdb', ajouteLe: '2027-05-01T00:00:00.000Z', horsMachines: false, sorties, ...extra });
+const s = (plateforme, date, precision = 'jour', region = 'europe') => ({ plateforme, date, precision, region });
+const LISTE = [
+  jeu(1, 'Alpha Quest', [s('PC', '2027-06-02'), s('Switch 2', '2027-06-02')], { fiche: { description: 'Un jeu d\'aventure long à décrire. '.repeat(8), developpeurs: ['Studio Alpha'], editeurs: ['Éditeur Beta'], modes: ['solo', 'coopératif'], serie: 'Alpha Saga', source: { nom: 'wikipedia', titre: 'Alpha Quest' } } }),
+  jeu(2, 'Bravo Racing', [s('Xbox Series X|S', '2027-06-20')]),
+  jeu(3, 'Charlie Tactics avec un titre vraiment très long pour vérifier le retour à la ligne', [s('PC', '2027-06-28'), s('Xbox Series X|S', '2027-07-15')]),
+  jeu(4, 'Delta Dungeon', [s('Switch 2', '2027-09-01', 'mois')]),
+  jeu(5, 'Echo Odyssey', [s('PC', '2027-10-01', 'trimestre')]),
+  jeu(6, 'Foxtrot Legacy', [s('PC', '2028-01-01', 'annee')]),
+  jeu(7, 'Golf Unknown', [s('Switch 2', null, 'tbd')]),
+  jeu(8, 'Hotel Released', [s('PC', '2027-05-10')]),
+  jeu(9, 'India Hors Machines', [s('PS5', '2027-07-01')], { horsMachines: true }),
+  { igdbId: 10, titre: 'Juliet à la main', jaquette: '', source: 'manuel', ajouteLe: '2027-05-01T00:00:00.000Z', horsMachines: false, sorties: [s('PC', '2027-08-12')] },
+];
+const SVG = (c) => `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="90"><rect width="60" height="90" fill="${c}"/></svg>`;
+
+// --- Mesures dans la page : ce que le navigateur affiche vraiment. Les planchers voyagent en argument (la page n'a pas les constantes). ---
+const mesurer = ({ hauteur, largeur, texte, champ, ecart, contraste, barre }) => {
+  const nom = (el) => (el.innerText || el.getAttribute('aria-label') || el.type || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 26);
+  const visible = (r) => r.width > 1 && r.height > 1 && r.bottom > 0 && r.top < innerHeight;
+  const flottante = (el) => {
+    if (el.closest('[role="dialog"], dialog')) return false;
+    for (let n = el; n && n !== document.documentElement; n = n.parentElement) if (getComputedStyle(n).position === 'fixed') return true;
+    return false;
+  };
+  const collant = (el) => { for (let n = el; n && n !== document.body; n = n.parentElement) { const p = getComputedStyle(n).position; if (p === 'sticky' || p === 'fixed') return n; } return null; };
+  const touchable = (el, r) => {
+    const x = Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 1);
+    const y = Math.min(Math.max(r.top + r.height / 2, 1), innerHeight - 1);
+    const dessus = document.elementFromPoint(x, y);
+    return dessus && (el === dessus || el.contains(dessus) || dessus.contains(el));
+  };
+  const COMMANDES = 'button, a[href], input, select, textarea, [role="button"]';
+
+  // Contraste : couleur du texte composée sur la pile de fonds de ses ancêtres (alpha compris), opacité héritée comprise.
+  const rgba = (c) => { const m = c.match(/[\d.]+/g).map(Number); return [m[0], m[1], m[2], m.length > 3 ? m[3] : 1]; };
+  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const melange = (haut, bas) => { const a = haut[3]; return [haut[0] * a + bas[0] * (1 - a), haut[1] * a + bas[1] * (1 - a), haut[2] * a + bas[2] * (1 - a), 1]; };
+  const fondDe = (el) => {
+    const couches = [];
+    for (let n = el; n; n = n.parentElement) { const c = rgba(getComputedStyle(n).backgroundColor); if (c[3] > 0) couches.push(c); if (c[3] === 1) break; }
+    return couches.reverse().reduce((bas, haut) => melange(haut, bas), [255, 255, 255, 1]);
+  };
+  // Le quadrillage décoratif du <body> est un filet de 1 px : il ne change pas le fond d'un texte, on ne le compte pas (sinon plus rien ne se mesure).
+  const aImageDeFond = (el) => { for (let n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) if (getComputedStyle(n).backgroundImage !== 'none') return true; return false; };
+  const opacite = (el) => { let o = 1; for (let n = el; n; n = n.parentElement) o *= Number(getComputedStyle(n).opacity); return o; };
+  const feuilles = [...document.querySelectorAll('body *')].filter((el) => {
+    if (el.matches('script, style, svg, svg *, img, option')) return false;
+    if (el.closest('[aria-hidden="true"], [hidden]') || el.closest('button:disabled, input:disabled, select:disabled, textarea:disabled')) return false;
+    if (!el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') return false;
+    return [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+  });
+  const faibles = [];
+  for (const el of feuilles) {
+    const r = el.getBoundingClientRect();
+    if (!visible(r) || aImageDeFond(el)) continue; // un texte posé sur une image ou un dégradé ne se mesure pas ici
+    const fond = fondDe(el);
+    const o = opacite(el);
+    const fg = rgba(getComputedStyle(el).color);
+    const texteCompose = melange([fg[0], fg[1], fg[2], fg[3] * o], fond);
+    const l1 = lum(texteCompose), l2 = lum(fond);
+    const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    if (ratio < contraste - 0.005) faibles.push(`${el.textContent.trim().replace(/\s+/g, ' ').slice(0, 24)} — ${ratio.toFixed(2)}:1`);
+  }
+
+  return {
+    debordement: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    // Deux commandes flottantes qui se disputent les mêmes pixels (collision d'un « + » et d'un « Annuler », chez game-library).
+    recouvertes: (() => {
+      const cibles = [...document.querySelectorAll('button, a[href], [role="button"]')].filter(flottante).map((el) => [el, el.getBoundingClientRect()]).filter(([, r]) => visible(r));
+      const sortie = [];
+      for (let i = 0; i < cibles.length; i++) for (let j = i + 1; j < cibles.length; j++) {
+        const [ea, a] = cibles[i], [eb, b] = cibles[j];
+        if (ea.contains(eb) || eb.contains(ea)) continue;
+        if (a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom) continue;
+        sortie.push(`${nom(ea)} — chevauche ${nom(eb)}`);
+      }
+      return [...new Set(sortie)];
+    })(),
+    cibles: [...new Set([...document.querySelectorAll(COMMANDES)]
+      .map((el) => [el, (el.closest('label') || el).getBoundingClientRect()])
+      .filter(([, b]) => b.width && b.height)
+      .filter(([, b]) => b.height < hauteur - 0.5 || b.width < largeur - 0.5)
+      .map(([el, b]) => `${nom(el)} — ${Math.round(b.width)}×${Math.round(b.height)}`))],
+    textes: [...new Set([...document.querySelectorAll('*')].filter((el) => !el.children.length && el.textContent.trim()).map((el) => [parseFloat(getComputedStyle(el).fontSize), el.textContent.trim().slice(0, 24)]).filter(([t]) => t < texte).map(([t, c]) => `${Math.round(t)}px — ${c}`))],
+    champs: [...new Set([...document.querySelectorAll('input, textarea, select')].map((el) => parseFloat(getComputedStyle(el).fontSize)).filter((t) => t < champ))],
+    contraste: [...new Set(faibles)],
+    // Deux cibles distinctes veulent 8 px entre elles. Ne comptent pas : une cible recouverte (pas touchable), deux cibles qui ne
+    // sont pas dans la même barre collante, les lignes contiguës d'une liste et un en-tête d'accordéon avec son contenu.
+    colles: (() => {
+      const cibles = [...document.querySelectorAll(COMMANDES)].map((el) => [el, el.getBoundingClientRect()]).filter(([, r]) => visible(r)).filter(([el, r]) => touchable(el, r));
+      const voisinsDeListe = (a, b) => { const pa = a.closest('label, li') || a.parentElement; const pb = b.closest('label, li') || b.parentElement; return pa && pb && pa !== pb && pa.parentElement === pb.parentElement; };
+      const vus = new Set();
+      for (let i = 0; i < cibles.length; i++) for (let j = i + 1; j < cibles.length; j++) {
+        const [ea, a] = cibles[i], [eb, b] = cibles[j];
+        if (ea.contains(eb) || eb.contains(ea) || collant(ea) !== collant(eb)) continue;
+        if (ea.hasAttribute('aria-expanded') || eb.hasAttribute('aria-expanded')) continue;
+        const dx = Math.max(0, Math.max(a.left, b.left) - Math.min(a.right, b.right));
+        const dy = Math.max(0, Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom));
+        if ((dx === 0 && dy === 0) || (dx >= ecart && dy >= ecart)) continue;
+        const d = Math.hypot(dx, dy);
+        if (d >= ecart - 0.5 || voisinsDeListe(ea, eb)) continue;
+        vus.add(`${nom(ea)} / ${nom(eb)} — ${d.toFixed(1)} px`);
+      }
+      return [...vus];
+    })(),
+    // `viewport-fit=cover` fait passer la page SOUS la barre de gestes : un bandeau flottant doit ajouter la zone sûre à sa distance
+    // au bord. Ce navigateur n'a pas de barre (la zone vaut 0), donc on lit la déclaration, pas le résultat.
+    sousLaBarre: [...new Set([...document.querySelectorAll('*')].filter((el) => getComputedStyle(el).position === 'fixed')
+      .filter((el) => el.matches('button, a[href], input') || el.querySelector('button, a[href], input'))
+      .map((el) => [el, el.getBoundingClientRect()])
+      .filter(([el, r]) => r.height && r.bottom > innerHeight - barre && r.top > 0 && getComputedStyle(el).inset !== '0px' && r.width < innerWidth)
+      .filter(([el]) => { const regle = (n) => n && (/safe-bottom|safe-area-inset-bottom/.test(n.getAttribute('style') || '') || (n !== document.body && regle(n.parentElement))); return !regle(el); })
+      .map(([el, r]) => `${nom(el)} — bas à ${Math.round(innerHeight - r.bottom)} px, sans zone sûre`))],
+    // Un libellé coupé par `text-overflow` fait passer l'écran pour cassé (mesuré par un Range : scrollWidth ment sur une ellipse).
+    tronques: [...new Set([...document.querySelectorAll('button, a, span, div, p, b')].filter((el) => !el.children.length && el.textContent.trim() && el.clientWidth).map((el) => {
+      const noeud = [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+      if (!noeud) return null;
+      const r = document.createRange(); r.selectNodeContents(noeud);
+      const st = getComputedStyle(el);
+      const dispo = el.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
+      const veut = r.getBoundingClientRect().width;
+      return (st.whiteSpace === 'nowrap' || st.textOverflow === 'ellipsis') && veut > dispo + 0.5 ? `${el.textContent.trim().slice(0, 28)} — ${Math.ceil(veut)} px voulus pour ${Math.round(dispo)}` : null;
+    }).filter(Boolean))],
+  };
+};
+
+let constats = 0;
+const signaler = (ou, quoi, details) => { constats++; console.log(`✕ ${ou} — ${quoi}`); for (const d of details) console.log(`    ${d}`); };
+
+const nav = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+const instantane = (n) => n.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+
+async function contexte({ largeur, theme, mouvementReduit = false }) {
+  const ctx = await nav.newContext({ viewport: { width: largeur, height: 800 }, serviceWorkers: 'block', colorScheme: theme, hasTouch: true, deviceScaleFactor: 2, reducedMotion: mouvementReduit ? 'reduce' : 'no-preference' });
+  const page = await ctx.newPage();
+  const erreurs = [];
+  page.on('pageerror', (e) => erreurs.push(String(e)));
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) erreurs.push(m.text().slice(0, 200)); });
+  // Aucun réseau réel : images et services externes sont simulés (un échec de chargement n'est pas ce qu'on mesure ici).
+  for (const h of ['https://images.igdb.com/**', 'https://upload.wikimedia.org/**', 'https://cdn2.steamgriddb.com/**']) await page.route(h, (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: SVG('#6a7b8c') }));
+  const json = (r, o, statut = 200) => r.fulfill({ status: statut, contentType: 'application/json', body: JSON.stringify(o) });
+  await page.route('https://fr.wikipedia.org/**', (r) => {
+    const p = new URL(r.request().url()).searchParams;
+    if (p.get('list') === 'search') return json(r, { query: { search: [{ title: 'Alpha Quest' }, { title: 'Alpha Quest 2' }] } });
+    if (p.get('prop') === 'extracts|pageimages') return json(r, { query: { pages: { 1: { title: 'Alpha Quest', extract: 'Alpha Quest est un jeu vidéo d\'aventure.', thumbnail: { source: 'https://upload.wikimedia.org/t.png' } } } } });
+    return json(r, { query: { pages: { 1: { pageprops: { wikibase_item: 'Q1' } } } } });
+  });
+  await page.route('https://www.wikidata.org/**', (r) => json(r, { entities: {} }));
+  await page.route('https://relais.test/**', (r) => {
+    const chemin = new URL(r.request().url()).pathname;
+    if (chemin === '/sgdb/recherche') return json(r, { data: [{ id: 5, name: 'Alpha Quest' }] });
+    if (chemin === '/sgdb/grilles') return json(r, { data: Array.from({ length: 6 }, (_, i) => ({ thumb: `https://cdn2.steamgriddb.com/t/${i}.jpg`, url: `https://cdn2.steamgriddb.com/g/${i}.png` })) });
+    return json(r, { ok: true, jeux: LISTE.length, webhook: 'ok' });
+  });
+  await page.clock.install({ time: new Date(MAINTENANT) });
+  await page.addInitScript(([liste]) => {
+    if (localStorage.getItem('gt_v1')) return;
+    localStorage.setItem('gt_v1', JSON.stringify(liste));
+    localStorage.setItem('gt_relais', 'https://relais.test');
+    localStorage.setItem('gt_code', 'ABCDEFGHJKMNPQRSTVWXYZ0123');
+    localStorage.setItem('gt_keys', JSON.stringify({ rawg: 'cle-test' }));
+  }, [LISTE]);
+  return { ctx, page, erreurs };
+}
+
+for (const [largeur, theme] of ECRANS) {
+  const { ctx, page, erreurs } = await contexte({ largeur, theme });
+  await page.goto(URL_APP, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.hero');
+
+  const fermerTout = async () => {
+    for (let i = 0; i < 6 && (await page.locator('dialog[open]').count()); i++) {
+      const d = page.locator('dialog[open]').last();
+      const abandon = d.getByRole('button', { name: 'Abandonner', exact: true });
+      if (await abandon.count()) { await abandon.click(); continue; }
+      const sortie = d.getByRole('button', { name: /^(Fermer|Annuler)$/ }).first();
+      if (await sortie.count()) await sortie.click(); else await page.keyboard.press('Escape');
+      await page.waitForTimeout(80);
+    }
+  };
+  // Le libellé de la navigation porte un compteur (« À venir (7) ») : on cherche par début de nom, dans la barre de navigation seulement.
+  const navBouton = (nomVue) => page.locator('nav[aria-label="Sections"]').getByRole('button', { name: new RegExp(`^${nomVue}`) });
+  const vue = (nomVue) => async () => { await fermerTout(); await navBouton(nomVue).click(); };
+  const mode = (m) => async () => { await fermerTout(); await navBouton('À venir').click(); await page.getByRole('button', { name: m, exact: true }).click(); };
+
+  const etapes = [
+    ['À venir · liste', mode('Liste')],
+    ['À venir · grille', mode('Grille')],
+    ['À venir · agenda', async () => { await mode('Agenda')(); for (const b of await page.locator('[aria-expanded="false"]').all()) await b.click(); }],
+    ['À venir · console', mode('Console')],
+    ['Filtres', async () => { await fermerTout(); await mode('Liste')(); await page.getByRole('button', { name: /^Filtres/ }).click(); }],
+    ['Recherche', async () => { await fermerTout(); await page.getByRole('button', { name: 'Ajouter un jeu' }).click(); }],
+    ['Recherche · à la main', async () => { await page.getByRole('button', { name: 'À la main', exact: true }).first().click(); }],
+    ['Fiche d\'un jeu', async () => { await fermerTout(); await mode('Liste')(); await page.locator('.hero__titre').first().click(); }],
+    ['Modifier la fiche', async () => { await page.getByRole('button', { name: 'Modifier', exact: true }).click(); }],
+    ['Compléter · Wikipédia', async () => { await page.getByRole('button', { name: 'Chercher sur Wikipédia' }).click(); await page.waitForSelector('.completer__resultats li'); }],
+    ['Compléter · fiche remplie', async () => { await page.locator('.completer__resultats li button').first().click(); await page.waitForSelector('.completer [role=status]:has-text("Fiche remplie")'); }],
+    ['Compléter · jaquettes', async () => { await page.getByRole('button', { name: 'Chercher une jaquette' }).click(); await page.waitForSelector('.completer__resultats li'); await page.locator('.completer__resultats li button').first().click(); await page.waitForSelector('.completer__grille'); }],
+    ['Sortis', vue('Sortis')],
+    ['Réglages', vue('Réglages')],
+  ];
+
+  for (const [nomEtape, aller] of etapes) {
+    await aller();
+    await page.waitForTimeout(150);
+    const r = await page.evaluate(mesurer, { hauteur: PLANCHERS.hauteur, largeur: PLANCHERS.largeur, texte: PLANCHERS.texte, champ: PLANCHERS.champ, ecart: PLANCHERS.ecart, contraste: PLANCHERS.contraste, barre: BARRE_GESTES });
+    const ou = `${largeur}px ${theme} · ${nomEtape}`;
+    if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/${largeur}-${theme}-${instantane(nomEtape)}.jpg`, type: 'jpeg', quality: 70 });
+    if (r.debordement) signaler(ou, 'la page déborde horizontalement', []);
+    if (r.recouvertes.length) signaler(ou, `${r.recouvertes.length} commande(s) flottante(s) qui se chevauchent`, r.recouvertes);
+    if (r.cibles.length) signaler(ou, `${r.cibles.length} cible(s) sous ${PLANCHERS.hauteur}×${PLANCHERS.largeur} px`, r.cibles);
+    if (r.textes.length) signaler(ou, `texte sous ${PLANCHERS.texte} px`, r.textes);
+    if (r.champs.length) signaler(ou, `champ sous ${PLANCHERS.champ} px (zoom iOS)`, r.champs.map((t) => `${t}px`));
+    if (r.contraste.length) signaler(ou, `${r.contraste.length} texte(s) sous ${PLANCHERS.contraste}:1`, r.contraste);
+    if (r.colles.length) signaler(ou, `${r.colles.length} paire(s) de cibles à moins de ${PLANCHERS.ecart} px`, r.colles);
+    if (r.sousLaBarre.length) signaler(ou, `élément fixe dans les ${BARRE_GESTES} px de la barre de gestes`, r.sousLaBarre);
+    if (r.tronques.length) signaler(ou, 'libellé tronqué', r.tronques);
+  }
+
+  // Focus clavier : on tabule à travers deux vues, chaque arrêt doit se voir (contour ou ombre), sinon le clavier est aveugle.
+  if (largeur === (LARGEURS.includes(412) ? 412 : LARGEURS[0])) {
+    for (const vueFocus of ['À venir', 'Réglages']) {
+      await fermerTout();
+      await page.locator('nav[aria-label="Sections"]').getByRole('button', { name: new RegExp(`^${vueFocus}`) }).click();
+      await page.evaluate(() => document.activeElement?.blur());
+      const invisibles = [];
+      for (let i = 0; i < 30; i++) {
+        await page.keyboard.press('Tab');
+        const etat = await page.evaluate(() => {
+          const el = document.activeElement;
+          if (!el || el === document.body) return null;
+          const st = getComputedStyle(el);
+          const contour = st.outlineStyle !== 'none' && parseFloat(st.outlineWidth) > 0 && st.outlineColor !== 'rgba(0, 0, 0, 0)';
+          const ombre = st.boxShadow !== 'none';
+          return { nom: (el.innerText || el.getAttribute('aria-label') || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 24), visible: contour || ombre };
+        });
+        if (etat && !etat.visible) invisibles.push(etat.nom);
+      }
+      if (invisibles.length) signaler(`${largeur}px ${theme} · focus · ${vueFocus}`, `${invisibles.length} arrêt(s) de tabulation sans focus visible`, [...new Set(invisibles)]);
+    }
+  }
+
+  if (erreurs.length) signaler(`${largeur}px ${theme}`, 'erreur JavaScript', erreurs);
+  await ctx.close();
+}
+
+// Mouvement réduit : quand le système le demande, aucune animation ne doit tourner après le chargement et chaque étape.
+{
+  const { ctx, page } = await contexte({ largeur: 360, theme: 'dark', mouvementReduit: true });
+  await page.goto(URL_APP, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.hero');
+  const enCours = [];
+  for (const v of ['À venir', 'Sortis', 'Réglages']) {
+    await page.locator('nav[aria-label="Sections"]').getByRole('button', { name: new RegExp(`^${v}`) }).click();
+    await page.waitForTimeout(400);
+    const anims = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && (a.effect?.getComputedTiming?.().iterations === Infinity || (a.effect?.getComputedTiming?.().activeDuration ?? 0) > 100)).map((a) => a.animationName || a.transitionProperty || 'animation'));
+    enCours.push(...anims.map((n) => `${v} : ${n}`));
+  }
+  if (enCours.length) signaler('360px dark · mouvement réduit', `${enCours.length} animation(s) en cours malgré la demande du système`, [...new Set(enCours)]);
+  await ctx.close();
+}
+
+await nav.close();
+serveur?.close();
+console.log(constats ? `\n${constats} constat(s).` : '\nRien à signaler.');
+process.exit(constats ? 1 : 0);
