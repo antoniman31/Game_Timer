@@ -2,7 +2,7 @@
 // jeton Twitch ; le secret reste donc ici, dans les secrets Cloudflare, et ne sort jamais : aucune route ne le renvoie et
 // aucun journal ne l'écrit.
 import { corpsRecherche, corpsJeux } from './requete.js';
-import { aAnnoncer, message, messageEssai, masquerUrl } from './discord.js';
+import { aAnnoncer, message, messageEssai, masquerUrl, fige } from './discord.js';
 import { validerEntree } from '../src/lib/liste.js';
 import { normaliserReponse } from '../src/lib/igdb.js';
 import { machinesValides } from '../src/lib/plateformes.js';
@@ -107,7 +107,7 @@ async function noterWebhook(env, hash, ok, statut) {
 // Relit les jeux chez IGDB par lots de 50 (4 requêtes par seconde au plus, doc IGDB). Un échec rend ce qu'on a : le cron
 // retombe alors sur les dates gardées, sans annoncer de faux report.
 export async function relireChezIgdb(env, jeux, { pause = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
-  const ids = [...new Set(jeux.filter((j) => j.source === 'igdb' && !j.horsMachines).map((j) => j.igdbId))];
+  const ids = [...new Set(jeux.filter((j) => j.source === 'igdb' && !j.horsMachines && !fige(j)).map((j) => j.igdbId))];
   const frais = new Map();
   for (let i = 0; i < ids.length; i += 50) {
     if (i > 0) await pause(300);

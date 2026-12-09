@@ -19,6 +19,12 @@ export const carre = (cle) => CARRE[familleDe(cle)] || '⬜';
 // L'URL du webhook est un secret : elle ne doit apparaître dans aucun journal (leçon de gta6-backend).
 export const masquerUrl = (texte) => String(texte).replace(/https:\/\/(?:[a-z]+\.)?discord(?:app)?\.com\/api\/webhooks\/[^\s"')]+/gi, 'https://discord.com/api/webhooks/[masquée]');
 
+// Un jeu « figé » n'est jamais relu chez IGDB : ajouté à la main (source « manuel »), ou dont Antoni a corrigé les dates (« modifie »).
+// Le cron annonce ses jalons d'après les dates gardées, mais jamais de report : il n'y a rien à comparer, et une correction d'Antoni
+// n'est pas un report.
+export const fige = (jeu) => jeu.source === 'manuel' || jeu.modifie === true;
+const suivi = (jeu) => (jeu.source === 'igdb' || jeu.source === 'manuel') && !jeu.horsMachines;
+
 const clef = (jeu, cle) => `${jeu.source}:${jeu.igdbId}|${cle}`;
 const tronquer = (t, max) => (t.length > max ? `${t.slice(0, max - 1)}…` : t);
 
@@ -47,8 +53,8 @@ export function aAnnoncer(liste, frais, etat, maintenantMs) {
   };
 
   for (const jeu of liste.jeux) {
-    if (jeu.source !== 'igdb' || jeu.horsMachines) continue; // le cron ne relit qu'IGDB et ne parle que des machines cochées
-    const courant = frais.get(jeu.igdbId) ?? jeu;
+    if (!suivi(jeu)) continue; // le cron ne parle que des machines cochées, et ni de RAWG ni des jeux hors machines
+    const courant = fige(jeu) ? jeu : frais.get(jeu.igdbId) ?? jeu;
     for (const { cle, r } of lignesCourantes(courant, liste.machines, preferMonde)) {
       const k = clef(jeu, cle);
       const maintenant = `${r.date ?? ''}|${r.precision}`;
@@ -57,7 +63,7 @@ export function aAnnoncer(liste, frais, etat, maintenantMs) {
       const info = { jeu: { id: jeu.igdbId, titre: courant.titre }, cle };
 
       // Reports et avancées : seulement si la date d'avant était exacte (spec : « qui change, ou qui redevient vague »).
-      if (avant && avant !== maintenant) {
+      if (!fige(jeu) && avant && avant !== maintenant) {
         const [ancienneDate, anciennePrecision] = avant.split('|');
         if (anciennePrecision === 'jour') {
           const type = r.precision !== 'jour' ? 'vague' : r.date > ancienneDate ? 'report' : 'avance';
@@ -133,7 +139,7 @@ export function messageEssai(liste, maintenantMs, combien = 3) {
   const aujourdhui = aujourdhuiParis(maintenantMs);
   const prochaines = [];
   for (const jeu of liste.jeux) {
-    if (jeu.source !== 'igdb' || jeu.horsMachines) continue;
+    if (!suivi(jeu)) continue;
     for (const { cle, r } of lignesCourantes(jeu, liste.machines, preferMonde)) {
       if (aCompteARebours(r) && r.date >= aujourdhui) prochaines.push({ jeu: { id: jeu.igdbId, titre: jeu.titre }, cle, date: r.date, precision: 'jour', type: 'jalon', jalon: joursRestants(r.date, maintenantMs) });
     }
