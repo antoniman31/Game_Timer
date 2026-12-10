@@ -2,6 +2,7 @@
 // stockage est une entrée non fiable ; toute écriture renvoie un résultat que l'écran affiche en cas d'échec.
 import { machinesValides, CLES } from './plateformes.js';
 import { triValide } from './tri.js';
+import { jourValide } from './dates.js';
 
 export const CLE_MACHINES = 'gt_machines';
 export const CLE_RELAIS = 'gt_relais';
@@ -45,6 +46,7 @@ export const CLE_REGION = 'gt_region';
 export const CLE_CLES = 'gt_keys';
 export const CLE_AFFICHAGE = 'gt_affichage';
 export const CLE_AFFICHAGE_OUVERT = 'gt_affichage_ouvert';
+export const CLE_SAUVEGARDE = 'gt_derniere_sauvegarde';
 
 const lire = (cle, stockage) => { try { return stockage.getItem(cle); } catch { return null; } };
 const ecrire = (cle, valeur, stockage) => { try { if (valeur) stockage.setItem(cle, valeur); else stockage.removeItem(cle); return { ok: true }; } catch { return { ok: false, raison: ERREUR_ECRITURE }; } };
@@ -66,6 +68,10 @@ export const ecrireAffichage = (mode, stockage = globalThis.localStorage) => ecr
 // '1' l'ouvre : une valeur inconnue (stockage abîmé) laisse le bloc replié.
 export const lireAffichageOuvert = (stockage = globalThis.localStorage) => lire(CLE_AFFICHAGE_OUVERT, stockage) === '1';
 export const ecrireAffichageOuvert = (ouvert, stockage = globalThis.localStorage) => ecrire(CLE_AFFICHAGE_OUVERT, ouvert ? '1' : '', stockage);
+
+// Jour (civil, Paris) du dernier export de sauvegarde ; une valeur qui n'est pas un jour valide compte pour « jamais exporté ».
+export const lireDerniereSauvegarde = (stockage = globalThis.localStorage) => { const v = lire(CLE_SAUVEGARDE, stockage); return jourValide(v) ? v : ''; };
+export const ecrireDerniereSauvegarde = (jour, stockage = globalThis.localStorage) => ecrire(CLE_SAUVEGARDE, jourValide(jour) ? jour : '', stockage);
 
 // Clé RAWG, saisie par Antoni dans l'appli (règle « Secrets ») : jamais dans le dépôt, jamais renvoyée par un journal.
 export function lireCleRawg(stockage = globalThis.localStorage) {

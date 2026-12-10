@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lireAffichage, ecrireAffichage, lireAffichageOuvert, ecrireAffichageOuvert, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, ecrireCleRawg, lireMachines, ecrireMachines, adresseRelaisValide, ecrireRelais, lireRelais, CLE_MACHINES } from './reglages.js';
+import { lireAffichage, ecrireAffichage, lireAffichageOuvert, ecrireAffichageOuvert, lireDerniereSauvegarde, ecrireDerniereSauvegarde, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, ecrireCleRawg, lireMachines, ecrireMachines, adresseRelaisValide, ecrireRelais, lireRelais, CLE_MACHINES } from './reglages.js';
 import { MACHINES_DEFAUT } from './plateformes.js';
 
 const faux = (init = {}) => { const m = new Map(Object.entries(init)); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -89,4 +89,14 @@ test('bloc affichage : replié par défaut, ouvert mémorisé, valeur inconnue =
   ecrireAffichageOuvert(false, s); assert.equal(s.getItem('gt_affichage_ouvert'), null);
   assert.equal(lireAffichageOuvert(faux({ gt_affichage_ouvert: 'oui' })), false);
   assert.equal(ecrireAffichageOuvert(true, { setItem() { throw new Error('x'); } }).ok, false);
+});
+
+test('dernière sauvegarde : un jour valide est mémorisé, tout le reste compte pour « jamais »', () => {
+  const s = faux();
+  assert.equal(lireDerniereSauvegarde(s), '');
+  assert.equal(ecrireDerniereSauvegarde('2026-12-10', s).ok, true);
+  assert.equal(lireDerniereSauvegarde(s), '2026-12-10');
+  for (const v of ['hier', '2026-02-30', '2026-12-10T08:00:00Z', 12]) assert.equal(lireDerniereSauvegarde(faux({ gt_derniere_sauvegarde: v })), '', String(v));
+  ecrireDerniereSauvegarde('n\'importe quoi', s); assert.equal(s.getItem('gt_derniere_sauvegarde'), null, 'une valeur invalide n\'est jamais écrite');
+  assert.equal(ecrireDerniereSauvegarde('2026-12-10', { setItem() { throw new Error('x'); } }).ok, false);
 });

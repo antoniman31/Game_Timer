@@ -1,0 +1,86 @@
+// Sauvegarde de la liste et des réglages dans un fichier JSON, et restauration par fusion. Logique pure : le fichier est une
+// entrée non fiable (il peut venir d'ailleurs ou être abîmé), chaque jeu repasse donc par `validerEntree`.
+// Ne sortent jamais du fichier : la clé RAWG, le code de liste et l'adresse du relais (ils se ressaisissent dans l'appli).
+import { aujourdhuiParis, joursRestants, jourValide } from './dates.js';
+import { validerEntree, cleJeu, horsMachines } from './liste.js';
+import { machinesValides } from './plateformes.js';
+import { triValide } from './tri.js';
+import { AFFICHAGES } from './reglages.js';
+import { choixValide } from './theme.js';
+
+export const FORMAT = 'game-timer-sauvegarde';
+export const VERSION = 1;
+// Garde la lecture en mémoire bornée : un fichier plus gros n'est pas une sauvegarde de cette appli (mesure dans le test).
+export const LIMITE_OCTETS = 10 * 1024 * 1024;
+// Au-delà, « Réglages » le signale. Choix d'Antoni par défaut (30 jours), pas une mesure.
+export const RAPPEL_JOURS = 30;
+
+// Seuls ces réglages entrent dans le fichier : une liste blanche, pour qu'une clé ajoutée plus tard n'y fuite pas par accident.
+export function reglagesPourFichier({ machines, region, tri, affichage, theme } = {}) {
+  return {
+    machines: machinesValides(machines),
+    region: region === 'monde' ? 'monde' : 'europe',
+    tri: triValide(tri),
+    affichage: AFFICHAGES.includes(affichage) ? affichage : 'liste',
+    theme: choixValide(theme),
+  };
+}
+
+// `exporteLe` est un jour civil de Paris (pas un instant UTC) : c'est ce que l'écran affiche et ce qui sert au rappel.
+export function construireSauvegarde({ jeux, reglages, maintenantMs }) {
+  return { format: FORMAT, version: VERSION, exporteLe: aujourdhuiParis(maintenantMs), jeux, reglages: reglagesPourFichier(reglages) };
+}
+
+export const nomFichier = (maintenantMs) => `game-timer-${aujourdhuiParis(maintenantMs)}.json`;
+
+// Réglages du fichier : chacun est facultatif et validé ; un champ absent ou invalide n'est pas touché à la restauration.
+function reglagesDuFichier(r) {
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
+  const sortie = {};
+  if (Array.isArray(r.machines)) sortie.machines = machinesValides(r.machines);
+  if (r.region === 'monde' || r.region === 'europe') sortie.region = r.region;
+  if (typeof r.tri === 'string' && triValide(r.tri) === r.tri) sortie.tri = r.tri;
+  if (AFFICHAGES.includes(r.affichage)) sortie.affichage = r.affichage;
+  if (typeof r.theme === 'string' && choixValide(r.theme) === r.theme) sortie.theme = r.theme;
+  return Object.keys(sortie).length ? sortie : null;
+}
+
+// Lit le texte d'un fichier. Renvoie { ok: true, jeux, ignores, reglages } ou { ok: false, raison } (une phrase, avec le geste).
+export function lireSauvegarde(texte) {
+  if (typeof texte !== 'string') return { ok: false, raison: 'Fichier illisible : choisis un fichier .json exporté par Game Timer.' };
+  let d;
+  try { d = JSON.parse(texte); } catch { return { ok: false, raison: 'Fichier illisible : choisis un fichier .json exporté par Game Timer.' }; }
+  if (!d || typeof d !== 'object' || d.format !== FORMAT || !Array.isArray(d.jeux)) {
+    return { ok: false, raison: "Ce fichier n'est pas une sauvegarde Game Timer : choisis celui exporté depuis Réglages." };
+  }
+  if (d.version !== VERSION) {
+    return { ok: false, raison: `Sauvegarde d'une autre version de l'appli (v${String(d.version).slice(0, 6)}) : mets l'appli à jour, puis réessaie.` };
+  }
+  const vus = new Set();
+  const jeux = [];
+  for (const e of d.jeux) {
+    const v = validerEntree(e);
+    if (v && !vus.has(cleJeu(v))) { vus.add(cleJeu(v)); jeux.push(v); }
+  }
+  if (!jeux.length) return { ok: false, raison: 'Aucun jeu lisible dans ce fichier : choisis une autre sauvegarde.' };
+  return { ok: true, jeux, ignores: d.jeux.length - jeux.length, reglages: reglagesDuFichier(d.reglages) };
+}
+
+// Fusion : ta liste actuelle l'emporte sur un doublon (restaurer un vieux fichier ne peut rien écraser) ; les jeux du fichier qui
+// manquent s'ajoutent à la fin, dans l'ordre du fichier. `horsMachines` est recalculé avec les machines qui seront en vigueur.
+export function fusionner(actuels, duFichier, machines) {
+  const presents = new Set(actuels.map(cleJeu));
+  const nouveaux = duFichier.filter((j) => !presents.has(cleJeu(j))).map((j) => ({ ...j, horsMachines: horsMachines(j, machines) }));
+  return { jeux: [...actuels, ...nouveaux], ajoutes: nouveaux.length, presents: duFichier.length - nouveaux.length };
+}
+
+// Ligne « Dernière sauvegarde » de Réglages. `derniere` est un jour civil de Paris ('' si jamais exporté).
+export function etatSauvegarde({ derniere, nbJeux, maintenantMs }) {
+  if (nbJeux === 0) return { texte: 'Rien à sauvegarder : ta liste est vide.', avertir: false };
+  if (!jourValide(derniere)) return { texte: "Jamais sauvegardé : exporte ta liste pour ne pas la perdre.", avertir: true };
+  const [a, m, j] = derniere.split('-');
+  const ecoules = -joursRestants(derniere, maintenantMs);
+  const date = `${j}/${m}/${a}`;
+  if (ecoules > RAPPEL_JOURS) return { texte: `Dernière sauvegarde le ${date}, il y a ${ecoules} jours : exporte à nouveau.`, avertir: true };
+  return { texte: `Dernière sauvegarde le ${date}.`, avertir: false };
+}

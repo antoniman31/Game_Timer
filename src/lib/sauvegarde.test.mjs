@@ -1,0 +1,134 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { construireSauvegarde, reglagesPourFichier, nomFichier, lireSauvegarde, fusionner, etatSauvegarde, FORMAT, VERSION, LIMITE_OCTETS, RAPPEL_JOURS } from './sauvegarde.js';
+import { validerEntree, cleJeu } from './liste.js';
+import { FICHE_LIMITES } from './fiche.js';
+
+const MACHINES = ['Switch 2', 'Xbox Series', 'PC'];
+const jeu = (id, plateformes = ['PC'], extra = {}) => ({ igdbId: id, titre: `Jeu ${id}`, jaquette: 'co4jni', source: 'igdb', ajouteLe: '2026-12-01T10:00:00.000Z', horsMachines: false, sorties: plateformes.map((p) => ({ plateforme: p, date: '2027-03-01', precision: 'jour', region: 'Europe' })), ...extra });
+const REGLAGES = { machines: MACHINES, region: 'monde', tri: 'titre', affichage: 'agenda', theme: 'sombre' };
+const MS = Date.parse('2026-12-10T08:00:00Z');
+const fichier = (jeux, reglages = REGLAGES) => JSON.stringify(construireSauvegarde({ jeux, reglages, maintenantMs: MS }));
+
+test('export : format, version, jour de Paris et liste complète avec la fiche', () => {
+  const fiche = { description: 'Texte', developpeurs: ['Studio'], editeurs: [], modes: [], serie: '', source: { nom: 'wikipedia', titre: 'Jeu 1', url: 'https://fr.wikipedia.org/wiki/Jeu_1' } };
+  const s = construireSauvegarde({ jeux: [jeu(1, ['PC'], { fiche })], reglages: REGLAGES, maintenantMs: MS });
+  assert.equal(s.format, FORMAT); assert.equal(s.version, VERSION); assert.equal(s.exporteLe, '2026-12-10');
+  assert.deepEqual(s.jeux[0].fiche, fiche);
+});
+
+test('export : ni clé RAWG, ni code de liste, ni adresse du relais, même si on les passe par erreur', () => {
+  const texte = fichier([jeu(1)], { ...REGLAGES, cleRawg: 'CLE-SECRETE-RAWG', code: '0123456789ABCDEFGHJKMNPQRS', relais: 'https://relais.exemple', gt_keys: 'x' });
+  for (const interdit of ['CLE-SECRETE-RAWG', '0123456789ABCDEFGHJKMNPQRS', 'relais.exemple', 'gt_keys']) assert.ok(!texte.includes(interdit), interdit);
+  assert.deepEqual(Object.keys(JSON.parse(texte).reglages).sort(), ['affichage', 'machines', 'region', 'theme', 'tri']);
+});
+
+test('réglages exportés : une valeur inconnue retombe sur le défaut au lieu de partir telle quelle', () => {
+  assert.deepEqual(reglagesPourFichier({ machines: ['Atari'], region: 'mars', tri: 'zzz', affichage: 'cube', theme: 'rose' }),
+    { machines: reglagesPourFichier({}).machines, region: 'europe', tri: 'proche', affichage: 'liste', theme: 'systeme' });
+});
+
+test('nom de fichier : jour de Paris, y compris autour de minuit et des changements d\'heure', () => {
+  assert.equal(nomFichier(Date.parse('2026-12-09T23:30:00Z')), 'game-timer-2026-12-10.json', 'hiver : 00 h 30 le 10');
+  assert.equal(nomFichier(Date.parse('2027-06-30T22:30:00Z')), 'game-timer-2027-07-01.json', 'été : 00 h 30 le 1er');
+  assert.equal(nomFichier(Date.parse('2027-03-27T23:30:00Z')), 'game-timer-2027-03-28.json', 'nuit du passage à l\'heure d\'été');
+});
+
+test('aller-retour : exporter puis relire redonne exactement la liste et les réglages', () => {
+  const jeux = [jeu(1), jeu(2, ['Switch 2'], { modifie: true }), { ...jeu(3, [], { source: 'manuel', jaquette: 'https://exemple.org/a.jpg' }), sorties: [{ plateforme: 'PC', date: null, precision: 'tbd', region: '' }] }];
+  const r = lireSauvegarde(fichier(jeux));
+  assert.equal(r.ok, true); assert.deepEqual(r.jeux, jeux.map((j) => validerEntree(j))); assert.equal(r.ignores, 0);
+  assert.deepEqual(r.reglages, { ...REGLAGES, machines: MACHINES });
+});
+
+test('lecture : un fichier qui n\'est pas du JSON ou pas une sauvegarde est refusé avec le geste à faire', () => {
+  for (const texte of ['{pas du json', '[]', '"texte"', 'null', JSON.stringify({ format: 'autre', version: 1, jeux: [] }), JSON.stringify({ format: FORMAT, version: 1 })]) {
+    const r = lireSauvegarde(texte);
+    assert.equal(r.ok, false, texte); assert.match(r.raison, /choisis/, texte);
+  }
+  assert.equal(lireSauvegarde(undefined).ok, false);
+});
+
+test('lecture : une autre version est refusée en le disant', () => {
+  const r = lireSauvegarde(JSON.stringify({ format: FORMAT, version: 2, jeux: [jeu(1)] }));
+  assert.equal(r.ok, false); assert.match(r.raison, /autre version/); assert.match(r.raison, /mets l'appli à jour/);
+});
+
+test('lecture : un jeu invalide ou en double est ignoré et compté, les autres passent', () => {
+  const brut = JSON.stringify({ format: FORMAT, version: VERSION, jeux: [jeu(1), { igdbId: 'x', titre: 'Cassé' }, null, jeu(1), jeu(2)] });
+  const r = lireSauvegarde(brut);
+  assert.deepEqual(r.jeux.map(cleJeu), ['igdb:1', 'igdb:2']); assert.equal(r.ignores, 3);
+});
+
+test('lecture : aucun jeu lisible = refus', () => {
+  const r = lireSauvegarde(JSON.stringify({ format: FORMAT, version: VERSION, jeux: [{ titre: 'x' }] }));
+  assert.equal(r.ok, false); assert.match(r.raison, /Aucun jeu lisible/);
+});
+
+test('lecture : les réglages du fichier sont validés champ par champ, un champ invalide n\'est pas repris', () => {
+  const brut = JSON.stringify({ format: FORMAT, version: VERSION, jeux: [jeu(1)], reglages: { machines: ['PC', 'Atari'], region: 'mars', tri: 'titre', affichage: 'cube', theme: 'clair' } });
+  assert.deepEqual(lireSauvegarde(brut).reglages, { machines: ['PC'], tri: 'titre', theme: 'clair' });
+  assert.equal(lireSauvegarde(JSON.stringify({ format: FORMAT, version: VERSION, jeux: [jeu(1)], reglages: 'x' })).reglages, null);
+});
+
+test('lecture : une fiche ou une jaquette piégée est nettoyée comme à chaque lecture de la liste', () => {
+  const brut = JSON.stringify({ format: FORMAT, version: VERSION, jeux: [jeu(1, ['PC'], { source: 'manuel', jaquette: 'javascript:alert(1)', jaquetteUrl: 'http://pas-https.example/x.png' })] });
+  const j = lireSauvegarde(brut).jeux[0];
+  assert.equal(j.jaquette, ''); assert.equal(j.jaquetteUrl, undefined);
+});
+
+test('fusion : la liste actuelle garde ses jeux et son ordre, les jeux du fichier qui manquent s\'ajoutent à la fin', () => {
+  const actuels = [jeu(2, ['PC'], { titre: 'Version actuelle' }), jeu(9)];
+  const r = fusionner(actuels, [jeu(1), jeu(2, ['PC'], { titre: 'Version du fichier' }), jeu(3)], MACHINES);
+  assert.deepEqual(r.jeux.map(cleJeu), ['igdb:2', 'igdb:9', 'igdb:1', 'igdb:3']);
+  assert.equal(r.jeux[0].titre, 'Version actuelle', 'un doublon ne remplace jamais la version actuelle');
+  assert.equal(r.ajoutes, 2); assert.equal(r.presents, 1);
+});
+
+test('fusion : même numéro mais source différente = deux jeux, pas un doublon', () => {
+  const r = fusionner([jeu(5)], [jeu(5, ['PC'], { source: 'rawg', jaquette: '' })], MACHINES);
+  assert.equal(r.jeux.length, 2); assert.equal(r.ajoutes, 1);
+});
+
+test('fusion : « hors machines » est recalculé avec les machines en vigueur, pas celles du fichier', () => {
+  const r = fusionner([], [jeu(1, ['Switch 2'], { horsMachines: false })], ['PC']);
+  assert.equal(r.jeux[0].horsMachines, true);
+  assert.equal(fusionner([], [jeu(1, ['PC'], { horsMachines: true })], ['PC']).jeux[0].horsMachines, false);
+});
+
+test('fusion : restaurer deux fois le même fichier ne change plus rien', () => {
+  const une = fusionner([jeu(9)], [jeu(1), jeu(2)], MACHINES);
+  const deux = fusionner(une.jeux, [jeu(1), jeu(2)], MACHINES);
+  assert.deepEqual(deux.jeux, une.jeux); assert.equal(deux.ajoutes, 0); assert.equal(deux.presents, 2);
+});
+
+test('rappel : jamais sauvegardé, récent, trop ancien, liste vide', () => {
+  const maintenant = Date.parse('2026-12-10T08:00:00Z');
+  assert.deepEqual(etatSauvegarde({ derniere: '', nbJeux: 3, maintenantMs: maintenant }).avertir, true);
+  assert.match(etatSauvegarde({ derniere: '', nbJeux: 3, maintenantMs: maintenant }).texte, /Jamais sauvegardé/);
+  assert.deepEqual(etatSauvegarde({ derniere: '2026-12-03', nbJeux: 3, maintenantMs: maintenant }), { texte: 'Dernière sauvegarde le 03/12/2026.', avertir: false });
+  assert.equal(etatSauvegarde({ derniere: '2026-11-10', nbJeux: 3, maintenantMs: maintenant }).avertir, false, `exactement ${RAPPEL_JOURS} jours : pas encore d'avertissement`);
+  const vieux = etatSauvegarde({ derniere: '2026-11-09', nbJeux: 3, maintenantMs: maintenant });
+  assert.equal(vieux.avertir, true); assert.match(vieux.texte, /il y a 31 jours/);
+  assert.deepEqual(etatSauvegarde({ derniere: '', nbJeux: 0, maintenantMs: maintenant }), { texte: 'Rien à sauvegarder : ta liste est vide.', avertir: false });
+});
+
+test('rappel : le décompte se fait en jours civils de Paris, sans décalage au changement d\'heure', () => {
+  // Passage à l'heure d'été le 28/03/2027 (la journée n'a que 23 h). Du 26/02 au 28/03 : 30 jours civils, au 29/03 : 31.
+  const derniere = '2027-02-26';
+  const avant = etatSauvegarde({ derniere, nbJeux: 1, maintenantMs: Date.parse('2027-03-28T21:30:00Z') }); // 23 h 30 à Paris le 28/03
+  assert.equal(avant.avertir, false); assert.equal(avant.texte, 'Dernière sauvegarde le 26/02/2027.');
+  const apres = etatSauvegarde({ derniere, nbJeux: 1, maintenantMs: Date.parse('2027-03-28T22:30:00Z') }); // 0 h 30 à Paris le 29/03
+  assert.equal(apres.avertir, true); assert.match(apres.texte, /il y a 31 jours/);
+});
+
+test('limite de lecture : large devant le pire cas mesuré (500 jeux complets, tous champs au maximum)', () => {
+  const max = (n) => 'é'.repeat(n);
+  const fiche = { description: max(FICHE_LIMITES.description), developpeurs: Array.from({ length: FICHE_LIMITES.liste }, (_, i) => `${i}${max(FICHE_LIMITES.element - 2)}`), editeurs: Array.from({ length: FICHE_LIMITES.liste }, (_, i) => `${i}${max(FICHE_LIMITES.element - 2)}`), modes: Array.from({ length: FICHE_LIMITES.liste }, (_, i) => `${i}${max(FICHE_LIMITES.element - 2)}`), serie: max(FICHE_LIMITES.serie), source: { nom: 'wikipedia', titre: max(FICHE_LIMITES.titreSource), url: `https://fr.wikipedia.org/wiki/${'a'.repeat(1900)}` } };
+  const gros = jeu(1, ['Switch 2', 'Xbox Series', 'PC'], { titre: 'T'.repeat(200), fiche, jaquetteUrl: `https://exemple.org/${'a'.repeat(1900)}` });
+  const valide = validerEntree(gros);
+  assert.ok(valide.fiche, 'le cas le plus lourd garde bien sa fiche (sinon la mesure ne mesure rien)');
+  const octets = Buffer.byteLength(JSON.stringify(valide)) * 500;
+  console.log(`# pire cas mesuré : ${(octets / 1024 / 1024).toFixed(2)} Mo pour 500 jeux`);
+  assert.ok(octets < LIMITE_OCTETS, `${octets} octets doivent rester sous la limite ${LIMITE_OCTETS}`);
+});
