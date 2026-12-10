@@ -19,10 +19,13 @@ self.addEventListener('fetch', (e) => {
   // Autre origine (API) ou autre méthode que GET : on ne touche à rien.
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   // Pages : réseau d'abord, pour qu'une nouvelle version arrive dès qu'il y a du réseau ; le cache ne sert qu'hors ligne.
+  // `no-cache` : GitHub Pages sert la page avec `max-age=600`, et un simple `fetch(req)` s'en contente (jusqu'à 10 minutes
+  // sans toucher au serveur, donc l'ancienne version après un déploiement). `no-cache` revalide à chaque ouverture : un 304
+  // presque vide si rien n'a changé, la nouvelle page sinon.
   // Fichiers (noms hachés par Vite, donc immuables) : cache d'abord.
   const page = req.mode === 'navigate';
   e.respondWith(
-    (page ? fetch(req).catch(() => caches.match(req).then((r) => r || caches.match(self.registration.scope))) : caches.match(req).then((r) => r || fetch(req)))
+    (page ? fetch(req, { cache: 'no-cache' }).catch(() => caches.match(req).then((r) => r || caches.match(self.registration.scope))) : caches.match(req).then((r) => r || fetch(req)))
       .then((rep) => {
         if (rep && rep.ok && rep.type === 'basic') {
           const copie = rep.clone();

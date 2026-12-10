@@ -33,6 +33,7 @@
    vrai chez SteamGridDB** : les deux routes du Worker (`/sgdb/recherche`, `/sgdb/grilles`) et leurs champs (`id`, `name`, `thumb`, `url`,
    `?dimensions=600x900`) suivent le code de game-library, testés sur des réponses simulées ; la doc de l'API n'a pas été relue ici.
    Si aucune jaquette n'apparaît, dis-le-moi.
+8bis. **Version à jour à l'ouverture** : sur le S26, après un déploiement, ouvrir l'appli deux fois (la première récupère le nouveau service worker) : Réglages › À propos doit montrer le commit du dernier déploiement, sans attendre 10 minutes.
 8. **Écran « À venir » (héros, agenda, console, feuilles)** : à essayer sur le S26 et le PC : glisser le héros, la barre réduite
    qui apparaît puis disparaît au défilement, les titres de l'agenda collés, le bloc « Affichage : Liste » (replié au premier lancement, chevron qui pivote, état retenu après un rechargement, « Filtres » sur la même ligne avec sa pastille), les quatre boutons d'affichage sur une ligne une fois dépliés, les deux
    feuilles, le clavier sur le héros (flèches).
