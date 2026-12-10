@@ -14,11 +14,12 @@ import Icone from './components/Icone.jsx'
 import EditionJeu from './components/EditionJeu.jsx'
 import { useHorloge } from './components/useHorloge.js'
 import { lireChoix, ecrireChoix, appliquerTheme } from './lib/theme.js'
+import { construireSauvegarde, nomFichier, fusionner } from './lib/sauvegarde.js'
 import { lireListe, ecrireListe, ajouter, retirer, reinserer, modifierJeu, cleJeu, pourRelais } from './lib/liste.js'
 import { brouillonVide, brouillonDepuisJeu, nouveauJeuManuel } from './lib/edition.js'
 import { lireCode, ecrireCode, statutDepot } from './lib/synchro.js'
 import { deposerListe, envoyerEssai } from './lib/api.js'
-import { lireMachines, ecrireMachines, lireRelais, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, lireAffichage, ecrireAffichage, lireAffichageOuvert, ecrireAffichageOuvert } from './lib/reglages.js'
+import { lireMachines, ecrireMachines, lireRelais, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, lireAffichage, ecrireAffichage, lireAffichageOuvert, ecrireAffichageOuvert, lireDerniereSauvegarde, ecrireDerniereSauvegarde } from './lib/reglages.js'
 import { trier, filtrer } from './lib/tri.js'
 import { lignesJeu } from './lib/lignes.js'
 import { aCompteARebours } from './lib/dates.js'
@@ -46,6 +47,8 @@ export default function App() {
   const [affichage, setAffichage] = useState(lireAffichage)
   const [affichageOuvert, setAffichageOuvert] = useState(lireAffichageOuvert) // le bloc « Affichage » est replié par défaut
   const [code, setCode] = useState(lireCode)
+  const [derniereSauvegarde, setDerniereSauvegarde] = useState(lireDerniereSauvegarde) // jour (Paris) du dernier export
+  const versSauvegarde = useRef(false) // « Restaurer » de l'écran vide : Réglages s'ouvre sur la carte Sauvegarde
   const [synchro, setSynchro] = useState('') // '', 'ok', 'webhook' (refusé par Discord) ou 'echec' : le dernier dépôt de la liste chez le relais
   const [vue, setVue] = useState('avenir') // 'avenir', 'sortis' ou 'reglages'
   const onglet = vue === 'sortis' ? 'sortis' : 'avenir'
@@ -168,7 +171,42 @@ export default function App() {
     return { ok: true }
   }
 
+  // Sauvegarde : le fichier part de l'état affiché, jamais du stockage brut (une liste abîmée n'est donc pas « sauvegardée »).
+  const preparerExport = () => {
+    const ms = Date.now()
+    const sauvegarde = construireSauvegarde({ jeux, reglages: { machines, region, tri, affichage, theme: choix }, maintenantMs: ms })
+    return { texte: JSON.stringify(sauvegarde, null, 2), nom: nomFichier(ms), jour: sauvegarde.exporteLe }
+  }
+  const marquerExport = (jour) => { const r = ecrireDerniereSauvegarde(jour); if (r.ok) setDerniereSauvegarde(jour); return r }
+  // Restauration : fusion (ta liste l'emporte sur un doublon), puis réglages seulement si Antoni les a repris dans l'aperçu.
+  const appliquerSauvegarde = (lecture, avecReglages) => {
+    const r = avecReglages ? lecture.reglages : null
+    const f = fusionner(jeux, lecture.jeux, r?.machines ?? machines)
+    if (f.ajoutes > 0) {
+      const e = ecrireListe(f.jeux)
+      if (!e.ok) return { ok: false, raison: e.raison }
+      setJeux(f.jeux)
+    }
+    if (r) {
+      const ecritures = []
+      if (r.machines) ecritures.push([ecrireMachines(r.machines), () => setMachines(r.machines)])
+      if (r.region) ecritures.push([ecrireRegion(r.region), () => setRegion(r.region)])
+      if (r.tri) ecritures.push([ecrireTri(r.tri), () => setTri(r.tri)])
+      if (r.affichage) ecritures.push([ecrireAffichage(r.affichage), () => setAffichage(r.affichage)])
+      if (r.theme) ecritures.push([ecrireChoix(r.theme), () => setChoix(r.theme)])
+      for (const [e, appliquer] of ecritures) if (e.ok) appliquer()
+      const echec = ecritures.find(([e]) => !e.ok)
+      if (echec) return { ok: false, raison: `Liste restaurée, mais un réglage n'est pas enregistré : ${echec[0].raison}` }
+    }
+    setErreur('')
+    return { ok: true, ajoutes: f.ajoutes, presents: f.presents, reglages: !!r }
+  }
+
   const choisirVue = (v) => { setVue(v); window.scrollTo(0, 0) }
+  const ouvrirSauvegarde = () => { versSauvegarde.current = true; choisirVue('reglages') }
+  useEffect(() => {
+    if (vue === 'reglages' && versSauvegarde.current) { versSauvegarde.current = false; document.getElementById('t-sauvegarde')?.scrollIntoView() }
+  }, [vue])
 
   return (
     <>
@@ -186,7 +224,8 @@ export default function App() {
 
       {vue === 'reglages' ? (
         <Reglages choixTheme={choix} onTheme={choisirTheme} machines={machines} onMachines={choisirMachines} region={region} onRegion={choisirRegion}
-          relais={relais} onRelais={setRelais} code={code} onCode={changerCode} synchro={synchro} onEssai={essai} cleRawg={cleRawg} onCleRawg={setCleRawg} />
+          relais={relais} onRelais={setRelais} code={code} onCode={changerCode} synchro={synchro} onEssai={essai} cleRawg={cleRawg} onCleRawg={setCleRawg}
+          jeux={jeux} derniereSauvegarde={derniereSauvegarde} maintenant={maintenant} preparerExport={preparerExport} onExporte={marquerExport} onAppliquerSauvegarde={appliquerSauvegarde} />
       ) : (
         <>
           {vue === 'avenir' && heros.length > 0 && <Hero sorties={heros} maintenant={maintenant} onOuvrir={setOuvert} onHorsEcran={setHeroHorsEcran} />}
@@ -214,7 +253,12 @@ export default function App() {
                 </div>
               </div>
             )}
-            {jeux.length === 0 && <p className="vide">Aucun jeu. Touche « + » pour en ajouter.</p>}
+            {jeux.length === 0 && (
+              <div className="vide">
+                <p>Aucun jeu. Touche « + » pour en ajouter.</p>
+                <button type="button" className="bouton bouton--avec-icone" onClick={ouvrirSauvegarde}><Icone nom="televerser" taille={20} />Restaurer une sauvegarde</button>
+              </div>
+            )}
             {jeux.length > 0 && montres.length === 0 && <p className="vide">{onglet === 'sortis' ? "Aucun jeu n'est encore sorti sur toutes tes machines." : 'Aucun jeu à venir : touche « + » en haut pour en ajouter.'}</p>}
             {mode === 'agenda' && montres.length > 0 && (groupes.length > 0
               ? <Agenda groupes={groupes} maintenant={maintenant} onOuvrir={setOuvert} />

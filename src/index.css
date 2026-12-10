@@ -295,3 +295,11 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .completer__grilles { display: grid; grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); gap: var(--e-2); margin: 0; padding: 0; list-style: none; }
 .completer__grille { display: block; width: 100%; min-height: var(--tap); padding: 0; overflow: hidden; background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-m); cursor: pointer; }
 .completer__grille img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; }
+
+/* Sauvegarde : l'aperçu de restauration reprend le contour d'accent des messages importants. */
+.apercu { display: grid; gap: var(--e-3); margin-top: var(--e-3); padding: var(--e-3); background: var(--elevated); border: 1px solid var(--accent); border-radius: var(--r-m); }
+.apercu p { margin: 0; }
+.apercu > .bouton { justify-self: start; }
+.vide p { margin: 0 0 var(--e-3); }
+/* Le champ fichier est masqué (un vrai bouton l'ouvre), mais il garde la taille de texte de l'appli : un champ sous 16 px fait zoomer Safari iOS. */
+input[type='file'] { font-size: 1rem; }

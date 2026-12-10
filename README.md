@@ -13,7 +13,9 @@ un Discord simulés. L'appli a trois vues (À venir, Sortis, Réglages) dans une
 la fiche les affiche avec leur source (texte de Wikipédia sous CC BY-SA 4.0). Description et infos restent sur l'appareil : elles ne sont pas
 envoyées au relais. Avec un relais, « **Chercher une jaquette** » propose aussi des jaquettes verticales de SteamGridDB (le Worker garde la clé, secret `SGDB_API_KEY`). La mise en service attend tes secrets (voir `RESTE-A-FAIRE.md`).
 
-Les icônes sont des Material Symbols arrondis de Google, embarqués dans `src/components/Icone.jsx` (15 tracés, aucune requête réseau) : navigation, ajout, filtres, affichages, fermer, modifier, supprimer, enregistrer, chercher.
+Les icônes sont des Material Symbols arrondis de Google, embarqués dans `src/components/Icone.jsx` (17 tracés, aucune requête réseau) : navigation, ajout, filtres, affichages, fermer, modifier, supprimer, enregistrer, chercher, exporter et restaurer.
+
+Réglages › **Sauvegarde** : « Exporter » télécharge `game-timer-AAAA-MM-JJ.json` (jour de Paris) avec ta liste, tes fiches et tes réglages (machines, région, tri, affichage, thème), jamais ta clé RAWG, ton code de liste ni l'adresse du relais. « Restaurer… » lit un fichier, le valide jeu par jeu, montre un aperçu (jeux à ajouter, déjà présents, ignorés) et ne fait la fusion qu'au clic sur « Appliquer » : ta liste actuelle l'emporte sur un doublon, rien n'est jamais remplacé. Les réglages du fichier ne sont repris que si tu le demandes dans l'aperçu (proposé d'office quand ta liste est vide). Une ligne rappelle la date du dernier export et passe en avertissement après 30 jours. Un fichier venu d'ailleurs est une entrée non fiable : mauvais format, mauvaise version ou fichier trop gros sont refusés avec une phrase qui dit quoi faire.
 
 `npm run verif:ui` construit le site puis le mesure dans Chromium (360, 412 et 900 px, deux thèmes) : cibles de 48 px, contraste de 4,5:1, focus visible, mouvement réduit, débordements, erreurs JavaScript. Il tourne dans le job « Interface » de la CI (sauté sur une PR qui ne touche que des `.md`) et garde une capture par étape en artefact.
 

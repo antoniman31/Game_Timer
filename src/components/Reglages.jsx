@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Signature from './Signature.jsx'
+import Sauvegarde from './Sauvegarde.jsx'
 import { CHOIX } from '../lib/theme.js'
 import { CLES } from '../lib/plateformes.js'
 import { ecrireRelais, ecrireCleRawg } from '../lib/reglages.js'
@@ -8,7 +9,7 @@ import { genererCode, normaliserCode } from '../lib/synchro.js'
 
 const LIBELLE = { systeme: 'Système', clair: 'Clair', sombre: 'Sombre' }
 
-export default function Reglages({ choixTheme, onTheme, machines, onMachines, region, onRegion, relais, onRelais, code, onCode, synchro, onEssai, cleRawg, onCleRawg }) {
+export default function Reglages({ choixTheme, onTheme, machines, onMachines, region, onRegion, relais, onRelais, code, onCode, synchro, onEssai, cleRawg, onCleRawg, jeux, derniereSauvegarde, maintenant, preparerExport, onExporte, onAppliquerSauvegarde }) {
   const [adresse, setAdresse] = useState(relais)
   const [retourRelais, setRetourRelais] = useState('')
   const [cle, setCle] = useState(cleRawg)
@@ -122,6 +123,8 @@ export default function Reglages({ choixTheme, onTheme, machines, onMachines, re
       </form>
       {retourCode && <p role="status" className="dim">{retourCode}</p>}
       </section>
+
+      <Sauvegarde jeux={jeux} machines={machines} derniere={derniereSauvegarde} maintenant={maintenant} preparerExport={preparerExport} onExporte={onExporte} onAppliquer={onAppliquerSauvegarde} />
 
       <section className="carte">
       <h3 id="t-rawg">Clé RAWG (repli, facultative)</h3>

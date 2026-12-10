@@ -243,6 +243,14 @@ for (const [largeur, theme] of ECRANS) {
   const regler = async (ouvert) => { const b = basculeAffichage(); if ((await b.getAttribute('aria-expanded') === 'true') !== ouvert) await b.click(); };
   const mode = (m) => async () => { await fermerTout(); await navBouton('À venir').click(); await regler(true); await page.getByRole('button', { name: m, exact: true }).click(); };
 
+  // Fichier de sauvegarde au format de l'appli : la liste de départ, plus (si demandé) un jeu qui n'y est pas.
+  const choisirSauvegarde = async (avecNouveau) => {
+    const jeux = avecNouveau ? [...LISTE, { igdbId: 9001, source: 'manuel', titre: 'Jeu hors liste', jaquette: '', ajouteLe: '2027-05-01T10:00:00.000Z', horsMachines: false, sorties: [{ plateforme: 'PC', date: '2027-09-01', precision: 'jour', region: '' }] }] : LISTE;
+    const fichier = { format: 'game-timer-sauvegarde', version: 1, exporteLe: '2027-05-20', jeux, reglages: { machines: ['Switch 2', 'Xbox Series', 'PC'], region: 'europe', tri: 'proche', affichage: 'liste' } };
+    await page.locator('input[type=file]').setInputFiles({ name: 'game-timer-2027-05-20.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fichier)) });
+    await page.waitForSelector('.apercu');
+  };
+
   const etapes = [
     ['À venir · replié', async () => { await fermerTout(); await navBouton('À venir').click(); await regler(false); }],
     ['À venir · liste', mode('Liste')],
@@ -259,6 +267,11 @@ for (const [largeur, theme] of ECRANS) {
     ['Compléter · jaquettes', async () => { await page.getByRole('button', { name: 'Chercher une jaquette' }).click(); await page.waitForSelector('.completer__resultats li'); await page.locator('.completer__resultats li button').first().click(); await page.waitForSelector('.completer__grille'); }],
     ['Sortis', vue('Sortis')],
     ['Réglages', vue('Réglages')],
+    // Sauvegarde : l'aperçu avec un jeu en plus, puis le parcours « liste vide → Restaurer → Appliquer », qui remet la liste de départ.
+    ['Sauvegarde · aperçu', async () => { await vue('Réglages')(); await choisirSauvegarde(true); }],
+    ['À venir · liste vide', async () => { await page.evaluate(() => localStorage.setItem('gt_v1', '[]')); await page.reload(); await page.waitForSelector('.vide'); }],
+    ['Sauvegarde · liste vide, aperçu', async () => { await page.getByRole('button', { name: 'Restaurer une sauvegarde' }).click(); await choisirSauvegarde(false); }],
+    ['Sauvegarde · restaurée', async () => { await page.getByRole('button', { name: 'Appliquer', exact: true }).click(); await page.getByText(/jeux ajoutés/).waitFor(); }],
   ];
 
   for (const [nomEtape, aller] of etapes) {
