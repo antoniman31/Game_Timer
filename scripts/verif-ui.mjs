@@ -269,7 +269,7 @@ for (const [largeur, theme] of ECRANS) {
     ['Réglages', vue('Réglages')],
     // Sauvegarde : l'aperçu avec un jeu en plus, puis le parcours « liste vide → Restaurer → Appliquer », qui remet la liste de départ.
     ['Sauvegarde · aperçu', async () => { await vue('Réglages')(); await choisirSauvegarde(true); }],
-    ['À venir · liste vide', async () => { await page.evaluate(() => localStorage.setItem('gt_v1', '[]')); await page.reload(); await page.waitForSelector('.vide'); }],
+    ['À venir · liste vide', async () => { await page.evaluate(() => localStorage.setItem('gt_v1', '[]')); await page.reload(); await navBouton('À venir').click(); await page.waitForSelector('.vide'); }],
     ['Sauvegarde · liste vide, aperçu', async () => { await page.getByRole('button', { name: 'Restaurer une sauvegarde' }).click(); await choisirSauvegarde(false); }],
     ['Sauvegarde · restaurée', async () => { await page.getByRole('button', { name: 'Appliquer', exact: true }).click(); await page.getByText(/jeux ajoutés/).waitFor(); }],
     // Liste abîmée : l'appli démarre sur un `gt_v1` illisible, garde le texte à côté, puis la liste de départ est remise pour la suite.
@@ -335,6 +335,38 @@ for (const [largeur, theme] of ECRANS) {
     enCours.push(...anims.map((n) => `${v} : ${n}`));
   }
   if (enCours.length) signaler('360px dark · mouvement réduit', `${enCours.length} animation(s) en cours malgré la demande du système`, [...new Set(enCours)]);
+  await ctx.close();
+}
+
+// Historique : le geste Retour d'Android doit ramener à « À venir » au lieu de quitter l'appli, et chaque vue dit son nom
+// dans le titre de la page (le focus reste sur le bouton de navigation, un lecteur d'écran n'entend rien d'autre).
+{
+  const { ctx, page } = await contexte({ largeur: 360, theme: 'dark' });
+  await page.goto(URL_APP, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.hero');
+  const echecs = [];
+  const bouton = (v) => page.locator('nav[aria-label="Sections"]').getByRole('button', { name: new RegExp(`^${v}`) });
+  const verifier = async (quand, titre) => {
+    const t = await page.title();
+    if (t !== titre) echecs.push(`${quand} : titre « ${t} » au lieu de « ${titre} »`);
+    if (!page.url().startsWith(URL_APP)) echecs.push(`${quand} : on a quitté l'appli (${page.url()})`);
+  };
+  await verifier('au départ', 'À venir · Game Timer');
+  await bouton('Réglages').click();
+  await verifier('après « Réglages »', 'Réglages · Game Timer');
+  await bouton('Sortis').click();
+  await verifier('après « Sortis »', 'Sortis · Game Timer');
+  await page.goBack();
+  await verifier('Retour depuis « Sortis » (deux changements de vue)', 'À venir · Game Timer');
+  await bouton('Réglages').click();
+  await page.reload({ waitUntil: 'networkidle' });
+  await verifier('rechargement sur « Réglages »', 'Réglages · Game Timer');
+  await page.goBack();
+  await verifier('Retour après rechargement', 'À venir · Game Timer');
+  await bouton('Sortis').click();
+  await bouton('À venir').click();
+  await verifier('retour par le bouton « À venir »', 'À venir · Game Timer');
+  if (echecs.length) signaler('360px dark · historique', `${echecs.length} écart(s) de navigation`, echecs);
   await ctx.close();
 }
 

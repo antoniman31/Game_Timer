@@ -23,6 +23,7 @@ import { lireMachines, ecrireMachines, lireRelais, lireTri, ecrireTri, lireFiltr
 import { trier, filtrer } from './lib/tri.js'
 import { lignesJeu } from './lib/lignes.js'
 import { aCompteARebours, aujourdhuiParis } from './lib/dates.js'
+import { vueDepuisEtat, actionHistorique, titreVue } from './lib/navigation.js'
 import { separer } from './lib/sortis.js'
 import { grouperAgenda, sortiesHeros, entreesParConsole } from './lib/agenda.js'
 
@@ -55,7 +56,8 @@ export default function App() {
   const [derniereSauvegarde, setDerniereSauvegarde] = useState(lireDerniereSauvegarde) // jour (Paris) du dernier export
   const versSauvegarde = useRef(false) // « Restaurer » de l'écran vide : Réglages s'ouvre sur la carte Sauvegarde
   const [synchro, setSynchro] = useState('') // '', 'ok', 'webhook' (refusé par Discord) ou 'echec' : le dernier dépôt de la liste chez le relais
-  const [vue, setVue] = useState('avenir') // 'avenir', 'sortis' ou 'reglages'
+  // 'avenir', 'sortis' ou 'reglages' ; après un rechargement, la vue de l'entrée d'historique est reprise.
+  const [vue, setVue] = useState(() => vueDepuisEtat(window.history.state))
   const onglet = vue === 'sortis' ? 'sortis' : 'avenir'
   const [ouvert, setOuvert] = useState(null) // jeu dont la fiche est ouverte
   const [feuille, setFeuille] = useState(null) // null, 'recherche', 'filtres' ou 'manuel' (ajout à la main)
@@ -209,7 +211,24 @@ export default function App() {
 
   const oublierCopieAbimee = () => { const r = oublierAbimee(); if (r.ok) setAbimee(null); return r }
 
-  const choisirVue = (v) => { setVue(v); window.scrollTo(0, 0) }
+  // Chaque sortie de « À venir » ajoute une entrée d'historique : le geste Retour d'Android y revient au lieu de
+  // fermer l'appli (voir lib/navigation.js). Le retour par le bouton passe par history.back() pour rester cohérent.
+  const choisirVue = (v) => {
+    const action = actionHistorique(vue, v)
+    if (action === 'ajouter') window.history.pushState({ gtVue: v }, '')
+    else if (action === 'remplacer') window.history.replaceState({ gtVue: v }, '')
+    else if (action === 'retour') window.history.back()
+    setVue(v)
+    window.scrollTo(0, 0)
+  }
+  useEffect(() => {
+    // L'entrée de départ porte sa vue, sinon un rechargement perdrait le lien entre l'historique et l'écran.
+    window.history.replaceState({ gtVue: vueDepuisEtat(window.history.state) }, '')
+    const auRetour = (e) => { setVue(vueDepuisEtat(e.state)); window.scrollTo(0, 0) }
+    window.addEventListener('popstate', auRetour)
+    return () => window.removeEventListener('popstate', auRetour)
+  }, [])
+  useEffect(() => { document.title = titreVue(vue) }, [vue])
   const ouvrirSauvegarde = () => { versSauvegarde.current = true; choisirVue('reglages') }
   useEffect(() => {
     if (vue === 'reglages' && versSauvegarde.current) { versSauvegarde.current = false; document.getElementById('t-sauvegarde')?.scrollIntoView() }
