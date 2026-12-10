@@ -14,7 +14,7 @@ import Icone from './components/Icone.jsx'
 import EditionJeu from './components/EditionJeu.jsx'
 import { useHorloge } from './components/useHorloge.js'
 import { lireChoix, ecrireChoix, appliquerTheme } from './lib/theme.js'
-import { construireSauvegarde, nomFichier, fusionner } from './lib/sauvegarde.js'
+import { construireSauvegarde, nomFichier, fusionner, conserverAbimee, lireAbimee, oublierAbimee, alerteAbimee } from './lib/sauvegarde.js'
 import { lireListe, ecrireListe, ajouter, retirer, reinserer, modifierJeu, cleJeu, pourRelais } from './lib/liste.js'
 import { brouillonVide, brouillonDepuisJeu, nouveauJeuManuel } from './lib/edition.js'
 import { lireCode, ecrireCode, statutDepot } from './lib/synchro.js'
@@ -22,7 +22,7 @@ import { deposerListe, envoyerEssai } from './lib/api.js'
 import { lireMachines, ecrireMachines, lireRelais, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, lireAffichage, ecrireAffichage, lireAffichageOuvert, ecrireAffichageOuvert, lireDerniereSauvegarde, ecrireDerniereSauvegarde } from './lib/reglages.js'
 import { trier, filtrer } from './lib/tri.js'
 import { lignesJeu } from './lib/lignes.js'
-import { aCompteARebours } from './lib/dates.js'
+import { aCompteARebours, aujourdhuiParis } from './lib/dates.js'
 import { separer } from './lib/sortis.js'
 import { grouperAgenda, sortiesHeros, entreesParConsole } from './lib/agenda.js'
 
@@ -36,7 +36,12 @@ const libelleAffichage = (cle) => AFFICHAGES_UI.find(([k]) => k === cle)[1]
 
 export default function App() {
   const [choix, setChoix] = useState(lireChoix)
-  const [initiale] = useState(lireListe)
+  // Liste abîmée : on garde le texte brut à côté AVANT toute écriture (le premier ajout écraserait `gt_v1`), puis l'alerte dit le résultat.
+  const [initiale] = useState(() => {
+    const lue = lireListe()
+    return lue.brut === undefined ? lue : { ...lue, alerte: alerteAbimee(conserverAbimee(lue.brut, aujourdhuiParis(Date.now()))) }
+  })
+  const [abimee, setAbimee] = useState(lireAbimee)
   const [jeux, setJeux] = useState(initiale.jeux)
   const [machines, setMachines] = useState(lireMachines)
   const [relais, setRelais] = useState(lireRelais)
@@ -202,6 +207,8 @@ export default function App() {
     return { ok: true, ajoutes: f.ajoutes, presents: f.presents, reglages: !!r }
   }
 
+  const oublierCopieAbimee = () => { const r = oublierAbimee(); if (r.ok) setAbimee(null); return r }
+
   const choisirVue = (v) => { setVue(v); window.scrollTo(0, 0) }
   const ouvrirSauvegarde = () => { versSauvegarde.current = true; choisirVue('reglages') }
   useEffect(() => {
@@ -225,7 +232,7 @@ export default function App() {
       {vue === 'reglages' ? (
         <Reglages choixTheme={choix} onTheme={choisirTheme} machines={machines} onMachines={choisirMachines} region={region} onRegion={choisirRegion}
           relais={relais} onRelais={setRelais} code={code} onCode={changerCode} synchro={synchro} onEssai={essai} cleRawg={cleRawg} onCleRawg={setCleRawg}
-          jeux={jeux} derniereSauvegarde={derniereSauvegarde} maintenant={maintenant} preparerExport={preparerExport} onExporte={marquerExport} onAppliquerSauvegarde={appliquerSauvegarde} />
+          jeux={jeux} derniereSauvegarde={derniereSauvegarde} maintenant={maintenant} preparerExport={preparerExport} onExporte={marquerExport} onAppliquerSauvegarde={appliquerSauvegarde} abimee={abimee} onOublierAbimee={oublierCopieAbimee} />
       ) : (
         <>
           {vue === 'avenir' && heros.length > 0 && <Hero sorties={heros} maintenant={maintenant} onOuvrir={setOuvert} onHorsEcran={setHeroHorsEcran} />}

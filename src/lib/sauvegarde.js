@@ -2,7 +2,7 @@
 // entrée non fiable (il peut venir d'ailleurs ou être abîmé), chaque jeu repasse donc par `validerEntree`.
 // Ne sortent jamais du fichier : la clé RAWG, le code de liste et l'adresse du relais (ils se ressaisissent dans l'appli).
 import { aujourdhuiParis, joursRestants, jourValide } from './dates.js';
-import { validerEntree, cleJeu, horsMachines } from './liste.js';
+import { validerEntree, cleJeu, horsMachines, ALERTE_ABIMEE } from './liste.js';
 import { machinesValides } from './plateformes.js';
 import { triValide } from './tri.js';
 import { AFFICHAGES } from './reglages.js';
@@ -84,3 +84,39 @@ export function etatSauvegarde({ derniere, nbJeux, maintenantMs }) {
   if (ecoules > RAPPEL_JOURS) return { texte: `Dernière sauvegarde le ${date}, il y a ${ecoules} jours : exporte à nouveau.`, avertir: true };
   return { texte: `Dernière sauvegarde le ${date}.`, avertir: false };
 }
+
+// --- Copie du texte abîmé ---
+// Quand `gt_v1` est illisible, la liste chargée est vide et la première écriture (un ajout) l'écraserait. Avant ça, le texte brut
+// est copié tel quel dans une clé à part : Antoni peut l'exporter pour le réparer à la main. Une seule copie, la première : une
+// seconde corruption ne la remplace pas (la première est la plus instructive, et rien n'est écrasé en silence).
+export const CLE_ABIMEE = 'gt_v1_abimee';
+const ERREUR_COPIE = "Copie non gardée : stockage du navigateur plein ou bloqué. Libère de la place, puis recharge l'appli.";
+
+// Valeur relue du stockage = entrée non fiable : une forme inattendue compte pour « pas de copie ».
+export function lireAbimee(stockage = globalThis.localStorage) {
+  let d;
+  try { d = JSON.parse(stockage.getItem(CLE_ABIMEE)); } catch { return null; }
+  if (!d || typeof d !== 'object' || typeof d.texte !== 'string' || !jourValide(d.jour)) return null;
+  return { jour: d.jour, texte: d.texte, octets: new TextEncoder().encode(d.texte).length };
+}
+
+// Garde le texte abîmé sans toucher à `gt_v1`. statut : 'creee' (copie faite, ou déjà faite pour ce même texte : relancer l'appli
+// ne change rien) ou 'ancienne' (une copie d'un autre texte existe déjà et reste).
+export function conserverAbimee(brut, jour, stockage = globalThis.localStorage) {
+  const existante = lireAbimee(stockage);
+  if (existante) return { ok: true, statut: existante.texte === brut ? 'creee' : 'ancienne' };
+  try { stockage.setItem(CLE_ABIMEE, JSON.stringify({ jour, texte: brut })); return { ok: true, statut: 'creee' }; } catch { return { ok: false, raison: ERREUR_COPIE }; }
+}
+
+export function oublierAbimee(stockage = globalThis.localStorage) {
+  try { stockage.removeItem(CLE_ABIMEE); return { ok: true }; } catch { return { ok: false, raison: "Copie non supprimée : stockage du navigateur bloqué. Autorise le stockage du site, puis réessaie." }; }
+}
+
+// Message d'alerte selon ce que la mise de côté a donné.
+export function alerteAbimee(resultat) {
+  if (!resultat.ok) return "Liste abîmée, non chargée, et sa copie n'a pas pu être gardée : libère de la place, puis recharge l'appli.";
+  if (resultat.statut === 'ancienne') return 'Liste abîmée, non chargée : une copie plus ancienne est déjà gardée dans Réglages › Sauvegarde, pas celle-ci.';
+  return ALERTE_ABIMEE;
+}
+
+export const tailleLisible = (octets) => (octets < 1024 ? `${octets} octet${octets > 1 ? 's' : ''}` : `${Math.ceil(octets / 1024)} Ko`);

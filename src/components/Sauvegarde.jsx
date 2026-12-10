@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import Icone from './Icone.jsx'
-import { lireSauvegarde, fusionner, etatSauvegarde, LIMITE_OCTETS } from '../lib/sauvegarde.js'
+import { lireSauvegarde, fusionner, etatSauvegarde, tailleLisible, LIMITE_OCTETS } from '../lib/sauvegarde.js'
 
 const pluriel = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`
 const ILLISIBLE = 'Fichier illisible : choisis un fichier .json exporté par Game Timer.'
 
 // Carte « Sauvegarde » de Réglages : exporter la liste et les réglages en fichier, restaurer par fusion avec un aperçu avant d'écrire.
-export default function Sauvegarde({ jeux, machines, derniere, maintenant, preparerExport, onExporte, onAppliquer }) {
+export default function Sauvegarde({ jeux, machines, derniere, maintenant, preparerExport, onExporte, onAppliquer, abimee, onOublierAbimee }) {
   const champ = useRef(null)
   const apercuRef = useRef(null)
   const urlExport = useRef('')
   const [retour, setRetour] = useState('')
+  const [confirmeOubli, setConfirmeOubli] = useState(false) // « Supprimer la copie » demande une seconde confirmation, dans la page
   const [apercu, setApercu] = useState(null) // { lecture, fusion, avecReglages } entre le choix du fichier et « Appliquer »
   const etat = etatSauvegarde({ derniere, nbJeux: jeux.length, maintenantMs: maintenant })
 
@@ -20,19 +21,35 @@ export default function Sauvegarde({ jeux, machines, derniere, maintenant, prepa
   // Le focus suit l'aperçu quand il apparaît : sans ça, un lecteur d'écran ou le clavier resteraient sur le bouton « Restaurer ».
   useEffect(() => { if (apercu) apercuRef.current?.focus() }, [apercu])
 
-  const exporter = () => {
-    const { texte, nom, jour } = preparerExport()
+  // Lance le téléchargement d'un texte. Le navigateur ne dit pas s'il a abouti : l'appelant annonce « lancé », jamais « réussi ».
+  const declencher = (texte, nom, type) => {
     if (urlExport.current) URL.revokeObjectURL(urlExport.current)
-    urlExport.current = URL.createObjectURL(new Blob([texte], { type: 'application/json' }))
+    urlExport.current = URL.createObjectURL(new Blob([texte], { type }))
     const lien = document.createElement('a')
     lien.href = urlExport.current
     lien.download = nom
     document.body.appendChild(lien)
     lien.click()
     lien.remove()
+  }
+
+  const exporter = () => {
+    const { texte, nom, jour } = preparerExport()
+    declencher(texte, nom, 'application/json')
     const r = onExporte(jour)
-    // Le navigateur ne dit pas si le téléchargement a abouti : on annonce qu'il est lancé, pas qu'il est réussi.
     setRetour(r.ok ? `Téléchargement lancé : retrouve « ${nom} » dans tes Téléchargements.` : `Fichier exporté, mais la date n'est pas mémorisée : ${r.raison}`)
+  }
+
+  // Texte abîmé gardé tel quel (pas du JSON) : fichier .txt, à réparer à la main.
+  const exporterAbimee = () => {
+    const nom = `game-timer-liste-abimee-${abimee.jour}.txt`
+    declencher(abimee.texte, nom, 'text/plain')
+    setRetour(`Téléchargement lancé : retrouve « ${nom} » dans tes Téléchargements.`)
+  }
+  const oublier = () => {
+    const r = onOublierAbimee()
+    setConfirmeOubli(false)
+    setRetour(r.ok ? 'Copie supprimée.' : r.raison)
   }
 
   const choisir = async (e) => {
@@ -80,6 +97,23 @@ export default function Sauvegarde({ jeux, machines, derniere, maintenant, prepa
             <button type="button" className="bouton" onClick={() => setApercu(null)}>Annuler</button>
           </div>
           {rienAFaire && <p className="dim">Tous les jeux du fichier sont déjà dans ta liste : rien à appliquer.</p>}
+        </div>
+      )}
+      {abimee && (
+        <div className="apercu" role="group" aria-label="Liste abîmée mise de côté">
+          <p>Une liste abîmée a été mise de côté le {abimee.jour.split('-').reverse().join('/')} ({tailleLisible(abimee.octets)}). « Restaurer » ne sait pas la lire : garde-la pour la réparer à la main.</p>
+          <div className="choix">
+            <button type="button" className="bouton bouton--avec-icone" onClick={exporterAbimee}><Icone nom="telecharger" taille={20} />Exporter le texte</button>
+            {confirmeOubli ? (
+              <>
+                <button type="button" className="bouton" onClick={oublier}>Oui, supprimer</button>
+                <button type="button" className="bouton" onClick={() => setConfirmeOubli(false)}>Garder</button>
+              </>
+            ) : (
+              <button type="button" className="bouton bouton--avec-icone" onClick={() => setConfirmeOubli(true)}><Icone nom="supprimer" taille={20} />Supprimer la copie</button>
+            )}
+          </div>
+          {confirmeOubli && <p className="dim" role="status">Supprimer définitivement cette copie ?</p>}
         </div>
       )}
       {retour && <p role="status" className="dim">{retour}</p>}

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { construireSauvegarde, reglagesPourFichier, nomFichier, lireSauvegarde, fusionner, etatSauvegarde, FORMAT, VERSION, LIMITE_OCTETS, RAPPEL_JOURS } from './sauvegarde.js';
+import { CLE_ABIMEE, lireAbimee, conserverAbimee, oublierAbimee, alerteAbimee, tailleLisible, construireSauvegarde, reglagesPourFichier, nomFichier, lireSauvegarde, fusionner, etatSauvegarde, FORMAT, VERSION, LIMITE_OCTETS, RAPPEL_JOURS } from './sauvegarde.js';
 import { validerEntree, cleJeu } from './liste.js';
 import { FICHE_LIMITES } from './fiche.js';
 
@@ -131,4 +131,56 @@ test('limite de lecture : large devant le pire cas mesuré (500 jeux complets, t
   const octets = Buffer.byteLength(JSON.stringify(valide)) * 500;
   console.log(`# pire cas mesuré : ${(octets / 1024 / 1024).toFixed(2)} Mo pour 500 jeux`);
   assert.ok(octets < LIMITE_OCTETS, `${octets} octets doivent rester sous la limite ${LIMITE_OCTETS}`);
+});
+
+// --- Copie du texte abîmé ---
+const stockage = (init = {}) => { const m = new Map(Object.entries(init)); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k), m }; };
+const PLEIN = { getItem: () => null, setItem() { throw new Error('quota'); }, removeItem() { throw new Error('bloqué'); } };
+
+test('copie abîmée : le texte est gardé tel quel à côté, gt_v1 n\'est pas touché', () => {
+  const s = stockage({ gt_v1: '{pas du json' });
+  assert.deepEqual(conserverAbimee('{pas du json', '2026-12-10', s), { ok: true, statut: 'creee' });
+  assert.equal(s.getItem('gt_v1'), '{pas du json');
+  assert.deepEqual(lireAbimee(s), { jour: '2026-12-10', texte: '{pas du json', octets: 12 });
+});
+
+test('copie abîmée : relancer l\'appli sur le même texte ne change rien, un autre texte ne remplace pas la première copie', () => {
+  const s = stockage();
+  conserverAbimee('premier', '2026-12-10', s);
+  assert.equal(conserverAbimee('premier', '2026-12-11', s).statut, 'creee');
+  assert.equal(lireAbimee(s).jour, '2026-12-10', 'le même texte ne réécrit pas la copie');
+  assert.equal(conserverAbimee('second', '2026-12-12', s).statut, 'ancienne');
+  assert.deepEqual(lireAbimee(s), { jour: '2026-12-10', texte: 'premier', octets: 7 }, 'la première copie reste');
+});
+
+test('copie abîmée : stockage plein = échec annoncé avec le geste, jamais silencieux', () => {
+  const r = conserverAbimee('x', '2026-12-10', PLEIN);
+  assert.equal(r.ok, false); assert.match(r.raison, /Libère de la place/);
+  assert.match(alerteAbimee(r), /copie n'a pas pu être gardée : libère de la place/);
+});
+
+test('copie abîmée : une valeur illisible dans le stockage compte pour « pas de copie »', () => {
+  for (const v of ['pas du json', '{"jour":"2026-12-10"}', '{"texte":"x","jour":"hier"}', '{"texte":3,"jour":"2026-12-10"}', 'null', '[]']) {
+    assert.equal(lireAbimee(stockage({ [CLE_ABIMEE]: v })), null, v);
+  }
+  assert.equal(lireAbimee(stockage()), null);
+  // une copie illisible ne bloque pas la suivante
+  const s = stockage({ [CLE_ABIMEE]: 'pas du json' });
+  assert.equal(conserverAbimee('nouveau', '2026-12-10', s).statut, 'creee'); assert.equal(lireAbimee(s).texte, 'nouveau');
+});
+
+test('copie abîmée : supprimer la copie, et un échec de suppression se dit', () => {
+  const s = stockage(); conserverAbimee('x', '2026-12-10', s);
+  assert.deepEqual(oublierAbimee(s), { ok: true }); assert.equal(lireAbimee(s), null);
+  const r = oublierAbimee(PLEIN); assert.equal(r.ok, false); assert.match(r.raison, /réessaie/);
+});
+
+test('copie abîmée : le message d\'alerte dit ce qui s\'est passé selon le résultat', () => {
+  assert.match(alerteAbimee({ ok: true, statut: 'creee' }), /une copie est gardée dans Réglages › Sauvegarde/);
+  assert.match(alerteAbimee({ ok: true, statut: 'ancienne' }), /copie plus ancienne est déjà gardée.*pas celle-ci/);
+});
+
+test('taille lisible : octets sous 1 Ko, sinon Ko arrondis au-dessus', () => {
+  assert.equal(tailleLisible(1), '1 octet'); assert.equal(tailleLisible(12), '12 octets'); assert.equal(tailleLisible(1023), '1023 octets');
+  assert.equal(tailleLisible(1024), '1 Ko'); assert.equal(tailleLisible(1025), '2 Ko'); assert.equal(tailleLisible(4096), '4 Ko');
 });

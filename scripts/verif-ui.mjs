@@ -272,6 +272,10 @@ for (const [largeur, theme] of ECRANS) {
     ['À venir · liste vide', async () => { await page.evaluate(() => localStorage.setItem('gt_v1', '[]')); await page.reload(); await page.waitForSelector('.vide'); }],
     ['Sauvegarde · liste vide, aperçu', async () => { await page.getByRole('button', { name: 'Restaurer une sauvegarde' }).click(); await choisirSauvegarde(false); }],
     ['Sauvegarde · restaurée', async () => { await page.getByRole('button', { name: 'Appliquer', exact: true }).click(); await page.getByText(/jeux ajoutés/).waitFor(); }],
+    // Liste abîmée : l'appli démarre sur un `gt_v1` illisible, garde le texte à côté, puis la liste de départ est remise pour la suite.
+    ['Liste abîmée · copie gardée', async () => { await page.evaluate(() => { localStorage.setItem('gt_v1', '{pas du json'); localStorage.removeItem('gt_v1_abimee'); }); await page.reload(); await vue('Réglages')(); await page.getByText(/mise de côté/).waitFor(); }],
+    ['Liste abîmée · suppression à confirmer', async () => { await page.getByRole('button', { name: 'Supprimer la copie' }).click(); await page.getByRole('button', { name: 'Oui, supprimer' }).waitFor(); }],
+    ['Liste remise', async () => { await page.evaluate((liste) => { localStorage.setItem('gt_v1', JSON.stringify(liste)); localStorage.removeItem('gt_v1_abimee'); }, LISTE); await page.reload(); await vue('Réglages')(); }],
   ];
 
   for (const [nomEtape, aller] of etapes) {

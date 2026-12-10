@@ -9,7 +9,7 @@ import { genererCode, normaliserCode } from '../lib/synchro.js'
 
 const LIBELLE = { systeme: 'Système', clair: 'Clair', sombre: 'Sombre' }
 
-export default function Reglages({ choixTheme, onTheme, machines, onMachines, region, onRegion, relais, onRelais, code, onCode, synchro, onEssai, cleRawg, onCleRawg, jeux, derniereSauvegarde, maintenant, preparerExport, onExporte, onAppliquerSauvegarde }) {
+export default function Reglages({ choixTheme, onTheme, machines, onMachines, region, onRegion, relais, onRelais, code, onCode, synchro, onEssai, cleRawg, onCleRawg, jeux, derniereSauvegarde, maintenant, preparerExport, onExporte, onAppliquerSauvegarde, abimee, onOublierAbimee }) {
   const [adresse, setAdresse] = useState(relais)
   const [retourRelais, setRetourRelais] = useState('')
   const [cle, setCle] = useState(cleRawg)
@@ -124,7 +124,7 @@ export default function Reglages({ choixTheme, onTheme, machines, onMachines, re
       {retourCode && <p role="status" className="dim">{retourCode}</p>}
       </section>
 
-      <Sauvegarde jeux={jeux} machines={machines} derniere={derniereSauvegarde} maintenant={maintenant} preparerExport={preparerExport} onExporte={onExporte} onAppliquer={onAppliquerSauvegarde} />
+      <Sauvegarde jeux={jeux} machines={machines} derniere={derniereSauvegarde} maintenant={maintenant} preparerExport={preparerExport} onExporte={onExporte} onAppliquer={onAppliquerSauvegarde} abimee={abimee} onOublierAbimee={onOublierAbimee} />
 
       <section className="carte">
       <h3 id="t-rawg">Clé RAWG (repli, facultative)</h3>
