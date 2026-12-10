@@ -238,9 +238,13 @@ for (const [largeur, theme] of ECRANS) {
   // Le libellé de la navigation porte un compteur (« À venir (7) ») : on cherche par début de nom, dans la barre de navigation seulement.
   const navBouton = (nomVue) => page.locator('nav[aria-label="Sections"]').getByRole('button', { name: new RegExp(`^${nomVue}`) });
   const vue = (nomVue) => async () => { await fermerTout(); await navBouton(nomVue).click(); };
-  const mode = (m) => async () => { await fermerTout(); await navBouton('À venir').click(); await page.getByRole('button', { name: m, exact: true }).click(); };
+  // Le bloc « Affichage » est replié par défaut (et son état mémorisé) : ses quatre boutons n'existent à l'écran que déplié.
+  const basculeAffichage = () => page.getByRole('button', { name: /^Affichage/ });
+  const regler = async (ouvert) => { const b = basculeAffichage(); if ((await b.getAttribute('aria-expanded') === 'true') !== ouvert) await b.click(); };
+  const mode = (m) => async () => { await fermerTout(); await navBouton('À venir').click(); await regler(true); await page.getByRole('button', { name: m, exact: true }).click(); };
 
   const etapes = [
+    ['À venir · replié', async () => { await fermerTout(); await navBouton('À venir').click(); await regler(false); }],
     ['À venir · liste', mode('Liste')],
     ['À venir · grille', mode('Grille')],
     ['À venir · agenda', async () => { await mode('Agenda')(); for (const b of await page.locator('[aria-expanded="false"]').all()) await b.click(); }],

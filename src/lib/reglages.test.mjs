@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lireAffichage, ecrireAffichage, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, ecrireCleRawg, lireMachines, ecrireMachines, adresseRelaisValide, ecrireRelais, lireRelais, CLE_MACHINES } from './reglages.js';
+import { lireAffichage, ecrireAffichage, lireAffichageOuvert, ecrireAffichageOuvert, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, ecrireCleRawg, lireMachines, ecrireMachines, adresseRelaisValide, ecrireRelais, lireRelais, CLE_MACHINES } from './reglages.js';
 import { MACHINES_DEFAUT } from './plateformes.js';
 
 const faux = (init = {}) => { const m = new Map(Object.entries(init)); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -80,4 +80,13 @@ test('affichage : liste par défaut, grille mémorisée, valeur inconnue = liste
   assert.equal(ecrireAffichage('grille', { setItem() { throw new Error('x'); } }).ok, false);
   for (const m of ['agenda', 'console']) { ecrireAffichage(m, s); assert.equal(lireAffichage(s), m, m); }
   ecrireAffichage('inconnu', s); assert.equal(lireAffichage(s), 'liste', 'une valeur inconnue n\'est jamais écrite telle quelle');
+});
+
+test('bloc affichage : replié par défaut, ouvert mémorisé, valeur inconnue = replié', () => {
+  const s = faux();
+  assert.equal(lireAffichageOuvert(s), false);
+  ecrireAffichageOuvert(true, s); assert.equal(lireAffichageOuvert(s), true);
+  ecrireAffichageOuvert(false, s); assert.equal(s.getItem('gt_affichage_ouvert'), null);
+  assert.equal(lireAffichageOuvert(faux({ gt_affichage_ouvert: 'oui' })), false);
+  assert.equal(ecrireAffichageOuvert(true, { setItem() { throw new Error('x'); } }).ok, false);
 });
