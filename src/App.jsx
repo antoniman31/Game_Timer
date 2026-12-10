@@ -18,7 +18,7 @@ import { lireListe, ecrireListe, ajouter, retirer, reinserer, modifierJeu, cleJe
 import { brouillonVide, brouillonDepuisJeu, nouveauJeuManuel } from './lib/edition.js'
 import { lireCode, ecrireCode, statutDepot } from './lib/synchro.js'
 import { deposerListe, envoyerEssai } from './lib/api.js'
-import { lireMachines, ecrireMachines, lireRelais, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, lireAffichage, ecrireAffichage } from './lib/reglages.js'
+import { lireMachines, ecrireMachines, lireRelais, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, lireAffichage, ecrireAffichage, lireAffichageOuvert, ecrireAffichageOuvert } from './lib/reglages.js'
 import { trier, filtrer } from './lib/tri.js'
 import { lignesJeu } from './lib/lignes.js'
 import { aCompteARebours } from './lib/dates.js'
@@ -27,6 +27,11 @@ import { grouperAgenda, sortiesHeros, entreesParConsole } from './lib/agenda.js'
 
 const DELAI_ANNULATION_MS = 5000
 const DELAI_DEPOT_MS = 2000
+
+// Modes d'affichage proposés : dans « Sortis », seuls Liste et Grille ont un sens (agenda et console regroupent des sorties à venir).
+const AFFICHAGES_UI = [['liste', 'Liste'], ['grille', 'Grille'], ['agenda', 'Agenda'], ['console', 'Console']]
+const affichagesProposes = (onglet) => (onglet === 'avenir' ? AFFICHAGES_UI : AFFICHAGES_UI.slice(0, 2))
+const libelleAffichage = (cle) => AFFICHAGES_UI.find(([k]) => k === cle)[1]
 
 export default function App() {
   const [choix, setChoix] = useState(lireChoix)
@@ -39,6 +44,7 @@ export default function App() {
   const [filtre, setFiltre] = useState(lireFiltre)
   const [region, setRegion] = useState(lireRegion)
   const [affichage, setAffichage] = useState(lireAffichage)
+  const [affichageOuvert, setAffichageOuvert] = useState(lireAffichageOuvert) // le bloc « Affichage » est replié par défaut
   const [code, setCode] = useState(lireCode)
   const [synchro, setSynchro] = useState('') // '', 'ok', 'webhook' (refusé par Discord) ou 'echec' : le dernier dépôt de la liste chez le relais
   const [vue, setVue] = useState('avenir') // 'avenir', 'sortis' ou 'reglages'
@@ -102,6 +108,7 @@ export default function App() {
   const choisirTri = (t) => reglage(ecrireTri(t), () => setTri(t))
   const choisirFiltre = (f) => reglage(ecrireFiltre(f), () => setFiltre(f))
   const choisirAffichage = (m) => reglage(ecrireAffichage(m), () => setAffichage(m))
+  const basculerAffichage = () => { const o = !affichageOuvert; reglage(ecrireAffichageOuvert(o), () => setAffichageOuvert(o)) }
   const choisirRegion = (r) => reglage(ecrireRegion(r), () => setRegion(r))
 
   // Ajout : on n'affiche le jeu comme ajouté que si l'écriture a réussi.
@@ -188,16 +195,23 @@ export default function App() {
             <h2 id="t-liste">{vue === 'sortis' ? 'Sortis' : 'À venir'}</h2>
             {jeux.length > 0 && (
               <div className="barre-vue">
-                <div className="choix choix--segments" role="group" aria-label="Affichage">
-                  {[['liste', 'Liste'], ['grille', 'Grille'], ...(onglet === 'avenir' ? [['agenda', 'Agenda'], ['console', 'Console']] : [])].map(([cle, libelle]) => (
+                <div className="barre-vue__ligne">
+                  <button type="button" className="bouton bouton--bascule" aria-expanded={affichageOuvert} aria-controls="choix-affichage" onClick={basculerAffichage}>
+                    <Icone nom={mode} taille={20} />
+                    <span className="bouton--bascule__texte"><span className="dim">Affichage :</span> <b>{libelleAffichage(mode)}</b></span>
+                    <span className="bouton--bascule__chevron"><Icone nom="chevron" /></span>
+                  </button>
+                  {(avecTri || avecConsole) && (
+                    <button type="button" className="bouton bouton--icone bouton--filtres" aria-label={nbFiltres > 0 ? `Filtres, ${nbFiltres} actif${nbFiltres > 1 ? 's' : ''}` : 'Filtres'} onClick={() => setFeuille('filtres')}>
+                      <Icone nom="filtres" />{nbFiltres > 0 && <span className="compte" aria-hidden="true">{nbFiltres}</span>}
+                    </button>
+                  )}
+                </div>
+                <div id="choix-affichage" className="choix choix--segments" role="group" aria-label="Affichage" hidden={!affichageOuvert}>
+                  {affichagesProposes(onglet).map(([cle, libelle]) => (
                     <button key={cle} type="button" className="bouton bouton--avec-icone" aria-pressed={mode === cle} onClick={() => choisirAffichage(cle)}><Icone nom={cle} taille={20} />{libelle}</button>
                   ))}
                 </div>
-                {(avecTri || avecConsole) && (
-                  <button type="button" className="bouton bouton--filtres" aria-label={nbFiltres > 0 ? `Filtres, ${nbFiltres} actif${nbFiltres > 1 ? 's' : ''}` : 'Filtres'} onClick={() => setFeuille('filtres')}>
-                    <Icone nom="filtres" /> Filtres {nbFiltres > 0 && <span className="compte" aria-hidden="true">{nbFiltres}</span>}
-                  </button>
-                )}
               </div>
             )}
             {jeux.length === 0 && <p className="vide">Aucun jeu. Touche « + » pour en ajouter.</p>}

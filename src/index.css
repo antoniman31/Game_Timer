@@ -109,6 +109,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .am31__l { background: color-mix(in srgb, var(--am31-remplissage) 30%, white); -webkit-mask-image: url('/logo/am31-masque-reflets.png'); mask-image: url('/logo/am31-masque-reflets.png'); }
 
 @media (prefers-reduced-motion: reduce) {
+  .bouton--bascule__chevron { transition: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 
@@ -216,7 +217,15 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 /* Icône + libellé. Dans un sélecteur à segments l'icône passe au-dessus du libellé : quatre boutons à côté ne tiennent pas à 360 px sinon. */
 .bouton--avec-icone { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); }
 .choix--segments .bouton--avec-icone { flex-direction: column; gap: 2px; line-height: 1.2; font-size: 0.875rem; }
-.bouton--filtres { justify-self: start; display: inline-flex; align-items: center; gap: var(--e-2); }
+.barre-vue__ligne { display: flex; gap: var(--e-2); }
+.bouton--bascule { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--e-2); padding: 0 var(--e-4); text-align: left; }
+.bouton--bascule__texte { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bouton--bascule__chevron { display: grid; transition: transform 160ms; }
+.bouton--bascule[aria-expanded='true'] .bouton--bascule__chevron { transform: rotate(180deg); }
+.choix--segments[hidden] { display: none; }
+/* « Filtres » en icône seule sur la ligne de l'en-tête : avec son texte il passait sur une 2e ligne. La pastille de compte déborde du coin. */
+.bouton--filtres { position: relative; flex: none; }
+.bouton--filtres .compte { position: absolute; top: calc(-1 * var(--e-1)); right: calc(-1 * var(--e-1)); }
 .compte { display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding: 0 var(--e-1); border-radius: var(--r-pilule); background: var(--accent-conteneur); color: var(--sur-accent-conteneur); font-size: 0.8125rem; font-weight: 700; }
 
 .hero { margin-top: var(--e-4); }
