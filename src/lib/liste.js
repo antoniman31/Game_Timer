@@ -48,8 +48,8 @@ export function lireListe(stockage = globalThis.localStorage) {
   try { brut = stockage.getItem(CLE); } catch { return { jeux: [], ecartees: 0, alerte: "Stockage illisible, liste non chargée : autorise le stockage du site, puis recharge." }; }
   if (brut === null) return { jeux: [], ecartees: 0, alerte: '' };
   let donnees;
-  try { donnees = JSON.parse(brut); } catch { return { jeux: [], ecartees: 0, alerte: "Liste abîmée, non chargée : exporte-la ou vide-la dans Réglages avant d'ajouter des jeux." }; }
-  if (!Array.isArray(donnees)) return { jeux: [], ecartees: 0, alerte: "Liste abîmée, non chargée : exporte-la ou vide-la dans Réglages avant d'ajouter des jeux." };
+  try { donnees = JSON.parse(brut); } catch { return { jeux: [], ecartees: 0, alerte: "Liste abîmée, non chargée : ajouter un jeu l'écrasera, restaure d'abord une sauvegarde dans Réglages." }; }
+  if (!Array.isArray(donnees)) return { jeux: [], ecartees: 0, alerte: "Liste abîmée, non chargée : ajouter un jeu l'écrasera, restaure d'abord une sauvegarde dans Réglages." };
   const vus = new Set();
   const jeux = [];
   for (const e of donnees) {

@@ -15,6 +15,10 @@ test('stockage corrompu : liste vide et alerte qui dit quoi faire, sans rien éc
     const r = lireListe(faux(brut));
     assert.deepEqual(r.jeux, []);
     assert.match(r.alerte, /abîmée/);
+    // Ce que l'écran promet doit exister : l'ajout suivant écrase le texte abîmé, et la seule réparation offerte est de restaurer une sauvegarde.
+    assert.match(r.alerte, /écrasera/);
+    assert.match(r.alerte, /restaure d'abord une sauvegarde dans Réglages/);
+    assert.doesNotMatch(r.alerte, /vide-la|exporte-la/);
   }
   const casse = { getItem() { throw new Error('x'); } };
   assert.match(lireListe(casse).alerte, /illisible/);
