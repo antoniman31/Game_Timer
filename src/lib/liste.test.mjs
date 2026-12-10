@@ -6,8 +6,9 @@ const faux = (init) => { const m = new Map(init ? [[CLE, init]] : []); return { 
 const jeu = (id, plateformes = ['PC']) => ({ igdbId: id, titre: `Jeu ${id}`, jaquette: 'co4jni', source: 'igdb', ecartees: 0, sorties: plateformes.map((p) => ({ plateforme: p, date: '2027-03-12', precision: 'jour', region: 'europe' })) });
 const MACHINES = ['Switch 2', 'Xbox Series', 'PC'];
 
-test('liste absente : vide, sans alerte', () => {
+test('liste absente ou saine : pas de texte brut à garder', () => {
   assert.deepEqual(lireListe(faux()), { jeux: [], ecartees: 0, alerte: '' });
+  assert.equal(lireListe(faux('[]')).brut, undefined);
 });
 
 test('stockage corrompu : liste vide et alerte qui dit quoi faire, sans rien écraser', () => {
@@ -15,10 +16,10 @@ test('stockage corrompu : liste vide et alerte qui dit quoi faire, sans rien éc
     const r = lireListe(faux(brut));
     assert.deepEqual(r.jeux, []);
     assert.match(r.alerte, /abîmée/);
-    // Ce que l'écran promet doit exister : l'ajout suivant écrase le texte abîmé, et la seule réparation offerte est de restaurer une sauvegarde.
-    assert.match(r.alerte, /écrasera/);
-    assert.match(r.alerte, /restaure d'abord une sauvegarde dans Réglages/);
-    assert.doesNotMatch(r.alerte, /vide-la|exporte-la/);
+    // Le texte abîmé est rendu tel quel : l'appli en garde une copie avant la première écriture.
+    assert.equal(r.brut, brut);
+    assert.match(r.alerte, /copie est gardée dans Réglages › Sauvegarde/);
+    assert.doesNotMatch(r.alerte, /vide-la|exporte-la|écrasera/);
   }
   const casse = { getItem() { throw new Error('x'); } };
   assert.match(lireListe(casse).alerte, /illisible/);

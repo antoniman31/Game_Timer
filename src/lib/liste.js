@@ -42,14 +42,18 @@ export function pourRelais(jeu) {
   return copie;
 }
 
+export const ALERTE_ABIMEE = 'Liste abîmée, non chargée : une copie est gardée dans Réglages › Sauvegarde.';
+
 // Lit la liste ; renvoie aussi le nombre d'entrées écartées et une alerte si le stockage est illisible.
 export function lireListe(stockage = globalThis.localStorage) {
   let brut;
   try { brut = stockage.getItem(CLE); } catch { return { jeux: [], ecartees: 0, alerte: "Stockage illisible, liste non chargée : autorise le stockage du site, puis recharge." }; }
   if (brut === null) return { jeux: [], ecartees: 0, alerte: '' };
   let donnees;
-  try { donnees = JSON.parse(brut); } catch { return { jeux: [], ecartees: 0, alerte: "Liste abîmée, non chargée : ajouter un jeu l'écrasera, restaure d'abord une sauvegarde dans Réglages." }; }
-  if (!Array.isArray(donnees)) return { jeux: [], ecartees: 0, alerte: "Liste abîmée, non chargée : ajouter un jeu l'écrasera, restaure d'abord une sauvegarde dans Réglages." };
+  // Texte abîmé : on le rend tel quel (`brut`) pour que l'appli en garde une copie avant la première écriture ; le message suppose
+  // que cette copie réussit, `alerteAbimee` (sauvegarde.js) le corrige si ce n'est pas le cas.
+  try { donnees = JSON.parse(brut); } catch { return { jeux: [], ecartees: 0, alerte: ALERTE_ABIMEE, brut }; }
+  if (!Array.isArray(donnees)) return { jeux: [], ecartees: 0, alerte: ALERTE_ABIMEE, brut };
   const vus = new Set();
   const jeux = [];
   for (const e of donnees) {
