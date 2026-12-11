@@ -87,6 +87,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 
 .choix { display: flex; flex-wrap: wrap; gap: var(--e-2); }
 .bouton {
+  max-width: 100%; overflow-wrap: anywhere; /* un libellé long retourne à la ligne, même mot compris, au lieu de déborder à 200 % */
   min-height: var(--tap); min-width: var(--tap); padding: 0 var(--e-4); font: inherit; color: var(--text);
   background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-pilule); cursor: pointer;
 }
@@ -96,7 +97,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 
 /* Signature AM.31 (règle commune « Interface »), reprise de game-library. */
 .signature { display: grid; justify-items: center; gap: 2px; margin-top: var(--e-3); }
-.signature p { margin: 0; }
+.signature p { margin: 0; max-width: 100%; text-align: center; overflow-wrap: anywhere; }
 .signature__texte b { color: var(--accent); font-weight: 700; }
 .signature__version { font-size: 0.75rem; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: var(--dim); }
 .am31 { --am31-contour: color-mix(in srgb, var(--accent-fond) 58%, black); --am31-remplissage: color-mix(in srgb, var(--accent-fond) 72%, white);
@@ -193,7 +194,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 
 /* Navigation : barre du bas sur téléphone, rail à gauche dès 600 px (même schéma que Bricks_List). */
 .nav { position: fixed; z-index: 10; inset: auto 0 0 0; display: flex; padding-bottom: env(safe-area-inset-bottom); background: var(--panel); border-top: 1px solid var(--line); }
-.nav__item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-1); min-height: var(--barre-basse); border: 0; background: transparent; color: var(--dim); font: inherit; font-size: 0.75rem; cursor: pointer; }
+.nav__item { flex: 1; min-width: 0; padding: 0 2px; text-align: center; overflow-wrap: anywhere; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-1); min-height: var(--barre-basse); border: 0; background: transparent; color: var(--dim); font: inherit; font-size: 0.75rem; cursor: pointer; }
 .nav__icone { display: grid; place-items: center; width: 56px; height: 28px; border-radius: 14px; }
 .nav__item[aria-current='page'] { color: var(--text); font-weight: 600; }
 .nav__item[aria-current='page'] .nav__icone { background: var(--accent-conteneur); color: var(--sur-accent-conteneur); }
@@ -326,5 +327,8 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .apercu p { margin: 0; }
 .apercu > .bouton { justify-self: start; }
 .vide p { margin: 0 0 var(--e-3); }
+/* Écran très étroit (zoom 200 %) : « sauvegarde » ne tient pas à côté de l'icône, qui passe au-dessus plutôt que de casser le mot. */
+.vide { container-type: inline-size; }
+@container (max-width: 11rem) { .vide .bouton--avec-icone { flex-direction: column; gap: var(--e-1); } }
 /* Le champ fichier est masqué (un vrai bouton l'ouvre), mais il garde la taille de texte de l'appli : un champ sous 16 px fait zoomer Safari iOS. */
 input[type='file'] { font-size: 1rem; }

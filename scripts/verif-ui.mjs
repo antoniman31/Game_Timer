@@ -52,7 +52,9 @@ const LARGEURS = (process.env.LARGEURS || '360,412,900').split(',').map(Number);
 const THEMES = (process.env.THEMES || 'dark,light').split(',');
 // Zoom et texte agrandi à 200 % (WCAG 1.4.4 et 1.4.10) : un écran de 412 px zoomé à 200 % fait 206 px de large, et la taille de texte
 // du système multiplie le rem. Ces deux passages complets s'ajoutent aux six combinaisons, sauf si on restreint le passage à la main.
-const EXTRAS = process.env.LARGEURS || process.env.THEMES ? [] : [[206, 'dark', 1], [412, 'dark', 2]];
+// Quatrième valeur : police large de sécurité. Le `system-ui` de la machine qui mesure change d'un poste à l'autre (Inter ici, DejaVu Sans
+// dans la CI) ; DejaVu Sans est plus large que Roboto ou Samsung One, donc ce qui tient avec elle tient sur le S26.
+const EXTRAS = process.env.LARGEURS || process.env.THEMES ? [] : [[206, 'dark', 1, true], [412, 'dark', 2, true]];
 const ECRANS = [...LARGEURS.flatMap((l) => THEMES.map((t) => [l, t, 1])), ...EXTRAS];
 const MAINTENANT = '2027-06-01T10:00:00Z'; // horloge fixée : les compteurs et les groupes de l'agenda sont les mêmes à chaque passage
 
@@ -124,6 +126,14 @@ const mesurer = ({ hauteur, largeur, texte, champ, ecart, contraste, barre }) =>
 
   return {
     debordement: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    // Les éléments qui dépassent à droite, hors de ceux qui défilent ou sont rognés par un parent : sans eux, un constat de débordement
+    // ne dit pas quoi corriger (et la police de la machine qui mesure change les largeurs).
+    depassent: [...document.querySelectorAll('body *')].filter((el) => {
+      const b = el.getBoundingClientRect();
+      if (!b.width || b.right <= document.documentElement.clientWidth + 0.5) return false;
+      for (let p = el.parentElement; p; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') return false;
+      return true;
+    }).slice(0, 6).map((el) => `${el.tagName.toLowerCase()}.${String(el.className?.baseVal ?? el.className).split(' ')[0]} ${Math.round(el.getBoundingClientRect().left)}→${Math.round(el.getBoundingClientRect().right)} px`),
     // Deux commandes flottantes qui se disputent les mêmes pixels (collision d'un « + » et d'un « Annuler », chez game-library).
     recouvertes: (() => {
       const cibles = [...document.querySelectorAll('button, a[href], [role="button"]')].filter(flottante).map((el) => [el, el.getBoundingClientRect()]).filter(([, r]) => visible(r));
@@ -223,10 +233,11 @@ async function contexte({ largeur, theme, mouvementReduit = false, contrasteForc
   return { ctx, page, erreurs };
 }
 
-for (const [largeur, theme, echelle] of ECRANS) {
+for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
   const { ctx, page, erreurs } = await contexte({ largeur, theme });
   // Le texte agrandi est simulé sur la taille racine, comme le fait le réglage de taille de police d'Android dans Chrome.
-  if (echelle !== 1) await page.addInitScript((e) => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = `html { font-size: ${e * 100}%; }`; document.head.appendChild(st); }); }, echelle);
+  const styleExtreme = `${echelle !== 1 ? `html { font-size: ${echelle * 100}%; }` : ''}${policeLarge ? ` :root:root:root { --police: 'DejaVu Sans', sans-serif; }` : ''}`;
+  if (styleExtreme) await page.addInitScript((css) => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }); }, styleExtreme);
   const taille = echelle === 1 ? `${largeur}px` : `${largeur}px ×${echelle}`;
   await page.goto(URL_APP, { waitUntil: 'networkidle' });
   await page.waitForSelector('.hero');
@@ -291,7 +302,7 @@ for (const [largeur, theme, echelle] of ECRANS) {
     const r = await page.evaluate(mesurer, { hauteur: PLANCHERS.hauteur, largeur: PLANCHERS.largeur, texte: PLANCHERS.texte, champ: PLANCHERS.champ, ecart: PLANCHERS.ecart, contraste: PLANCHERS.contraste, barre: BARRE_GESTES });
     const ou = `${taille} ${theme} · ${nomEtape}`;
     if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/${largeur}${echelle === 1 ? '' : `x${echelle}`}-${theme}-${instantane(nomEtape)}.jpg`, type: 'jpeg', quality: 70 });
-    if (r.debordement) signaler(ou, 'la page déborde horizontalement', []);
+    if (r.debordement) signaler(ou, 'la page déborde horizontalement', r.depassent);
     if (r.recouvertes.length) signaler(ou, `${r.recouvertes.length} commande(s) flottante(s) qui se chevauchent`, r.recouvertes);
     if (r.cibles.length) signaler(ou, `${r.cibles.length} cible(s) sous ${PLANCHERS.hauteur}×${PLANCHERS.largeur} px`, r.cibles);
     if (r.textes.length) signaler(ou, `texte sous ${PLANCHERS.texte} px`, r.textes);
