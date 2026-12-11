@@ -87,6 +87,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 
 .choix { display: flex; flex-wrap: wrap; gap: var(--e-2); }
 .bouton {
+  max-width: 100%; overflow-wrap: anywhere; /* un libellé long retourne à la ligne, même mot compris, au lieu de déborder à 200 % */
   min-height: var(--tap); min-width: var(--tap); padding: 0 var(--e-4); font: inherit; color: var(--text);
   background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-pilule); cursor: pointer;
 }
@@ -96,7 +97,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 
 /* Signature AM.31 (règle commune « Interface »), reprise de game-library. */
 .signature { display: grid; justify-items: center; gap: 2px; margin-top: var(--e-3); }
-.signature p { margin: 0; }
+.signature p { margin: 0; max-width: 100%; text-align: center; overflow-wrap: anywhere; }
 .signature__texte b { color: var(--accent); font-weight: 700; }
 .signature__version { font-size: 0.75rem; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: var(--dim); }
 .am31 { --am31-contour: color-mix(in srgb, var(--accent-fond) 58%, black); --am31-remplissage: color-mix(in srgb, var(--accent-fond) 72%, white);
@@ -128,9 +129,10 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .suggestion { display: flex; gap: var(--e-3); width: 100%; min-height: var(--tap); padding: var(--e-2); text-align: left; font: inherit; color: var(--text); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); cursor: pointer; }
 .suggestion__texte, .jeu__texte { display: grid; gap: var(--e-1); align-content: start; min-width: 0; }
 .suggestion img, .jeu img, .sans-jaquette { flex: none; width: 45px; height: 64px; border-radius: var(--r-s); object-fit: cover; background: var(--line); }
-.jeux { display: grid; gap: var(--e-3); }
+.jeux { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); }
 .jeu { display: flex; gap: var(--e-3); align-items: flex-start; }
-.jeu__texte { flex: 1; }
+/* Base de 6 rem : une colonne de texte plus étroite passe sous la jaquette au lieu de rétrécir et de laisser déborder le compteur (zoom 200 %). */
+.jeu__texte { flex: 1 1 6rem; }
 .sorties { display: grid; gap: var(--e-1); }
 .sorties li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
 .pastille { display: inline-block; padding: 0 var(--e-2); border-radius: var(--r-s); background: var(--console); color: #ffffff; font-size: 0.75rem; font-weight: 700; line-height: 1.5rem; }
@@ -168,7 +170,8 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .bouton:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* Onglets, grille, fiche, frise. */
-.barre-vue { display: grid; gap: var(--e-2); margin-bottom: var(--e-3); }
+/* minmax(0, 1fr) : sans lui la colonne prend la largeur du contenu et pousse la page hors de l'écran (texte à 200 % ou zoom). */
+.barre-vue { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); margin-bottom: var(--e-3); }
 .lien-fiche { min-height: var(--tap); padding: 0; text-align: left; font: inherit; font-weight: 700; color: var(--text); background: none; border: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
 .grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--e-3); }
 .grille__bouton { display: grid; gap: var(--e-1); align-content: start; width: 100%; height: 100%; padding: var(--e-2); text-align: left; font: inherit; color: var(--text); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-l); cursor: pointer; }
@@ -191,17 +194,25 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 
 /* Navigation : barre du bas sur téléphone, rail à gauche dès 600 px (même schéma que Bricks_List). */
 .nav { position: fixed; z-index: 10; inset: auto 0 0 0; display: flex; padding-bottom: env(safe-area-inset-bottom); background: var(--panel); border-top: 1px solid var(--line); }
-.nav__item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-1); min-height: var(--barre-basse); border: 0; background: transparent; color: var(--dim); font: inherit; font-size: 0.75rem; cursor: pointer; }
+.nav__item { flex: 1; min-width: 0; padding: 0 2px; text-align: center; overflow-wrap: anywhere; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-1); min-height: var(--barre-basse); border: 0; background: transparent; color: var(--dim); font: inherit; font-size: 0.75rem; cursor: pointer; }
 .nav__icone { display: grid; place-items: center; width: 56px; height: 28px; border-radius: 14px; }
 .nav__item[aria-current='page'] { color: var(--text); font-weight: 600; }
 .nav__item[aria-current='page'] .nav__icone { background: var(--accent-conteneur); color: var(--sur-accent-conteneur); }
 @media (min-width: 600px) {
-  body { padding-left: var(--rail); }
+  /* Zone sûre : en paysage, l'encoche est à gauche (et parfois en haut) ; le rail l'absorbe pour que ses icônes restent visibles. */
+  body { padding-left: calc(var(--rail) + env(safe-area-inset-left)); }
   .page { padding-bottom: var(--e-5); }
-  .nav { inset: 0 auto 0 0; width: var(--rail); flex-direction: column; justify-content: flex-start; gap: var(--e-2); padding: var(--e-4) 0; border-top: 0; border-right: 1px solid var(--line); }
+  .nav { inset: 0 auto 0 0; width: calc(var(--rail) + env(safe-area-inset-left)); flex-direction: column; justify-content: flex-start; gap: var(--e-2); padding: calc(var(--e-4) + env(safe-area-inset-top)) 0 var(--e-4) env(safe-area-inset-left); border-top: 0; border-right: 1px solid var(--line); }
   .nav__item { flex: none; min-height: 72px; }
 }
 @media (min-width: 600px) { .annulation { bottom: var(--e-4); } }
+
+/* Contraste élevé (Windows) : le système remplace les fonds et les couleurs de contour, donc l'état sélectionné, qui ne tenait qu'à un fond
+   teinté, disparaît. Un trait de couleur système (Highlight, jamais écrasée) le rend de nouveau visible. */
+@media (forced-colors: active) {
+  .bouton[aria-pressed='true'], .nav__item[aria-current='page'] .nav__icone { outline: 2px solid Highlight; outline-offset: -2px; }
+  .hero__point[aria-current='true'] { outline: 2px solid Highlight; }
+}
 
 /* États : survol (seulement avec une vraie souris) et appui, par couche posée sur le fond du contrôle. */
 @media (hover: hover) {
@@ -217,14 +228,22 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 /* Icône + libellé. Dans un sélecteur à segments l'icône passe au-dessus du libellé : quatre boutons à côté ne tiennent pas à 360 px sinon. */
 .bouton--avec-icone { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); }
 .choix--segments .bouton--avec-icone { flex-direction: column; gap: 2px; line-height: 1.2; font-size: 0.875rem; }
-.barre-vue__ligne { display: flex; gap: var(--e-2); }
-.bouton--bascule { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--e-2); padding: 0 var(--e-4); text-align: left; }
-.bouton--bascule__texte { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Wrap : à 200 % le bouton « Filtres » passe sous celui de l'affichage au lieu de pousser la page hors de l'écran. */
+.barre-vue__ligne { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
+.bouton--bascule { flex: 1 1 12rem; min-width: 0; display: flex; align-items: center; gap: var(--e-2); padding: 0 var(--e-4); text-align: left; }
+/* Le libellé retourne à la ligne plutôt que d'être coupé : « Affichage : … » cachait l'affichage courant, justement ce qu'il rappelle. */
+.bouton--bascule__texte { flex: 1; min-width: 0; overflow-wrap: break-word; }
+/* Zoom à 200 % sur un écran étroit : le mot « Affichage » ne tient plus à côté de l'icône et du chevron. Le mode courant (« Liste »)
+   est ce qu'il faut garder, l'étiquette seule saute. Requête de conteneur : le rem y suit la taille de texte de la page. */
+.barre-vue { container-type: inline-size; }
+@container (max-width: 9rem) {
+  .bouton--bascule__texte .dim { display: none; }
+}
 .bouton--bascule__chevron { display: grid; transition: transform 160ms; }
 .bouton--bascule[aria-expanded='true'] .bouton--bascule__chevron { transform: rotate(180deg); }
 .choix--segments[hidden] { display: none; }
 /* « Filtres » en icône seule sur la ligne de l'en-tête : avec son texte il passait sur une 2e ligne. La pastille de compte déborde du coin. */
-.bouton--filtres { position: relative; flex: none; }
+.bouton--filtres { position: relative; flex: none; margin-left: auto; }
 .bouton--filtres .compte { position: absolute; top: calc(-1 * var(--e-1)); right: calc(-1 * var(--e-1)); }
 .compte { display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding: 0 var(--e-1); border-radius: var(--r-pilule); background: var(--accent-conteneur); color: var(--sur-accent-conteneur); font-size: 0.8125rem; font-weight: 700; }
 
@@ -247,6 +266,13 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
    ferait osciller l'observateur. */
 .barre-heros { position: absolute; top: 100%; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: var(--e-2); min-height: var(--tap); padding: 0 var(--gouttiere); font: inherit; color: var(--text); background: var(--panel); border: 0; border-bottom: 1px solid var(--line); cursor: pointer; }
 .barre-heros__titre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+/* Texte à 200 % ou zoom 200 % : le titre ne garderait qu'une lettre devant les points de suspension. Mieux vaut le compteur seul
+   (le titre reste dans le nom accessible du bouton et dans le héros juste au-dessus). Requête de conteneur plutôt que de média :
+   le rem d'une requête de média ignore la taille de texte posée sur la page, celui d'une requête de conteneur la suit. */
+.entete { container-type: inline-size; }
+@container (max-width: 18rem) {
+  .barre-heros__titre, .barre-heros__titre + span { display: none; }
+}
 
 .page[data-barre] .agenda__titre { top: calc(var(--entete-hauteur) + var(--tap)); } /* sous la barre réduite quand elle est là */
 .agenda__groupe + .agenda__groupe { margin-top: var(--e-4); }
@@ -301,5 +327,8 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .apercu p { margin: 0; }
 .apercu > .bouton { justify-self: start; }
 .vide p { margin: 0 0 var(--e-3); }
+/* Écran très étroit (zoom 200 %) : « sauvegarde » ne tient pas à côté de l'icône, qui passe au-dessus plutôt que de casser le mot. */
+.vide { container-type: inline-size; }
+@container (max-width: 11rem) { .vide .bouton--avec-icone { flex-direction: column; gap: var(--e-1); } }
 /* Le champ fichier est masqué (un vrai bouton l'ouvre), mais il garde la taille de texte de l'appli : un champ sous 16 px fait zoomer Safari iOS. */
 input[type='file'] { font-size: 1rem; }

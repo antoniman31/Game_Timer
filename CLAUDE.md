@@ -41,7 +41,7 @@ liste, grille/fiche/Sortis, Discord) sont fusionnées ; reste la mise en service
 - `npm run dev`, `npm run build`, `npm run lint` (oxlint), `npm test` (`node --test`, modules et Worker) : lint et tests
   avant tout commit.
 - `CHROMIUM=/opt/pw-browsers/chromium npm run verif:ui` (construit `dist/` puis le mesure, `scripts/verif-ui.mjs`) : tactile, contraste,
-  focus, mouvement réduit, débordements, à 360, 412 et 900 px dans les deux thèmes, pour tout changement d'interface ; `CAPTURES=dossier`
+  focus, mouvement réduit, débordements, à 360, 412 et 900 px dans les deux thèmes (plus 206 px et 412 px à texte 200 %), pour tout changement d'interface ; `CAPTURES=dossier`
   garde une capture par étape, `LARGEURS=412 THEMES=dark` restreint le passage ; le job « Interface » de la CI est sauté sur une PR qui
   ne touche que des `.md`.
 - Le Worker `game-timer-proxy` se déploie par la CI (`worker.yml`), pas à la main.
