@@ -50,7 +50,10 @@ const BARRE_GESTES = 34; // hauteur de la barre de gestes d'un téléphone réce
 // LARGEURS=412 et THEMES=dark restreignent le passage (utile pour essayer un correctif) ; sans eux, les six combinaisons.
 const LARGEURS = (process.env.LARGEURS || '360,412,900').split(',').map(Number);
 const THEMES = (process.env.THEMES || 'dark,light').split(',');
-const ECRANS = LARGEURS.flatMap((l) => THEMES.map((t) => [l, t]));
+// Zoom et texte agrandi à 200 % (WCAG 1.4.4 et 1.4.10) : un écran de 412 px zoomé à 200 % fait 206 px de large, et la taille de texte
+// du système multiplie le rem. Ces deux passages complets s'ajoutent aux six combinaisons, sauf si on restreint le passage à la main.
+const EXTRAS = process.env.LARGEURS || process.env.THEMES ? [] : [[206, 'dark', 1], [412, 'dark', 2]];
+const ECRANS = [...LARGEURS.flatMap((l) => THEMES.map((t) => [l, t, 1])), ...EXTRAS];
 const MAINTENANT = '2027-06-01T10:00:00Z'; // horloge fixée : les compteurs et les groupes de l'agenda sont les mêmes à chaque passage
 
 // --- Données d'exemple : de quoi faire apparaître chaque état (héros, agenda, dates vagues, sortis, hors machines, fiche complète). ---
@@ -187,8 +190,8 @@ const signaler = (ou, quoi, details) => { constats++; console.log(`✕ ${ou} —
 const nav = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const instantane = (n) => n.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
 
-async function contexte({ largeur, theme, mouvementReduit = false }) {
-  const ctx = await nav.newContext({ viewport: { width: largeur, height: 800 }, serviceWorkers: 'block', colorScheme: theme, hasTouch: true, deviceScaleFactor: 2, reducedMotion: mouvementReduit ? 'reduce' : 'no-preference' });
+async function contexte({ largeur, theme, mouvementReduit = false, contrasteForce = false }) {
+  const ctx = await nav.newContext({ viewport: { width: largeur, height: 800 }, serviceWorkers: 'block', colorScheme: theme, hasTouch: true, deviceScaleFactor: 2, reducedMotion: mouvementReduit ? 'reduce' : 'no-preference', forcedColors: contrasteForce ? 'active' : 'none' });
   const page = await ctx.newPage();
   const erreurs = [];
   page.on('pageerror', (e) => erreurs.push(String(e)));
@@ -220,8 +223,11 @@ async function contexte({ largeur, theme, mouvementReduit = false }) {
   return { ctx, page, erreurs };
 }
 
-for (const [largeur, theme] of ECRANS) {
+for (const [largeur, theme, echelle] of ECRANS) {
   const { ctx, page, erreurs } = await contexte({ largeur, theme });
+  // Le texte agrandi est simulé sur la taille racine, comme le fait le réglage de taille de police d'Android dans Chrome.
+  if (echelle !== 1) await page.addInitScript((e) => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = `html { font-size: ${e * 100}%; }`; document.head.appendChild(st); }); }, echelle);
+  const taille = echelle === 1 ? `${largeur}px` : `${largeur}px ×${echelle}`;
   await page.goto(URL_APP, { waitUntil: 'networkidle' });
   await page.waitForSelector('.hero');
 
@@ -239,9 +245,10 @@ for (const [largeur, theme] of ECRANS) {
   const navBouton = (nomVue) => page.locator('nav[aria-label="Sections"]').getByRole('button', { name: new RegExp(`^${nomVue}`) });
   const vue = (nomVue) => async () => { await fermerTout(); await navBouton(nomVue).click(); };
   // Le bloc « Affichage » est replié par défaut (et son état mémorisé) : ses quatre boutons n'existent à l'écran que déplié.
-  const basculeAffichage = () => page.getByRole('button', { name: /^Affichage/ });
+  // Trouvé par ce qu'il contrôle : à 206 px l'étiquette « Affichage : » saute et le nom du bouton ne commence plus par ce mot.
+  const basculeAffichage = () => page.locator('button[aria-controls="choix-affichage"]');
   const regler = async (ouvert) => { const b = basculeAffichage(); if ((await b.getAttribute('aria-expanded') === 'true') !== ouvert) await b.click(); };
-  const mode = (m) => async () => { await fermerTout(); await navBouton('À venir').click(); await regler(true); await page.getByRole('button', { name: m, exact: true }).click(); };
+  const mode = (m) => async () => { await fermerTout(); await navBouton('À venir').click(); await regler(true); await page.getByRole('group', { name: 'Affichage' }).getByRole('button', { name: m, exact: true }).click(); };
 
   // Fichier de sauvegarde au format de l'appli : la liste de départ, plus (si demandé) un jeu qui n'y est pas.
   const choisirSauvegarde = async (avecNouveau) => {
@@ -282,8 +289,8 @@ for (const [largeur, theme] of ECRANS) {
     await aller();
     await page.waitForTimeout(150);
     const r = await page.evaluate(mesurer, { hauteur: PLANCHERS.hauteur, largeur: PLANCHERS.largeur, texte: PLANCHERS.texte, champ: PLANCHERS.champ, ecart: PLANCHERS.ecart, contraste: PLANCHERS.contraste, barre: BARRE_GESTES });
-    const ou = `${largeur}px ${theme} · ${nomEtape}`;
-    if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/${largeur}-${theme}-${instantane(nomEtape)}.jpg`, type: 'jpeg', quality: 70 });
+    const ou = `${taille} ${theme} · ${nomEtape}`;
+    if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/${largeur}${echelle === 1 ? '' : `x${echelle}`}-${theme}-${instantane(nomEtape)}.jpg`, type: 'jpeg', quality: 70 });
     if (r.debordement) signaler(ou, 'la page déborde horizontalement', []);
     if (r.recouvertes.length) signaler(ou, `${r.recouvertes.length} commande(s) flottante(s) qui se chevauchent`, r.recouvertes);
     if (r.cibles.length) signaler(ou, `${r.cibles.length} cible(s) sous ${PLANCHERS.hauteur}×${PLANCHERS.largeur} px`, r.cibles);
@@ -296,7 +303,7 @@ for (const [largeur, theme] of ECRANS) {
   }
 
   // Focus clavier : on tabule à travers deux vues, chaque arrêt doit se voir (contour ou ombre), sinon le clavier est aveugle.
-  if (largeur === (LARGEURS.includes(412) ? 412 : LARGEURS[0])) {
+  if (echelle === 1 && largeur === (LARGEURS.includes(412) ? 412 : LARGEURS[0])) {
     for (const vueFocus of ['À venir', 'Réglages']) {
       await fermerTout();
       await page.locator('nav[aria-label="Sections"]').getByRole('button', { name: new RegExp(`^${vueFocus}`) }).click();
@@ -318,7 +325,7 @@ for (const [largeur, theme] of ECRANS) {
     }
   }
 
-  if (erreurs.length) signaler(`${largeur}px ${theme}`, 'erreur JavaScript', erreurs);
+  if (erreurs.length) signaler(`${taille} ${theme}`, 'erreur JavaScript', erreurs);
   await ctx.close();
 }
 
@@ -367,6 +374,31 @@ for (const [largeur, theme] of ECRANS) {
   await bouton('À venir').click();
   await verifier('retour par le bouton « À venir »', 'À venir · Game Timer');
   if (echecs.length) signaler('360px dark · historique', `${echecs.length} écart(s) de navigation`, echecs);
+  await ctx.close();
+}
+
+// Contraste élevé de Windows : le système écrase fonds et couleurs de contour, l'état « sélectionné » doit rester visible par un trait.
+{
+  const { ctx, page } = await contexte({ largeur: 360, theme: 'dark', contrasteForce: true });
+  await page.goto(URL_APP, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.hero');
+  const ecarts = [];
+  const trait = () => page.evaluate(() => {
+    const vu = (el) => { const st = getComputedStyle(el); return st.outlineStyle !== 'none' && parseFloat(st.outlineWidth) >= 2; };
+    const actifs = [...document.querySelectorAll('[aria-pressed="true"]')];
+    const inactifs = [...document.querySelectorAll('[aria-pressed="false"]')];
+    const icone = document.querySelector('.nav__item[aria-current="page"] .nav__icone');
+    return { nActifs: actifs.length, sansTrait: actifs.filter((e) => !vu(e)).length, inactifsAvecTrait: inactifs.filter(vu).length, navSansTrait: icone ? !vu(icone) : true };
+  });
+  for (const v of ['À venir', 'Réglages']) {
+    await page.locator('nav[aria-label="Sections"]').getByRole('button', { name: new RegExp(`^${v}`) }).click();
+    const r = await trait();
+    if (r.navSansTrait) ecarts.push(`${v} : l'onglet actif n'a pas de trait`);
+    if (r.sansTrait) ecarts.push(`${v} : ${r.sansTrait} bouton(s) sélectionné(s) sur ${r.nActifs} sans trait`);
+    if (r.inactifsAvecTrait) ecarts.push(`${v} : ${r.inactifsAvecTrait} bouton(s) non sélectionné(s) avec un trait`);
+    if (v === 'Réglages' && r.nActifs === 0) ecarts.push('Réglages : aucun bouton sélectionné trouvé, le contrôle ne mesure rien');
+  }
+  if (ecarts.length) signaler('360px dark · contraste élevé', `${ecarts.length} écart(s)`, ecarts);
   await ctx.close();
 }
 
