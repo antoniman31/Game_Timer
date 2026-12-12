@@ -2,25 +2,26 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Pastille from './Pastille.jsx'
 import { Compteur } from './Compteur.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
+import { couleurDe } from '../lib/plateformes.js'
 import { aujourdhuiParis, texteDate } from '../lib/dates.js'
 
 function Carte({ entree, maintenant, onOuvrir }) {
   const { jeu, ligne } = entree
   const jourJ = ligne.date === aujourdhuiParis(maintenant)
   const url = jaquetteDe(jeu, 'cover_big')
+  // Trait du bas : la couleur de la console quand la sortie n'en a qu'une, un trait neutre quand plusieurs consoles se la partagent.
+  const trait = ligne.cles.length === 1 ? couleurDe(ligne.cles[0]) : 'var(--bordure-champ)'
   return (
-    <li className="hero__carte etire">
-      <div className="hero__tete">
-        <div className="jaquette jaquette--petite">{url ? <img src={url} alt="" /> : null}</div>
-        <div className="hero__texte">
-          <button type="button" className="lien-etire hero__titre" onClick={() => onOuvrir(jeu)} aria-label={`Ouvrir la fiche de ${jeu.titre}`}>{jeu.titre}</button>
-          <span className="hero__date">
-            <span className="ligne__pastilles">{ligne.cles.map((cle) => <Pastille key={cle} cle={cle} />)}</span>
-            <span className="dim">{texteDate(ligne)}</span>
-            {/* Le jour J, plus de compte à rebours : « Sort aujourd'hui » à sa place. */}
-            {jourJ ? <b className="hero__jour">Sort aujourd'hui</b> : <Compteur iso={ligne.date} maintenant={maintenant} />}
-          </span>
-        </div>
+    <li className="hero__carte etire" style={{ '--console': trait }}>
+      <div className="jaquette">{url ? <img src={url} alt="" /> : null}</div>
+      <div className="hero__texte">
+        <button type="button" className="lien-etire hero__titre" onClick={() => onOuvrir(jeu)} aria-label={`Ouvrir la fiche de ${jeu.titre}`}>{jeu.titre}</button>
+        <span className="ligne__pastilles">{ligne.cles.map((cle) => <Pastille key={cle} cle={cle} />)}</span>
+        <span className="hero__date">
+          <span className="dim">{texteDate(ligne)}</span>
+          {/* Le jour J, plus de compte à rebours : « Sort aujourd'hui » à sa place. */}
+          {jourJ ? <b className="hero__jour">Sort aujourd'hui</b> : <Compteur iso={ligne.date} maintenant={maintenant} />}
+        </span>
       </div>
     </li>
   )
@@ -28,7 +29,7 @@ function Carte({ entree, maintenant, onOuvrir }) {
 
 // Héros : la prochaine sortie à date exacte, en grand ; on glisse de côté pour les suivantes (trois au plus, seulement celles des
 // 30 prochains jours). Il prévient `onHorsEcran` quand il quitte l'écran par le haut : l'en-tête montre alors la barre réduite.
-// La piste est un défileur natif (flèches du clavier comprises) ; les points sont de vrais boutons.
+// La piste est un défileur natif (flèches du clavier comprises) ; le bouton « 1/3 » passe à la sortie suivante et boucle après la dernière.
 export default function Hero({ sorties, maintenant, onOuvrir, onHorsEcran }) {
   const racine = useRef(null)
   const piste = useRef(null)
@@ -50,7 +51,9 @@ export default function Hero({ sorties, maintenant, onOuvrir, onHorsEcran }) {
     const p = piste.current
     const carte = p?.children[indice]
     if (!carte) return undefined
-    const caler = () => { p.style.height = `${carte.offsetHeight}px` }
+    // La piste a une marge haute (la jaquette dépasse de la carte) : sa hauteur = celle de la carte + ses marges.
+    const marges = () => { const st = getComputedStyle(p); return parseFloat(st.paddingTop) + parseFloat(st.paddingBottom) }
+    const caler = () => { p.style.height = `${carte.offsetHeight + marges()}px` }
     caler()
     const ro = new ResizeObserver(caler)
     ro.observe(carte)
@@ -61,14 +64,14 @@ export default function Hero({ sorties, maintenant, onOuvrir, onHorsEcran }) {
   const aller = (i) => piste.current?.children[i]?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' })
 
   return (
-    <section ref={racine} className="hero" aria-label="Prochaines sorties">
+    <section ref={racine} className={`hero${sorties.length > 1 ? ' hero--plusieurs' : ''}`} aria-label="Prochaines sorties">
       <ul ref={piste} className="hero__piste" tabIndex={0} onScroll={surDefilement}>
         {sorties.map((e) => <Carte key={`${e.jeu.source}:${e.jeu.igdbId}`} entree={e} maintenant={maintenant} onOuvrir={onOuvrir} />)}
       </ul>
       {sorties.length > 1 && (
-        <div className="hero__points">
-          {sorties.map((e, i) => <button key={`${e.jeu.source}:${e.jeu.igdbId}`} type="button" className="hero__point" aria-label={`Sortie ${i + 1} sur ${sorties.length} : ${e.jeu.titre}`} aria-current={i === indice ? 'true' : undefined} onClick={() => aller(i)} />)}
-        </div>
+        <button type="button" className="hero__compteur" aria-label={`Sortie suivante : ${indice + 1}/${sorties.length}`} onClick={() => aller((indice + 1) % sorties.length)}>
+          <span aria-hidden="true">{indice + 1}/{sorties.length}</span>
+        </button>
       )}
     </section>
   )

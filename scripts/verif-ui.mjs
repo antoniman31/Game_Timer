@@ -131,7 +131,8 @@ const mesurer = ({ hauteur, largeur, texte, champ, ecart, contraste, barre }) =>
       const p = document.querySelector('.hero__piste');
       const c = p?.children[Math.round(p.scrollLeft / (p.clientWidth || 1))];
       if (!c || !p.getBoundingClientRect().height) return 0;
-      return Math.round(p.getBoundingClientRect().height - c.getBoundingClientRect().height);
+      const st = getComputedStyle(p); // la piste a une marge haute (la jaquette dépasse) : on la retire avant de comparer
+      return Math.round(p.getBoundingClientRect().height - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom) - c.getBoundingClientRect().height);
     })(),
     // Les éléments qui dépassent à droite, hors de ceux qui défilent ou sont rognés par un parent : sans eux, un constat de débordement
     // ne dit pas quoi corriger (et la police de la machine qui mesure change les largeurs).
@@ -308,7 +309,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['À venir · agenda', async () => { await mode('Agenda')(); for (const b of await page.locator('[aria-expanded="false"]').all()) await b.click(); }],
     ['À venir · console', mode('Console')],
     // Troisième carte du héros : sa hauteur diffère de la première, la piste doit la suivre.
-    ['À venir · héros, 3e carte', async () => { await mode('Liste')(); await page.getByRole('button', { name: /^Sortie 3 sur/ }).click(); await page.waitForTimeout(700); }],
+    ['À venir · héros, 3e carte', async () => { await mode('Liste')(); const suivante = page.getByRole('button', { name: /^Sortie suivante/ }); await suivante.click(); await page.waitForTimeout(500); await suivante.click(); await page.waitForTimeout(500); }],
     ['Filtres', async () => { await fermerTout(); await mode('Liste')(); await page.getByRole('button', { name: /^Filtres/ }).click(); }],
     ['Recherche', async () => { await fermerTout(); await page.getByRole('button', { name: 'Ajouter un jeu' }).click(); }],
     ['Recherche · à la main', async () => { await page.getByRole('button', { name: 'À la main', exact: true }).first().click(); }],
