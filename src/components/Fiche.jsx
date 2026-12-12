@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import LigneSortie from './LigneSortie.jsx'
 import Icone from './Icone.jsx'
 import Frise from './Frise.jsx'
+import ImageGrande from './ImageGrande.jsx'
 import { Compteur } from './Compteur.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
 import { lignesJeu } from '../lib/lignes.js'
@@ -12,13 +13,19 @@ const LIENS = { wikipedia: (t) => `https://fr.wikipedia.org/wiki/${encodeURIComp
 const INFOS = [['developpeurs', 'Développeur'], ['editeurs', 'Éditeur'], ['modes', 'Modes de jeu']]
 
 // Description et infos du jeu, avec leur source : le texte de Wikipédia est sous licence CC BY-SA, l'attribution est donc affichée.
+// La description est coupée à 3 lignes avec « Lire la suite » : le bouton n'apparaît qu'au-delà de 140 caractères, estimation de ce
+// qui dépasse trois lignes dans la fiche (pas une mesure).
+const LONGUE = 140
 function FicheInfos({ fiche }) {
+  const [deplie, setDeplie] = useState(false)
   const lignes = INFOS.filter(([cle]) => fiche[cle].length).map(([cle, nom]) => [nom, fiche[cle].join(', ')])
   if (fiche.serie) lignes.push(['Série', fiche.serie])
   const s = fiche.source
+  const longue = fiche.description.length > LONGUE
   return (
     <section className="fiche__infos" aria-label="Description du jeu">
-      {fiche.description && <p className="fiche__description">{fiche.description}</p>}
+      {fiche.description && <p id="fiche-description" className={`fiche__description${longue && !deplie ? ' fiche__description--coupee' : ''}`}>{fiche.description}</p>}
+      {fiche.description && longue && <button type="button" className="bouton bouton--tonal" aria-expanded={deplie} aria-controls="fiche-description" onClick={() => setDeplie(!deplie)}>{deplie ? 'Réduire' : 'Lire la suite'}</button>}
       {lignes.length > 0 && <dl>{lignes.map(([nom, valeur]) => <div key={nom}><dt>{nom}</dt><dd>{valeur}</dd></div>)}</dl>}
       {s && (
         <p className="dim">Source : {s.nom === 'wikipedia' && s.titre
@@ -29,10 +36,16 @@ function FicheInfos({ fiche }) {
   )
 }
 
-// Fiche d'un jeu : une ligne par console avec sa date et son compteur, puis la frise des 14 prochains jours pour la sortie la
-// plus proche (du texte au-delà). C'est un <dialog> natif : le focus y reste, Échap le ferme.
+const ONGLETS = [['sorties', 'Sorties'], ['apropos', 'À propos'], ['gerer', 'Gérer']]
+
+// Fiche d'un jeu en trois onglets (Sorties, À propos, Gérer) sous un en-tête fixe : jaquette (un bouton qui l'ouvre en grand), titre et
+// compte à rebours de la sortie la plus proche. Sorties : une ligne par console avec sa date et son compteur, puis la frise des 14
+// prochains jours (du texte au-delà). C'est un <dialog> natif : le focus y reste, Échap le ferme.
 export default function Fiche({ jeu, machines, region, maintenant, onFermer, onRetirer, onModifier }) {
   const ref = useRef(null)
+  const refsOnglets = useRef([])
+  const [onglet, setOnglet] = useState('sorties') // la fiche s'ouvre toujours sur les sorties
+  const [zoom, setZoom] = useState(false)
   useEffect(() => {
     const d = ref.current
     if (d && !d.open) d.showModal()
@@ -46,37 +59,63 @@ export default function Fiche({ jeu, machines, region, maintenant, onFermer, onR
   const proche = parConsole.filter((l) => aCompteARebours(l) && l.date >= aujourdhui).sort((a, b) => a.date.localeCompare(b.date))[0]
   const message = proche ? texteMessage(prochainMessage(proche.date, maintenant), maintenant) : ''
   const url = jaquetteDe(jeu, 'cover_big')
+  // IGDB propose une taille « 1080p » (1920 × 1080, doc « Images ») : la jaquette y est rendue à 1080 px de haut. Les autres sources n'ont qu'une image.
+  const urlGrande = jaquetteDe(jeu, '1080p')
+
+  // Onglets : flèches gauche et droite, début et fin ; seul l'onglet actif est dans l'ordre de tabulation.
+  const touche = (e, i) => {
+    const j = { ArrowRight: (i + 1) % ONGLETS.length, ArrowLeft: (i - 1 + ONGLETS.length) % ONGLETS.length, Home: 0, End: ONGLETS.length - 1 }[e.key]
+    if (j === undefined) return
+    e.preventDefault()
+    setOnglet(ONGLETS[j][0])
+    refsOnglets.current[j]?.focus()
+  }
 
   return (
     <dialog ref={ref} className="fiche" aria-labelledby="t-fiche" onClose={onFermer} onClick={(e) => { if (e.target === ref.current) onFermer() }}>
       <div className="fiche__contenu">
         <div className="fiche__tete">
-          <div className="jaquette">{url ? <img src={url} alt="" /> : null}</div>
-          <div>
+          {url ? (
+            <button type="button" className="jaquette jaquette--bouton" aria-label="Agrandir la jaquette" onClick={() => setZoom(true)}><img src={url} alt="" /></button>
+          ) : <div className="jaquette" />}
+          <div className="fiche__titre">
             <h2 id="t-fiche">{jeu.titre}</h2>
+            {proche && <p className="fiche__compte">{texteDate(proche)} · <Compteur iso={proche.date} maintenant={maintenant} /></p>}
             {jeu.horsMachines && <p className="dim">Hors de tes machines</p>}
             {jeu.source === 'manuel' && <p className="dim">Ajouté à la main</p>}
             {jeu.modifie && <p className="dim">Dates figées : IGDB ne les écrase plus.</p>}
           </div>
+          <button type="button" className="bouton bouton--tonal bouton--icone" aria-label="Fermer" onClick={onFermer}><Icone nom="fermer" /></button>
         </div>
-        {jeu.fiche && <FicheInfos fiche={jeu.fiche} />}
-        <ul className="sorties">
-          {parConsole.map((l) => <LigneSortie key={l.cles[0]} ligne={l} maintenant={maintenant} />)}
-        </ul>
-        {proche && (
-          <div className="fiche__frise">
-            <h3>Prochaine sortie : {texteDate(proche)}</h3>
-            <Frise iso={proche.date} maintenant={maintenant} />
-            <p className="dim">Dans <Compteur iso={proche.date} maintenant={maintenant} /></p>
-            {message && <p className="dim">Prochain message Discord : {message}</p>}
+        <div className="onglets" role="tablist" aria-label="Sections de la fiche">
+          {ONGLETS.map(([cle, nom], i) => (
+            <button key={cle} ref={(el) => { refsOnglets.current[i] = el }} type="button" role="tab" id={`onglet-${cle}`} className="onglet" aria-selected={onglet === cle} aria-controls={`panneau-${cle}`} tabIndex={onglet === cle ? 0 : -1} onClick={() => setOnglet(cle)} onKeyDown={(e) => touche(e, i)}>{nom}</button>
+          ))}
+        </div>
+        <div role="tabpanel" id="panneau-sorties" aria-labelledby="onglet-sorties" className="fiche__panneau" hidden={onglet !== 'sorties'}>
+          <ul className="sorties">
+            {parConsole.map((l) => <LigneSortie key={l.cles[0]} ligne={l} maintenant={maintenant} />)}
+          </ul>
+          {proche && (
+            <div className="fiche__frise">
+              <h3>Prochaine sortie : {texteDate(proche)}</h3>
+              <Frise iso={proche.date} maintenant={maintenant} />
+              {message && <p className="dim">Prochain message Discord : {message}</p>}
+            </div>
+          )}
+        </div>
+        <div role="tabpanel" id="panneau-apropos" aria-labelledby="onglet-apropos" className="fiche__panneau" hidden={onglet !== 'apropos'}>
+          {jeu.fiche ? <FicheInfos fiche={jeu.fiche} /> : <p className="dim">Pas de description pour ce jeu. Ajoute-en une depuis Gérer › Modifier › Compléter la fiche.</p>}
+        </div>
+        <div role="tabpanel" id="panneau-gerer" aria-labelledby="onglet-gerer" className="fiche__panneau" hidden={onglet !== 'gerer'}>
+          <div className="choix">
+            <button type="button" className="bouton bouton--plein bouton--avec-icone" onClick={() => onModifier(jeu)}><Icone nom="modifier" /> Modifier</button>
+            <button type="button" className="bouton bouton--risque bouton--avec-icone" onClick={() => { onRetirer(jeu); onFermer() }}><Icone nom="supprimer" /> Supprimer</button>
           </div>
-        )}
-        <div className="choix">
-          <button type="button" className="bouton bouton--tonal bouton--avec-icone" onClick={onFermer}><Icone nom="fermer" /> Fermer</button>
-          <button type="button" className="bouton bouton--plein bouton--avec-icone" onClick={() => onModifier(jeu)}><Icone nom="modifier" /> Modifier</button>
-          <button type="button" className="bouton bouton--risque bouton--avec-icone" onClick={() => { onRetirer(jeu); onFermer() }}><Icone nom="supprimer" /> Supprimer</button>
+          <p className="dim">Supprimer garde 5 secondes pour annuler.</p>
         </div>
       </div>
+      {zoom && urlGrande && <ImageGrande url={urlGrande} titre={jeu.titre} onFermer={() => setZoom(false)} />}
     </dialog>
   )
 }
