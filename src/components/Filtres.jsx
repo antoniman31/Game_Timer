@@ -4,7 +4,7 @@ import Segments from './Segments.jsx'
 const TRIS = [['proche', 'Sortie proche'], ['titre', 'Titre'], ['ajout', 'Ajout']]
 
 // Tri et filtre par console, dans la feuille « Filtres ». Le filtre actif prend la couleur de sa console (--console), « Toutes » celle
-// de l'accent. L'agenda n'a pas de tri (il groupe par date) ; « Par console » n'a ni tri ni filtre (ses boutons font le filtre).
+// de l'accent. « Par console » n'a ni tri ni filtre (ses boutons font le filtre).
 export default function Filtres({ machines, filtre, onFiltre, tri, onTri, avecTri = true, avecConsole = true }) {
   return (
     <div className="filtres">

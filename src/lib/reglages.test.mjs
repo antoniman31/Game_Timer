@@ -71,15 +71,32 @@ test('clé RAWG : round-trip, caractères étrangers refusés, vide efface, stoc
   assert.equal(ecrireCleRawg('abc', { setItem() { throw new Error('x'); } }).ok, false);
 });
 
-test('affichage : liste par défaut, grille mémorisée, valeur inconnue = liste', () => {
+test('affichage : un choix par écran, liste dans « À venir » et grille dans « Sortis » par défaut', () => {
   const s = faux();
-  assert.equal(lireAffichage(s), 'liste');
-  ecrireAffichage('grille', s); assert.equal(lireAffichage(s), 'grille');
-  ecrireAffichage('liste', s); assert.equal(s.getItem('gt_affichage'), null);
-  assert.equal(lireAffichage(faux({ gt_affichage: 'mosaique' })), 'liste');
-  assert.equal(ecrireAffichage('grille', { setItem() { throw new Error('x'); } }).ok, false);
-  for (const m of ['agenda', 'console']) { ecrireAffichage(m, s); assert.equal(lireAffichage(s), m, m); }
-  ecrireAffichage('inconnu', s); assert.equal(lireAffichage(s), 'liste', 'une valeur inconnue n\'est jamais écrite telle quelle');
+  assert.equal(lireAffichage('avenir', s), 'liste');
+  assert.equal(lireAffichage('sortis', s), 'grille');
+  ecrireAffichage('avenir', 'grille', s);
+  assert.equal(lireAffichage('avenir', s), 'grille');
+  assert.equal(lireAffichage('sortis', s), 'grille', 'le choix de « À venir » ne touche pas « Sortis »');
+  ecrireAffichage('sortis', 'liste', s);
+  assert.equal(lireAffichage('sortis', s), 'liste');
+  assert.equal(lireAffichage('avenir', s), 'grille', 'le choix de « Sortis » ne touche pas « À venir »');
+  ecrireAffichage('avenir', 'liste', s); assert.equal(s.getItem('gt_affichage'), null, 'le défaut de « À venir » n\'est pas écrit');
+  ecrireAffichage('sortis', 'grille', s); assert.equal(s.getItem('gt_affichage_sortis'), null, 'le défaut de « Sortis » n\'est pas écrit');
+  assert.equal(ecrireAffichage('avenir', 'grille', { setItem() { throw new Error('x'); } }).ok, false);
+});
+
+test('affichage : la console n\'existe que dans « À venir », l\'agenda n\'existe plus, une valeur inconnue = défaut de l\'écran', () => {
+  const s = faux();
+  ecrireAffichage('avenir', 'console', s); assert.equal(lireAffichage('avenir', s), 'console');
+  ecrireAffichage('sortis', 'console', s); assert.equal(lireAffichage('sortis', s), 'grille', 'pas de console dans « Sortis »');
+  assert.equal(s.getItem('gt_affichage_sortis'), null, 'une valeur refusée n\'est jamais écrite telle quelle');
+  // Ancien réglage d'Antoni : « Agenda » a disparu, la liste prend le relais.
+  assert.equal(lireAffichage('avenir', faux({ gt_affichage: 'agenda' })), 'liste');
+  assert.equal(lireAffichage('sortis', faux({ gt_affichage_sortis: 'agenda' })), 'grille');
+  assert.equal(lireAffichage('avenir', faux({ gt_affichage: 'mosaique' })), 'liste');
+  assert.equal(lireAffichage('sortis', faux({ gt_affichage_sortis: 'console' })), 'grille');
+  ecrireAffichage('avenir', 'inconnu', s); assert.equal(lireAffichage('avenir', s), 'liste');
 });
 
 test('bloc affichage : replié par défaut, ouvert mémorisé, valeur inconnue = replié', () => {

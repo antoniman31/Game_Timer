@@ -46,6 +46,7 @@ export const CLE_REGION = 'gt_region';
 export const CLE_CLES = 'gt_keys';
 export const CLE_AFFICHAGE = 'gt_affichage';
 export const CLE_AFFICHAGE_OUVERT = 'gt_affichage_ouvert';
+export const CLE_AFFICHAGE_SORTIS = 'gt_affichage_sortis';
 export const CLE_SAUVEGARDE = 'gt_derniere_sauvegarde';
 
 const lire = (cle, stockage) => { try { return stockage.getItem(cle); } catch { return null; } };
@@ -58,11 +59,20 @@ export const ecrireFiltre = (cle, stockage = globalThis.localStorage) => ecrire(
 export const lireRegion = (stockage = globalThis.localStorage) => (lire(CLE_REGION, stockage) === 'monde' ? 'monde' : 'europe');
 export const ecrireRegion = (region, stockage = globalThis.localStorage) => ecrire(CLE_REGION, region === 'monde' ? 'monde' : '', stockage);
 
-// Modes d'affichage de « À venir » ; une valeur inconnue (stockage abîmé, ancienne version) retombe sur la liste.
-export const AFFICHAGES = ['liste', 'grille', 'agenda', 'console'];
-export const affichageValide = (v) => (AFFICHAGES.includes(v) ? v : 'liste');
-export const lireAffichage = (stockage = globalThis.localStorage) => affichageValide(lire(CLE_AFFICHAGE, stockage));
-export const ecrireAffichage = (mode, stockage = globalThis.localStorage) => ecrire(CLE_AFFICHAGE, mode === 'liste' ? '' : affichageValide(mode), stockage);
+// Mode d'affichage, un choix par écran : la console regroupe des sorties à venir, elle n'a donc pas de sens dans « Sortis »
+// (l'ancien « Agenda », identique à la liste, a disparu). Une valeur inconnue (stockage abîmé, ancienne version, réglage d'un autre écran)
+// retombe sur le défaut de l'écran : liste dans « À venir », grille dans « Sortis » (les jaquettes parlent plus que des dates passées).
+export const AFFICHAGES = { avenir: ['liste', 'grille', 'console'], sortis: ['liste', 'grille'] };
+export const AFFICHAGE_DEFAUT = { avenir: 'liste', sortis: 'grille' };
+const CLES_AFFICHAGE = { avenir: CLE_AFFICHAGE, sortis: CLE_AFFICHAGE_SORTIS };
+const ecran = (onglet) => (onglet === 'sortis' ? 'sortis' : 'avenir');
+export const affichageValide = (onglet, v) => { const e = ecran(onglet); return AFFICHAGES[e].includes(v) ? v : AFFICHAGE_DEFAUT[e]; };
+export const lireAffichage = (onglet, stockage = globalThis.localStorage) => affichageValide(onglet, lire(CLES_AFFICHAGE[ecran(onglet)], stockage));
+// Le défaut de l'écran n'est pas écrit : effacer la clé revient au même et garde le stockage propre.
+export const ecrireAffichage = (onglet, mode, stockage = globalThis.localStorage) => {
+  const e = ecran(onglet); const v = affichageValide(e, mode);
+  return ecrire(CLES_AFFICHAGE[e], v === AFFICHAGE_DEFAUT[e] ? '' : v, stockage);
+};
 
 // Bloc « Affichage » de « À venir » : replié par défaut (il prenait deux lignes avant la liste), l'état est mémorisé. Seule la valeur
 // '1' l'ouvre : une valeur inconnue (stockage abîmé) laisse le bloc replié.

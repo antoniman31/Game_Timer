@@ -56,9 +56,9 @@ const THEMES = (process.env.THEMES || 'dark,light').split(',');
 // dans la CI) ; DejaVu Sans est plus large que Roboto ou Samsung One, donc ce qui tient avec elle tient sur le S26.
 const EXTRAS = process.env.LARGEURS || process.env.THEMES ? [] : [[206, 'dark', 1, true], [412, 'dark', 2, true]];
 const ECRANS = [...LARGEURS.flatMap((l) => THEMES.map((t) => [l, t, 1])), ...EXTRAS];
-const MAINTENANT = '2027-06-01T10:00:00Z'; // horloge fixée : les compteurs et les groupes de l'agenda sont les mêmes à chaque passage
+const MAINTENANT = '2027-06-01T10:00:00Z'; // horloge fixée : les compteurs sont les mêmes à chaque passage
 
-// --- Données d'exemple : de quoi faire apparaître chaque état (héros, agenda, dates vagues, sortis, hors machines, fiche complète). ---
+// --- Données d'exemple : de quoi faire apparaître chaque état (héros, dates vagues, sortis, hors machines, fiche complète). ---
 const jeu = (id, titre, sorties, extra = {}) => ({ igdbId: id, titre, jaquette: 'co4jni', source: 'igdb', ajouteLe: '2027-05-01T00:00:00.000Z', horsMachines: false, sorties, ...extra });
 const s = (plateforme, date, precision = 'jour', region = 'europe') => ({ plateforme, date, precision, region });
 const LISTE = [
@@ -303,11 +303,19 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
   const ouvrirGroupe = async (nom) => { const b = groupeReglages(nom).first(); if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click(); };
   const attendreMessage = async (texte) => { try { await page.getByText(texte, { exact: true }).waitFor({ timeout: 4000 }); } catch { signaler(`${taille} ${theme} · mise à jour`, `message attendu absent : « ${texte} »`, []); } };
   const ouvrirTousLesGroupes = async () => { const fermes = page.locator('.groupe__bouton[aria-expanded="false"]'); while (await fermes.count()) await fermes.first().click(); };
-  // Le bloc « Affichage » est replié par défaut (et son état mémorisé) : ses quatre boutons n'existent à l'écran que déplié.
+  // Le bloc « Affichage » est replié par défaut (et son état mémorisé) : ses boutons n'existent à l'écran que déplié.
   // Trouvé par ce qu'il contrôle : à 206 px l'étiquette « Affichage : » saute et le nom du bouton ne commence plus par ce mot.
   const basculeAffichage = () => page.locator('button[aria-controls="choix-affichage"]');
   const regler = async (ouvert) => { const b = basculeAffichage(); if ((await b.getAttribute('aria-expanded') === 'true') !== ouvert) await b.click(); };
-  const mode = (m) => async () => { await fermerTout(); await navBouton('À venir').click(); await regler(true); await page.getByRole('radiogroup', { name: 'Affichage' }).getByRole('radio', { name: m, exact: true }).click(); };
+  const choixAffichage = () => page.getByRole('radiogroup', { name: 'Affichage' });
+  const mode = (m) => async () => { await fermerTout(); await navBouton('À venir').click(); await regler(true); await choixAffichage().getByRole('radio', { name: m, exact: true }).click(); };
+  // « Sortis » a son propre choix d'affichage (Liste ou Grille, pas de Console) ; l'étape vérifie les boutons proposés, sinon c'est un constat.
+  const modeSortis = (m, attendus) => async () => {
+    await fermerTout(); await navBouton('Sortis').click(); await regler(true);
+    const proposes = await choixAffichage().getByRole('radio').allInnerTexts();
+    if (proposes.join('|') !== attendus.join('|')) signaler(`${taille} ${theme} · affichage`, `boutons proposés : ${proposes.join(', ')} (attendus : ${attendus.join(', ')})`, []);
+    await choixAffichage().getByRole('radio', { name: m, exact: true }).click();
+  };
 
   // Fichier de sauvegarde au format de l'appli : la liste de départ, plus (si demandé) un jeu qui n'y est pas.
   const choisirSauvegarde = async (avecNouveau) => {
@@ -321,8 +329,8 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['À venir · replié', async () => { await fermerTout(); await navBouton('À venir').click(); await regler(false); }],
     ['À venir · liste', mode('Liste')],
     ['À venir · grille', mode('Grille')],
-    ['À venir · agenda', async () => { await mode('Agenda')(); for (const b of await page.locator('[aria-expanded="false"]').all()) await b.click(); }],
-    ['À venir · console', mode('Console')],
+    ['À venir · console', async () => { await mode('Console')(); const proposes = await choixAffichage().getByRole('radio').allInnerTexts();
+      if (proposes.join('|') !== 'Liste|Grille|Console') signaler(`${taille} ${theme} · affichage`, `boutons proposés : ${proposes.join(', ')} (attendus : Liste, Grille, Console)`, []); }],
     // Troisième carte du héros : sa hauteur diffère de la première, la piste doit la suivre.
     ['À venir · héros, 3e carte', async () => { await mode('Liste')(); const suivante = page.getByRole('button', { name: /^Sortie suivante/ }); await suivante.click(); await page.waitForTimeout(500); await suivante.click(); await page.waitForTimeout(500); }],
     ['Filtres', async () => { await fermerTout(); await mode('Liste')(); await page.getByRole('button', { name: /^Filtres/ }).click(); }],
@@ -370,7 +378,8 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await page.evaluate(([l]) => localStorage.setItem('gt_v1', JSON.stringify(l)), [LISTE]);
       await page.reload();
     }],
-    ['Sortis', vue('Sortis')],
+    ['Sortis · grille', modeSortis('Grille', ['Liste', 'Grille'])],
+    ['Sortis · liste', modeSortis('Liste', ['Liste', 'Grille'])],
     ['Réglages', vue('Réglages')],
     ['Réglages · tout déplié', async () => { await vue('Réglages')(); await ouvrirTousLesGroupes(); }],
     // Mise à jour de la PWA (Réglages › À propos) : page déployée identique, puis page déployée avec un fichier haché différent, puis réseau coupé.

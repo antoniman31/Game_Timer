@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { grouperAgenda, groupeDe, ligneProche, sortiesHeros, prochainMessage, texteMessage, entreesParConsole } from './agenda.js';
+import { ligneProche, sortiesHeros, prochainMessage, texteMessage, entreesParConsole } from './agenda.js';
 import { minuitParis, ajouterJours } from './dates.js';
 
 const M = ['Switch 2', 'Xbox Series', 'PC'];
@@ -8,53 +8,15 @@ const s = (plateforme, date, precision = 'jour') => ({ plateforme, date, precisi
 const jeu = (id, sorties, extra = {}) => ({ igdbId: id, source: 'igdb', titre: `J${id}`, horsMachines: false, sorties, ...extra });
 const AUJ = '2026-12-09';
 const t = (h = 12, iso = AUJ) => minuitParis(iso) + h * 3600000;
-const cle = (iso) => groupeDe({ date: iso, precision: 'jour' }, t());
 
-test('les bornes des groupes : jour 0 à 7 « semaine », 8 à 30 « mois », 31 et plus « plus tard »', () => {
-  assert.equal(cle(AUJ), 'semaine');
-  assert.equal(cle(ajouterJours(AUJ, 7)), 'semaine');
-  assert.equal(cle(ajouterJours(AUJ, 8)), 'mois');
-  assert.equal(cle(ajouterJours(AUJ, 30)), 'mois');
-  assert.equal(cle(ajouterJours(AUJ, 31)), 'plus');
-});
-
-test('les bornes tiennent les nuits de changement d\'heure (jours civils, pas millisecondes)', () => {
-  // Nuit du 27 au 28 mars 2027 (heure d'été) : 8 jours civils avant le 28/03 = le 20/03, la veille de la nuit n'est pas décalée.
-  const veille = '2027-03-20';
-  assert.equal(groupeDe({ date: '2027-03-28', precision: 'jour' }, t(23, veille)), 'mois', '8 jours civils, bien que la semaine ait 167 h');
-  assert.equal(groupeDe({ date: '2027-03-27', precision: 'jour' }, t(23, veille)), 'semaine', '7 jours civils');
-  // Nuit du 30 au 31 octobre 2027 (heure d'hiver) : une semaine de 169 h reste « semaine » à 7 jours civils.
-  assert.equal(groupeDe({ date: '2027-10-31', precision: 'jour' }, t(0, '2027-10-24')), 'semaine');
-  assert.equal(groupeDe({ date: '2027-11-01', precision: 'jour' }, t(0, '2027-10-24')), 'mois');
-});
-
-test('une date vague ou TBD n\'est jamais dans les groupes de dates exactes', () => {
-  assert.equal(groupeDe({ date: '2027-06-30', precision: 'trimestre' }, t()), 'vague');
-  assert.equal(groupeDe({ date: '2027-06-01', precision: 'mois' }, t()), 'vague');
-  assert.equal(groupeDe({ date: null, precision: 'tbd' }, t()), 'tbd');
-  assert.equal(groupeDe({ date: '2027-01-01', precision: 'tbd' }, t()), 'tbd');
-});
-
-test('l\'agenda range chaque jeu dans son groupe, trie par date puis titre et omet les groupes vides', () => {
-  const jeux = [
-    jeu(1, [s('PC', '2027-03-12')]), jeu(2, [s('PC', '2026-12-21')]), jeu(3, [s('PC', null, 'tbd')]),
-    jeu(4, [s('PC', '2027-06-30', 'trimestre')]), jeu(5, [s('PC', '2026-12-21')]), jeu(6, [s('PC', '2027-01-15')]),
-  ];
-  const g = grouperAgenda(jeux, M, t(), {});
-  assert.deepEqual(g.map((x) => x.cle), ['mois', 'plus', 'vague', 'tbd']);
-  assert.deepEqual(g[0].elements.map((e) => e.jeu.igdbId), [2, 5], 'le 21/12 est à 12 jours : « mois », triés par titre');
-  assert.deepEqual(g[1].elements.map((e) => e.jeu.igdbId), [6, 1], '15/01 puis 12/03');
-});
-
-test('un jeu déjà sorti sur une machine et vague sur l\'autre est rangé « date vague », pas « semaine »', () => {
+test('un jeu déjà sorti sur une machine et vague sur l\'autre est représenté par sa date vague, pas par la date passée', () => {
   const j = jeu(1, [s('PC', '2026-12-01'), s('Switch 2', '2027-06-30', 'trimestre')]);
   assert.equal(ligneProche(j, M, t(), {}).precision, 'trimestre');
-  assert.equal(grouperAgenda([j], M, t(), {})[0].cle, 'vague');
   assert.equal(ligneProche(jeu(2, [s('PC', '2026-12-01')]), M, t(), {}), null, 'tout est passé : plus de ligne');
 });
 
-test('un jeu hors de mes machines ou sans sortie sur elles n\'apparaît pas dans l\'agenda', () => {
-  assert.deepEqual(grouperAgenda([jeu(1, [s('PS5', '2026-12-21')])], M, t(), {}), []);
+test('un jeu sans sortie sur mes machines n\'a pas de ligne représentative', () => {
+  assert.equal(ligneProche(jeu(1, [s('PS5', '2026-12-21')]), M, t(), {}), null);
 });
 
 test('héros : les trois prochaines sorties à date exacte, même lointaines ; le filtre console est ignoré', () => {

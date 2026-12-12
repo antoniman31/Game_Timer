@@ -5,7 +5,7 @@ import { jaquetteDe } from '../lib/igdb.js'
 import { couleurDe } from '../lib/plateformes.js'
 import { aCompteARebours, texteDate } from '../lib/dates.js'
 
-// Ligne à deux étages de « À venir » (liste, agenda, par console) et de « Sortis » : le titre et le compte à rebours, puis les
+// Ligne à deux étages de « À venir » (liste, par console) et de « Sortis » : le titre et le compte à rebours, puis les
 // pastilles et la date. Le titre garde sa hauteur de texte ; la zone tactile de 48 px et plus est celle de toute la carte (lien
 // étiré, `.etire`). Un jeu à plusieurs dates montre la plus proche et « +N dates » ; le détail est dans la fiche, où l'on retire aussi le jeu.
 export default function LigneJeu({ jeu, ligne, plus = 0, consoleUnique = '', note = '', maintenant, onOuvrir }) {

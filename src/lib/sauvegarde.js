@@ -5,7 +5,7 @@ import { aujourdhuiParis, joursRestants, jourValide } from './dates.js';
 import { validerEntree, cleJeu, horsMachines, ALERTE_ABIMEE } from './liste.js';
 import { machinesValides } from './plateformes.js';
 import { triValide } from './tri.js';
-import { AFFICHAGES } from './reglages.js';
+import { AFFICHAGES, affichageValide } from './reglages.js';
 import { choixValide } from './theme.js';
 
 export const FORMAT = 'game-timer-sauvegarde';
@@ -16,12 +16,13 @@ export const LIMITE_OCTETS = 10 * 1024 * 1024;
 export const RAPPEL_JOURS = 30;
 
 // Seuls ces réglages entrent dans le fichier : une liste blanche, pour qu'une clé ajoutée plus tard n'y fuite pas par accident.
-export function reglagesPourFichier({ machines, region, tri, affichage, theme } = {}) {
+export function reglagesPourFichier({ machines, region, tri, affichage, affichageSortis, theme } = {}) {
   return {
     machines: machinesValides(machines),
     region: region === 'monde' ? 'monde' : 'europe',
     tri: triValide(tri),
-    affichage: AFFICHAGES.includes(affichage) ? affichage : 'liste',
+    affichage: affichageValide('avenir', affichage),
+    affichageSortis: affichageValide('sortis', affichageSortis),
     theme: choixValide(theme),
   };
 }
@@ -40,7 +41,11 @@ function reglagesDuFichier(r) {
   if (Array.isArray(r.machines)) sortie.machines = machinesValides(r.machines);
   if (r.region === 'monde' || r.region === 'europe') sortie.region = r.region;
   if (typeof r.tri === 'string' && triValide(r.tri) === r.tri) sortie.tri = r.tri;
-  if (AFFICHAGES.includes(r.affichage)) sortie.affichage = r.affichage;
+  // Un fichier d'avant la séparation des écrans porte « agenda » : il se restaure en liste au lieu d'être refusé. « Sortis » n'a ni
+  // console ni agenda, une valeur refusée n'y est pas reprise.
+  if (r.affichage === 'agenda') sortie.affichage = 'liste';
+  else if (AFFICHAGES.avenir.includes(r.affichage)) sortie.affichage = r.affichage;
+  if (AFFICHAGES.sortis.includes(r.affichageSortis)) sortie.affichageSortis = r.affichageSortis;
   if (typeof r.theme === 'string' && choixValide(r.theme) === r.theme) sortie.theme = r.theme;
   return Object.keys(sortie).length ? sortie : null;
 }
