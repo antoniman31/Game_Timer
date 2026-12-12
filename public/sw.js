@@ -18,6 +18,8 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   // Autre origine (API) ou autre méthode que GET : on ne touche à rien.
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  // Vérification de version (Réglages › À propos) : toujours le réseau, jamais le cache, et rien à y ranger.
+  if (url.searchParams.has('verif')) return;
   // Pages : réseau d'abord, pour qu'une nouvelle version arrive dès qu'il y a du réseau ; le cache ne sert qu'hors ligne.
   // `no-cache` : GitHub Pages sert la page avec `max-age=600`, et un simple `fetch(req)` s'en contente (jusqu'à 10 minutes
   // sans toucher au serveur, donc l'ancienne version après un déploiement). `no-cache` revalide à chaque ouverture : un 304
