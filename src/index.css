@@ -150,6 +150,11 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .ligne-jeu__titre { flex: 1 1 4.5rem; min-width: 0; overflow-wrap: anywhere; }
 .ligne-jeu__chevron { flex: none; display: grid; color: var(--dim); }
 .ligne-jeu__chevron svg { transform: rotate(-90deg); }
+/* Languette : couleur pleine du palier sur toute la hauteur de la ligne (elle prend la place du chevron), texte foncé ou blanc de l'accent plein (≥ 5,0:1). */
+.ligne-jeu__jalon { align-self: stretch; flex: none; display: grid; place-items: center; margin: calc(-1 * var(--e-2)) calc(-1 * var(--e-3)) calc(-1 * var(--e-2)) 0; padding: 0 var(--e-2); width: 4.5rem; background: var(--c); color: var(--sur-accent-plein); font-family: var(--police-marque); font-weight: 700; font-size: 0.95rem; text-align: center; }
+@media (max-width: 20rem) { .ligne-jeu__jalon { width: auto; min-width: 0; font-size: 0.8rem; } } /* sous 20 rem la languette ne doit pas prendre la moitié de la ligne */
+.palier--mois { --c: var(--p-mois); } .palier--semaine { --c: var(--p-semaine); } .palier--jours { --c: var(--p-jours); }
+.palier--heures { --c: var(--p-heures); } .palier--minutes { --c: var(--p-minutes); } .palier--sorti { --c: var(--p-sorti); }
 .jeux { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); }
 /* Base de 6 rem : une colonne de texte plus étroite passe sous la jaquette au lieu de rétrécir et de laisser déborder le compteur (zoom 200 %). */
 /* Avec la jaquette de 40 px, le compte à rebours (sans retour à la ligne) dépassait le texte de 6 px et collait « Retirer » : dans une carte il peut revenir à la ligne. */
@@ -170,7 +175,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .compteur { font-family: var(--police-marque); white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; text-shadow: var(--halo); }
 /* Étroit (206 px, texte à 200 %) : « 11 h 59 min 58 s » dépasse sa carte, que son overflow rogne. Dans une carte, le compte à rebours peut donc
    passer à la ligne entre deux unités ; il se réduit seulement s'il est déjà seul sur sa ligne. */
-.hero__date .compteur, .ligne-jeu .compteur, .grille__sortie .compteur { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+.billet__reste .compteur, .ligne-jeu .compteur, .grille__sortie .compteur { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
 .ligne-jeu .compteur { flex: 0 1 auto; }
 .compteur--mois { color: var(--p-mois); } .compteur--semaine { color: var(--p-semaine); } .compteur--jours { color: var(--p-jours); }
 .compteur--heures { color: var(--p-heures); } .compteur--minutes { color: var(--p-minutes); } .compteur--sorti { color: var(--p-sorti); }
@@ -199,6 +204,9 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .grille__jaquette { position: relative; display: block; aspect-ratio: 264 / 374; border-radius: var(--r-m); background: var(--line); overflow: hidden; }
 .grille__jaquette img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .grille__pastilles { position: absolute; top: var(--e-1); left: var(--e-1); display: flex; flex-wrap: wrap; gap: var(--e-1); max-width: calc(100% - var(--e-2)); }
+.grille__bandeau { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--e-2); padding: var(--e-1) var(--e-2); background: var(--c); color: var(--sur-accent-plein); font-family: var(--police-marque); font-weight: 700; }
+.grille__bandeau b { font-size: 0.95rem; }
+.grille__bandeau span { font-size: 0.75rem; }
 .grille__titre { overflow-wrap: anywhere; }
 .grille__sortie { display: grid; gap: 0; font-size: 0.8125rem; }
 .fiche { width: min(32rem, calc(100% - var(--e-4))); max-height: calc(100dvh - var(--e-4)); padding: 0; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); }
@@ -299,20 +307,37 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .hero { --depasse: 18px; position: relative; margin-top: var(--e-2); }
 .hero__piste { list-style: none; margin: 0; padding: var(--depasse) 0 0; display: flex; align-items: flex-start; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .hero__piste::-webkit-scrollbar { display: none; }
-.hero__carte { position: relative; flex: 0 0 100%; min-width: 0; min-height: 92px; scroll-snap-align: start; padding: var(--e-3) var(--e-3) var(--e-3) 92px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); }
+.hero__carte { position: relative; flex: 0 0 100%; min-width: 0; min-height: 92px; scroll-snap-align: start; padding: var(--e-3); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); }
 .hero__carte .jaquette { position: absolute; left: var(--e-3); top: calc(-1 * var(--depasse)); width: 66px; box-shadow: 0 8px 20px rgb(0 0 0 / 0.4); }
 .hero__carte::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 0 0 var(--r-l) var(--r-l); background: linear-gradient(90deg, var(--console), transparent); }
-.hero--plusieurs .hero__carte { padding-right: calc(var(--tap) + var(--e-4)); }
-.hero__texte { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-1); align-content: start; min-width: 0; }
+.hero__texte { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); align-content: start; min-width: 0; }
+/* La tête (titre et pastilles) laisse la place de la jaquette à gauche et du bouton « 1/3 » à droite ; sa hauteur minimale garde le billet
+   sous le bas de la jaquette (66 px de large, rapport 264:374, qui dépasse de --depasse au-dessus de la carte). */
+.hero__tete { display: grid; gap: var(--e-1); align-content: start; min-width: 0; padding-left: 80px; min-height: calc(66px * 374 / 264 - var(--depasse) - var(--e-3) + var(--e-2)); }
+.hero--plusieurs .hero__tete { padding-right: calc(var(--tap) + var(--e-4) - var(--e-3)); }
 .hero__titre { justify-self: start; max-width: 100%; font-family: var(--police-marque); font-size: 1.125rem; overflow-wrap: anywhere; }
-.hero__date { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-2); align-items: baseline; }
-.hero__date .compteur, .hero__jour { font-size: 1.25rem; }
+/* Billet : fond et texte neutres (un texte coloré sur une teinte de sa propre couleur passait sous 4,5:1) ; la couleur du palier reste sur le compteur. */
+.billet { display: flex; align-items: stretch; min-width: 0; background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; }
+.billet__date { display: grid; justify-items: center; align-content: center; flex: none; min-width: 3.6rem; padding: var(--e-1) var(--e-3); text-align: center; line-height: 1.1; }
+.billet__mois { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.billet__jour { font-family: var(--police-marque); font-size: 1.55rem; }
+.billet__an { font-size: 0.75rem; color: var(--dim); }
+.billet__reste { display: flex; flex-wrap: wrap; align-items: center; flex: 1; min-width: 0; padding: var(--e-1) var(--e-3); border-left: 2px dashed var(--bordure-champ); }
+.billet__reste .compteur, .hero__jour { font-size: 1.15rem; }
+.billet__reste > * { min-width: 0; overflow-wrap: anywhere; } /* « Sort aujourd'hui » à texte 200 % : passe à la ligne, ne dépasse pas */
 .hero__jour { font-family: var(--police-marque); color: var(--p-sorti); }
 /* Zone tactile de 48 × 48 px dans le coin de la carte ; la pastille visible est plus petite. */
 .hero__compteur { position: absolute; top: var(--depasse); right: 0; z-index: 1; display: grid; place-items: center; width: var(--tap); height: var(--tap); padding: 0; background: none; border: 0; cursor: pointer; }
 .hero__compteur span { padding: 2px var(--e-2); border-radius: var(--r-pilule); font: 700 0.75rem/1.5 var(--police-marque); background: color-mix(in srgb, var(--text) 12%, transparent); color: var(--text); }
 /* Sous 20 rem, la jaquette n'a plus la place : elle disparaît, comme dans les lignes. */
-@media (max-width: 20rem) { .hero__carte { padding-left: var(--e-3); } .hero__carte .jaquette { display: none; } }
+@media (max-width: 20rem) {
+  .hero__carte .jaquette { display: none; }
+  .hero__tete { padding-left: 0; min-height: 0; }
+  /* Le billet s'empile : la date sur une ligne, le compte à rebours dessous, plutôt que coupé lettre par lettre. */
+  .billet { flex-direction: column; }
+  .billet__date { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 0 var(--e-2); min-width: 0; text-align: left; }
+  .billet__reste { border-left: 0; border-top: 2px dashed var(--bordure-champ); }
+}
 
 /* Barre réduite : posée SOUS l'en-tête sans prendre de place (position absolue), sinon son apparition déplacerait le héros et
    ferait osciller l'observateur. */

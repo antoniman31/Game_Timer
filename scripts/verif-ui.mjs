@@ -71,6 +71,7 @@ const LISTE = [
   jeu(7, 'Golf Unknown', [s('Switch 2', null, 'tbd')]),
   jeu(8, 'Hotel Released', [s('PC', '2027-05-10')]),
   jeu(9, 'India Hors Machines', [s('PS5', '2027-07-01')], { horsMachines: true }),
+  jeu(11, 'Kilo Jour J', [s('Switch 2', '2027-06-01')]),
   { igdbId: 10, titre: 'Juliet à la main', jaquette: '', source: 'manuel', ajouteLe: '2027-05-01T00:00:00.000Z', horsMachines: false, sorties: [s('PC', '2027-08-12')] },
 ];
 const IGDB_JEUX = 'https://relais.test/igdb/jeux';
@@ -174,10 +175,14 @@ const mesurer = ({ hauteur, largeur, texte, champ, ecart, contraste, barre }) =>
           const j = carte.querySelector('.jaquette')?.getBoundingClientRect();
           const p = j && j.width > 1 ? j : r;
           const cx = p.left + p.width / 2, cy = p.top + p.height / 2;
+          // Une carte du héros que la piste défilante coupe (la suivante, à droite) n'est pas touchable à cet endroit même si le point est
+          // dans la fenêtre : à 900 px, la jaquette de la 2e carte tombe dans la fenêtre mais hors de la piste. Pas d'essai non plus.
+          const piste = carte.closest('.hero__piste')?.getBoundingClientRect();
+          const coupee = piste && (cx < piste.left || cx > piste.right);
           const modale = document.querySelector('dialog[open]');
           const dessus = cx > 0 && cx < innerWidth && cy > 0 && cy < innerHeight ? document.elementFromPoint(cx, cy) : null;
           const barre = dessus ? collant(dessus) : null;
-          const testable = dessus && !(modale && !modale.contains(el)) && !(barre && !barre.contains(el));
+          const testable = dessus && !coupee && !(modale && !modale.contains(el)) && !(barre && !barre.contains(el));
           if (testable && dessus !== el) return [el, el.getBoundingClientRect()];
           return [el, r];
         }
@@ -310,6 +315,14 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
   const choixAffichage = () => page.getByRole('radiogroup', { name: 'Affichage' });
   const mode = (m) => async () => { await fermerTout(); await navBouton('À venir').click(); await regler(true); await choixAffichage().getByRole('radio', { name: m, exact: true }).click(); };
   // « Sortis » a son propre choix d'affichage (Liste ou Grille, pas de Console) ; l'étape vérifie les boutons proposés, sinon c'est un constat.
+  // Contenu des repères du compte à rebours : languette des lignes, bandeau de la grille, billet du héros. Un repère absent, ou le compte
+  // à rebours exact qui reste dans une ligne « À venir », est un constat (la mesure ne voit que la taille, pas ce qui est affiché).
+  const exigerTextes = async (etape, sel, attendus) => {
+    const trouves = (await page.locator(sel).allInnerTexts()).map((t) => t.trim().split('\n')[0]);
+    for (const a of attendus) if (!trouves.includes(a)) signaler(`${taille} ${theme} · ${etape}`, `« ${a} » absent de ${sel} (trouvé : ${trouves.join(', ') || 'rien'})`, []);
+  };
+  const exigerAucun = async (etape, sel) => { const n = await page.locator(sel).count(); if (n) signaler(`${taille} ${theme} · ${etape}`, `${n} élément(s) ${sel} alors qu'il ne devrait y en avoir aucun`, []); };
+  const exigerAuMoins = async (etape, sel) => { if (!(await page.locator(sel).count())) signaler(`${taille} ${theme} · ${etape}`, `aucun élément ${sel}`, []); };
   const modeSortis = (m, attendus) => async () => {
     await fermerTout(); await navBouton('Sortis').click(); await regler(true);
     const proposes = await choixAffichage().getByRole('radio').allInnerTexts();
@@ -327,8 +340,17 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
 
   const etapes = [
     ['À venir · replié', async () => { await fermerTout(); await navBouton('À venir').click(); await regler(false); }],
-    ['À venir · liste', mode('Liste')],
-    ['À venir · grille', mode('Grille')],
+    ['À venir · liste', async () => {
+      await mode('Liste')();
+      await exigerTextes('À venir · liste', '.liste .ligne-jeu__jalon', ['J-1', 'J-27', 'J-72', 'JOUR J']);
+      await exigerAucun('À venir · liste', '.liste .ligne-jeu .compteur');
+      await exigerAuMoins('À venir · liste', '.hero .billet__reste');
+    }],
+    ['À venir · grille', async () => {
+      await mode('Grille')();
+      await exigerTextes('À venir · grille', '.grille__bandeau b', ['J-1', 'J-27', 'J-72', 'JOUR J']);
+      await exigerAuMoins('À venir · grille', '.grille__sortie .compteur');
+    }],
     ['À venir · console', async () => { await mode('Console')(); const proposes = await choixAffichage().getByRole('radio').allInnerTexts();
       if (proposes.join('|') !== 'Liste|Grille|Console') signaler(`${taille} ${theme} · affichage`, `boutons proposés : ${proposes.join(', ')} (attendus : Liste, Grille, Console)`, []); }],
     // Troisième carte du héros : sa hauteur diffère de la première, la piste doit la suivre.
@@ -378,8 +400,9 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await page.evaluate(([l]) => localStorage.setItem('gt_v1', JSON.stringify(l)), [LISTE]);
       await page.reload();
     }],
-    ['Sortis · grille', modeSortis('Grille', ['Liste', 'Grille'])],
-    ['Sortis · liste', modeSortis('Liste', ['Liste', 'Grille'])],
+    // « Sortis » ne change pas : ni languette ni bandeau, le compte à rebours « Sorti le … » reste.
+    ['Sortis · grille', async () => { await modeSortis('Grille', ['Liste', 'Grille'])(); await exigerAucun('Sortis · grille', '.grille__bandeau'); await exigerAuMoins('Sortis · grille', '.grille__sortie .compteur'); }],
+    ['Sortis · liste', async () => { await modeSortis('Liste', ['Liste', 'Grille'])(); await exigerAucun('Sortis · liste', '.ligne-jeu__jalon'); await exigerAuMoins('Sortis · liste', '.ligne-jeu .compteur'); }],
     ['Réglages', vue('Réglages')],
     ['Réglages · tout déplié', async () => { await vue('Réglages')(); await ouvrirTousLesGroupes(); }],
     // Mise à jour de la PWA (Réglages › À propos) : page déployée identique, puis page déployée avec un fichier haché différent, puis réseau coupé.

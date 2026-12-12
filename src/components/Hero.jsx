@@ -3,7 +3,7 @@ import Pastille from './Pastille.jsx'
 import { Compteur } from './Compteur.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
 import { couleurDe } from '../lib/plateformes.js'
-import { aujourdhuiParis, texteDate } from '../lib/dates.js'
+import { aujourdhuiParis, texteDate, partiesDate } from '../lib/dates.js'
 
 function Carte({ entree, maintenant, onOuvrir }) {
   const { jeu, ligne } = entree
@@ -11,16 +11,24 @@ function Carte({ entree, maintenant, onOuvrir }) {
   const url = jaquetteDe(jeu, 'cover_big')
   // Trait du bas : la couleur de la console quand la sortie n'en a qu'une, un trait neutre quand plusieurs consoles se la partagent.
   const trait = ligne.cles.length === 1 ? couleurDe(ligne.cles[0]) : 'var(--bordure-champ)'
+  const p = partiesDate(ligne.date)
   return (
     <li className="hero__carte etire" style={{ '--console': trait }}>
       <div className="jaquette">{url ? <img src={url} alt="" /> : null}</div>
       <div className="hero__texte">
-        <button type="button" className="lien-etire hero__titre" onClick={() => onOuvrir(jeu)} aria-label={`Ouvrir la fiche de ${jeu.titre}`}>{jeu.titre}</button>
-        <span className="ligne__pastilles">{ligne.cles.map((cle) => <Pastille key={cle} cle={cle} />)}</span>
-        <span className="hero__date">
-          <span className="dim">{texteDate(ligne)}</span>
-          {/* Le jour J, plus de compte à rebours : « Sort aujourd'hui » à sa place. */}
-          {jourJ ? <b className="hero__jour">Sort aujourd'hui</b> : <Compteur iso={ligne.date} maintenant={maintenant} />}
+        {/* La tête laisse la place de la jaquette et du bouton « 1/3 » ; le billet, dessous, prend toute la largeur de la carte. */}
+        <div className="hero__tete">
+          <button type="button" className="lien-etire hero__titre" onClick={() => onOuvrir(jeu)} aria-label={`Ouvrir la fiche de ${jeu.titre}`}>{jeu.titre}</button>
+          <span className="ligne__pastilles">{ligne.cles.map((cle) => <Pastille key={cle} cle={cle} />)}</span>
+        </div>
+        {/* Billet : la date à gauche (décorative, la date complète est lue en texte masqué), le compte à rebours à droite. */}
+        <span className="billet">
+          <span className="billet__date" aria-hidden="true"><span className="billet__mois">{p.mois}</span><b className="billet__jour">{p.jour}</b><span className="billet__an">{p.annee}</span></span>
+          <span className="cache">{texteDate(ligne)}</span>
+          <span className="billet__reste">
+            {/* Le jour J, plus de compte à rebours : « Sort aujourd'hui » à sa place. */}
+            {jourJ ? <b className="hero__jour">Sort aujourd'hui</b> : <Compteur iso={ligne.date} maintenant={maintenant} />}
+          </span>
         </span>
       </div>
     </li>

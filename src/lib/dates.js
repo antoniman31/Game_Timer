@@ -89,6 +89,27 @@ export function texteDate(sortie) {
   }
 }
 
+// Parties d'un jour civil pour le billet du héros : mois court, jour, année (lues dans la chaîne, jamais via un instant UTC).
+export function partiesDate(iso) {
+  const { a, m, j } = civil(iso);
+  return { mois: MOIS_COURT[m - 1], jour: String(j), annee: String(a) };
+}
+
+// Date courte du bandeau de la grille : l'année n'apparaît que si ce n'est pas l'année en cours à Paris (« 16 déc. », « 28 janv. 2027 »).
+export function dateCourte(iso, maintenantMs) {
+  const { mois, jour, annee } = partiesDate(iso);
+  return `${jour} ${mois}${annee === String(partiesParis(maintenantMs).an) ? '' : ` ${annee}`}`;
+}
+
+// Repère « J-46 » : jours civils de Paris avant la sortie, même vocabulaire que les messages Discord (J-30, J-7, J-1, jour J). null si
+// la date est invalide ou déjà passée : la languette et le bandeau n'existent alors pas. Se calcule en jours civils (`joursRestants`),
+// jamais en divisant des millisecondes par 24 h, sinon les nuits de changement d'heure le décalent d'un jour.
+export function jalon(iso, maintenantMs) {
+  if (!jourValide(iso)) return null;
+  const n = joursRestants(iso, maintenantMs);
+  return n < 0 ? null : n === 0 ? 'JOUR J' : `J-${n}`;
+}
+
 // Seule une date exacte au jour a un compte à rebours (convention du dépôt).
 export const aCompteARebours = (sortie) => !!sortie && sortie.precision === 'jour' && jourValide(sortie.date);
 
