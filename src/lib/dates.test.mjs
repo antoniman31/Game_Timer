@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ajouterJours, decomposer, minuitParis, joursRestants, aujourdhuiParis, ajouterMois, moisEtJours, texteDate, aCompteARebours, dateRetenue, compteur, periodeHorloge, frise14, jourValide, jalon, dateNumerique, libelleDate, ilYa, repereVague } from './dates.js';
+import { ajouterJours, decomposer, minuitParis, joursRestants, aujourdhuiParis, ajouterMois, moisEtJours, texteDate, aCompteARebours, dateRetenue, compteur, periodeHorloge, frise14, jourValide, jalon, dateNumerique, libelleDate, ilYa, repereVague, feuille, unites } from './dates.js';
 
 const iso = (s) => Date.parse(s);
 
@@ -238,4 +238,52 @@ test('repereVague : une entrée abîmée retombe sur TBD au lieu d\'écrire « N
   for (const mauvais of [null, undefined, {}, { date: '2027-02-30', precision: 'mois' }, { date: 'bientôt', precision: 'annee' }, { date: '2027-03-01', precision: 'siècle' }]) {
     assert.deepEqual(repereVague(mauvais), { gros: 'TBD', an: '', tbd: true }, JSON.stringify(mauvais));
   }
+});
+
+// --- Feuille d'éphéméride du héros : mois, jour de la semaine, jour, année seulement si elle diffère de l'année en cours ---
+test('feuille : mois, jour de la semaine et jour du mois', () => {
+  const maintenant = iso('2026-12-12T10:00:00Z');
+  assert.deepEqual(feuille('2027-03-28', maintenant), { mois: 'MARS', semaine: 'DIM.', jour: 28, an: '2027' });
+  assert.deepEqual(feuille('2026-12-31', maintenant), { mois: 'DÉC.', semaine: 'JEU.', jour: 31, an: '' });
+  assert.deepEqual(feuille('2027-09-01', maintenant), { mois: 'SEPT.', semaine: 'MER.', jour: 1, an: '2027' });
+});
+test('feuille : le jour de la semaine ne dépend pas du fuseau ni du changement d\'heure', () => {
+  // Nuits de changement d'heure à Paris : 28/03/2027 (dimanche, heure d'été) et 31/10/2027 (dimanche, heure d'hiver).
+  assert.equal(feuille('2027-03-28', iso('2027-03-27T23:30:00Z')).semaine, 'DIM.');
+  assert.equal(feuille('2027-10-31', iso('2027-10-30T22:30:00Z')).semaine, 'DIM.');
+  assert.equal(feuille('2028-02-29', iso('2027-12-12T10:00:00Z')).semaine, 'MAR.');
+});
+test('feuille : l\'année en cours se lit à Paris, pas en UTC', () => {
+  // 31/12/2026 23:30 UTC = 01/01/2027 00:30 à Paris : on est déjà en 2027.
+  assert.equal(feuille('2027-05-10', iso('2026-12-31T23:30:00Z')).an, '');
+  assert.equal(feuille('2027-05-10', iso('2026-12-31T22:30:00Z')).an, '2027');
+});
+test('feuille : date impossible ou absente -> null (entrée non fiable)', () => {
+  for (const x of ['2027-02-30', '', null, undefined, 'abc', '2027-13-01']) assert.equal(feuille(x, iso('2027-01-01T00:00:00Z')), null);
+});
+
+// --- Tuiles du compte à rebours : mêmes unités que le texte, jamais plus de trois ---
+// Horloge fixée : 01/06/2027 12:00 à Paris (10:00 UTC, heure d'été).
+const tuilesDe = (cible, maintenant) => unites(cible, iso(maintenant)).tuiles.map((t) => `${t.n} ${t.u}`).join(' | ');
+test('unites : plus d\'un mois -> mois et jours', () => {
+  assert.equal(tuilesDe('2027-06-12', '2027-03-07T10:00:00Z'), '03 mois | 05 jours');
+  assert.equal(unites('2027-06-12', iso('2027-03-07T10:00:00Z')).palier, 'mois');
+});
+test('unites : une semaine à un mois -> jours et heures ; un à sept jours -> jours, heures, minutes', () => {
+  assert.equal(tuilesDe('2027-06-21', '2027-06-01T10:00:00Z'), '19 jours | 12 heures');
+  assert.equal(tuilesDe('2027-06-05', '2027-06-01T10:00:00Z'), '03 jours | 12 heures | 00 min');
+});
+test('unites : moins de 24 h -> heures, minutes, secondes ; moins d\'une heure -> minutes, secondes', () => {
+  assert.equal(tuilesDe('2027-06-02', '2027-06-01T17:47:27Z'), '04 heures | 12 min | 33 sec');
+  assert.equal(tuilesDe('2027-06-02', '2027-06-01T21:19:50Z'), '40 min | 10 sec');
+});
+test('unites : pluriel (1 jour, 1 heure) et jamais de secondes au-delà de 24 h', () => {
+  assert.equal(tuilesDe('2027-06-03', '2027-06-01T21:00:00Z'), '01 jour | 01 heure | 00 min');
+  assert.ok(!unites('2027-06-12', iso('2027-06-01T10:00:00Z')).tuiles.some((t) => t.u === 'sec'));
+  assert.ok(unites('2027-06-02', iso('2027-06-01T10:00:00Z')).tuiles.some((t) => t.u === 'sec'));
+});
+test('unites : au plus trois tuiles, et null une fois la sortie passée ou pour une date illisible', () => {
+  for (const cible of ['2027-12-25', '2027-06-20', '2027-06-04', '2027-06-02']) assert.ok(unites(cible, iso('2027-06-01T10:00:00Z')).tuiles.length <= 3);
+  assert.equal(unites('2027-06-01', iso('2027-06-01T10:00:00Z')), null);
+  assert.equal(unites('n\'importe quoi', iso('2027-06-01T10:00:00Z')), null);
 });

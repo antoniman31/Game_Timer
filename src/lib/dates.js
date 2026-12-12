@@ -99,6 +99,22 @@ export function dateNumerique(iso, maintenantMs = Date.now()) {
   return `${j}/${m}${annee}`;
 }
 
+const JOURS_COURT = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+
+// Feuille d'éphéméride d'une date exacte : mois, jour de la semaine, jour du mois, et l'année seulement si ce n'est pas l'année en cours
+// à Paris. Le jour de la semaine d'un jour civil ne dépend d'aucun fuseau : on le lit à midi UTC, loin des nuits de changement d'heure.
+// null pour une date illisible (elle vient du réseau ou du stockage).
+export function feuille(iso, maintenantMs = Date.now()) {
+  if (!jourValide(iso)) return null;
+  const { a, m, j } = civil(iso);
+  return {
+    mois: MOIS_COURT[m - 1].toUpperCase(),
+    semaine: JOURS_COURT[new Date(Date.UTC(a, m - 1, j, 12)).getUTCDay()].toUpperCase(),
+    jour: j,
+    an: a === partiesParis(maintenantMs).an ? '' : String(a),
+  };
+}
+
 // Libellé d'une sortie pour l'écran : chiffres pour un jour exact, texte pour une date vague (« Mars 2027 », « T2 2027 ») ou TBD,
 // qui n'ont pas de jour à écrire.
 export function libelleDate(sortie, maintenantMs = Date.now()) {
@@ -191,6 +207,23 @@ export function compteur(iso, maintenantMs) {
   if (reste >= MS_J) return { palier: 'jours', texte: `${j} j ${h} h ${deux(min)} min`, secondes: false };
   if (reste >= MS_H) return { palier: 'heures', texte: `${h} h ${deux(min)} min ${deux(s)} s`, secondes: true };
   return { palier: 'minutes', texte: `${min} min ${deux(s)} s`, secondes: true };
+}
+
+// Tuiles du compte à rebours du héros : les mêmes unités que `compteur()` (plus d'un mois : mois et jours ; jusqu'à sept jours : jours,
+// heures, minutes ; sous 24 h : heures, minutes, secondes ; sous une heure : minutes, secondes), donc jamais plus de trois, et des
+// secondes seulement quand l'horloge de la page bat à la seconde. null une fois la sortie passée ou pour une date illisible.
+export function unites(iso, maintenantMs) {
+  if (!jourValide(iso)) return null;
+  const reste = minuitParis(iso) - maintenantMs;
+  if (reste <= 0) return null;
+  const { palier } = compteur(iso, maintenantMs);
+  const t = (n, un, plusieurs = un) => ({ n: deux(n), u: n > 1 ? plusieurs : un });
+  const j = Math.floor(reste / MS_J), h = Math.floor((reste % MS_J) / MS_H), min = Math.floor((reste % MS_H) / 60000), s = Math.floor((reste % 60000) / 1000);
+  if (palier === 'mois') { const r = moisEtJours(aujourdhuiParis(maintenantMs), iso); return { palier, tuiles: [t(r.mois, 'mois'), t(r.jours, 'jour', 'jours')] }; }
+  if (palier === 'semaine') return { palier, tuiles: [t(j, 'jour', 'jours'), t(h, 'heure', 'heures')] };
+  if (palier === 'jours') return { palier, tuiles: [t(j, 'jour', 'jours'), t(h, 'heure', 'heures'), t(min, 'min')] };
+  if (palier === 'heures') return { palier, tuiles: [t(h, 'heure', 'heures'), t(min, 'min'), t(s, 'sec')] };
+  return { palier, tuiles: [t(min, 'min'), t(s, 'sec')] };
 }
 
 // Tuiles de la sortie la plus proche : jours, heures, minutes, secondes restants (temps réel, comme le compteur). null une fois passé.
