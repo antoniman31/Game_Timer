@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lignesJeu } from './lignes.js';
+import { lignesJeu, texteEcartees } from './lignes.js';
 
 const s = (plateforme, date, precision = 'jour', region = 'europe') => ({ plateforme, date, precision, region });
 const jeu = { source: 'igdb', horsMachines: false, sorties: [s('Switch 2', '2027-03-12'), s('PC', '2027-03-12'), s('Xbox Series', '2027-04-01', 'mois', 'monde'), s('PS5', '2027-02-01')] };
@@ -28,4 +28,10 @@ test('la région préférée change la date retenue ; la région est écrite hor
   const m = lignesJeu(j, MACHINES, { preferMonde: true })[0];
   assert.equal(m.date, '2027-03-10');
   assert.equal(m.regionEcrite, 'Monde');
+});
+
+test('la phrase des sorties écartées s\'accorde et reste vide sans écart', () => {
+  assert.equal(texteEcartees(1), '1 sortie écartée : date illisible.');
+  assert.equal(texteEcartees(4), '4 sorties écartées : date illisible.');
+  for (const v of [0, -1, undefined, null, 'x', 1.5]) assert.equal(texteEcartees(v), '');
 });
