@@ -303,3 +303,13 @@ Correction : sans `d`, le jour est lu dans `date` en jour civil UTC, et seulemen
 est inutilisable. Le champ `release_dates.d` est encore demandé par `worker/requete.js` : inoffensif, laissé tel quel pour ne pas
 toucher au Worker dans cette PR. Deux tests, dont une vraie réponse enregistrée, vus échouer sur l'ancien code.
 
+### Boutons d'action en trois niveaux (A1) — 12/12/2026
+
+Les maquettes de Réglages ont fait choisir à Antoni un style d'action unique pour tous les écrans : une action principale
+pleine, les autres tonales, les risquées en contour, en rectangle de 12 px (`--r-l`) au lieu de la pastille. La pastille
+reste pour les choix (`aria-pressed`), qui changeront dans la PR Réglages. Trois classes (`bouton--plein`, `--tonal`,
+`--risque`) remplacent `bouton--principal` ; 31 boutons sont classés (Enregistrer, Appliquer, Modifier, « Continuer la
+saisie » et « Suivre quand même » en plein ; Supprimer, Retirer et Abandonner en contour). Un jeton `--sur-accent-plein`
+donne le texte sur l'accent plein (5,0:1 en sombre, 5,7:1 en clair, calculés). Rien d'autre ne change : ni structure, ni
+logique. Un texte volontairement trop clair sur le bouton plein fait échouer `verif:ui` (1,14:1), le contrôle mesure donc bien ce texte.
+

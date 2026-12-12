@@ -72,9 +72,9 @@ export default function Fiche({ jeu, machines, region, maintenant, onFermer, onR
           </div>
         )}
         <div className="choix">
-          <button type="button" className="bouton bouton--avec-icone" onClick={onFermer}><Icone nom="fermer" /> Fermer</button>
-          <button type="button" className="bouton bouton--avec-icone" onClick={() => onModifier(jeu)}><Icone nom="modifier" /> Modifier</button>
-          <button type="button" className="bouton bouton--avec-icone" onClick={() => { onRetirer(jeu); onFermer() }}><Icone nom="supprimer" /> Supprimer</button>
+          <button type="button" className="bouton bouton--tonal bouton--avec-icone" onClick={onFermer}><Icone nom="fermer" /> Fermer</button>
+          <button type="button" className="bouton bouton--plein bouton--avec-icone" onClick={() => onModifier(jeu)}><Icone nom="modifier" /> Modifier</button>
+          <button type="button" className="bouton bouton--risque bouton--avec-icone" onClick={() => { onRetirer(jeu); onFermer() }}><Icone nom="supprimer" /> Supprimer</button>
         </div>
       </div>
     </dialog>

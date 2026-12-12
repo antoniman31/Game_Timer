@@ -19,7 +19,7 @@ export default function Feuille({ libelle, onFermer, onDemandeFermeture, sansFer
       onClick={(e) => { if (e.target === ref.current) demander() }}>
       <div className="feuille__contenu">
         {children}
-        {!sansFermer && <button type="button" className="bouton bouton--avec-icone" onClick={onFermer}><Icone nom="fermer" /> Fermer</button>}
+        {!sansFermer && <button type="button" className="bouton bouton--tonal bouton--avec-icone" onClick={onFermer}><Icone nom="fermer" /> Fermer</button>}
       </div>
     </dialog>
   )

@@ -96,7 +96,7 @@ export default function Reglages({ choixTheme, onTheme, machines, onMachines, re
           <span className="champ__libelle">Adresse du relais (https)</span>
           <input type="url" value={adresse} onChange={(e) => setAdresse(e.target.value)} autoComplete="off" spellCheck="false" placeholder="https://game-timer-proxy.….workers.dev" />
         </label>
-        <button type="submit" className="bouton">Enregistrer</button>
+        <button type="submit" className="bouton bouton--plein">Enregistrer</button>
       </form>
       {retourRelais && <p role="status" className="dim">{retourRelais}</p>}
       </section>
@@ -107,10 +107,10 @@ export default function Reglages({ choixTheme, onTheme, machines, onMachines, re
       {code ? (
         <div className="choix">
           <button type="button" className="bouton" aria-pressed={codeVisible} onClick={() => setCodeVisible(!codeVisible)}>{codeVisible ? 'Masquer le code' : 'Afficher le code'}</button>
-          <button type="button" className="bouton" onClick={essayer} disabled={enCours || !relais}>Message TEST</button>
+          <button type="button" className="bouton bouton--tonal" onClick={essayer} disabled={enCours || !relais}>Message TEST</button>
         </div>
       ) : (
-        <div className="choix"><button type="button" className="bouton" onClick={generer}>Générer mon code</button></div>
+        <div className="choix"><button type="button" className="bouton bouton--tonal" onClick={generer}>Générer mon code</button></div>
       )}
       {code && codeVisible && <p className="code" aria-label="Ton code de liste">{code}</p>}
       {code && <p className="dim" role="status">{!relais ? 'Renseigne l\'adresse du relais pour envoyer ta liste.' : synchro === 'webhook' ? 'Webhook Discord refusé : crée-en un et remplace DISCORD_WEBHOOK_URL.' : synchro === 'echec' ? 'Liste non envoyée : vérifie ta connexion, nouvel essai au prochain changement.' : synchro === 'ok' ? 'Liste envoyée au relais.' : 'Liste pas encore envoyée.'}</p>}
@@ -119,7 +119,7 @@ export default function Reglages({ choixTheme, onTheme, machines, onMachines, re
           <span className="champ__libelle">Reprendre un code existant</span>
           <input type="text" value={saisie} onChange={(e) => setSaisie(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck="false" />
         </label>
-        <button type="submit" className="bouton" disabled={!saisie.trim()}>Utiliser ce code</button>
+        <button type="submit" className="bouton bouton--plein" disabled={!saisie.trim()}>Utiliser ce code</button>
       </form>
       {retourCode && <p role="status" className="dim">{retourCode}</p>}
       </section>
@@ -134,8 +134,8 @@ export default function Reglages({ choixTheme, onTheme, machines, onMachines, re
           <input type="password" value={cle} onChange={(e) => setCle(e.target.value)} autoComplete="off" spellCheck="false" />
         </label>
         <div className="choix">
-          <button type="submit" className="bouton">Enregistrer</button>
-          <button type="button" className="bouton" onClick={tester} disabled={!cle.trim()}>Tester</button>
+          <button type="submit" className="bouton bouton--plein">Enregistrer</button>
+          <button type="button" className="bouton bouton--tonal" onClick={tester} disabled={!cle.trim()}>Tester</button>
         </div>
       </form>
       {retourCle && <p role="status" className="dim">{retourCle}</p>}

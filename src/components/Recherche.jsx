@@ -71,14 +71,14 @@ export default function Recherche({ relais, cleRawg, machines, onAjouter, onMain
         {retour}
       </div>
       {etatAffiche === 'erreur' && <p className="erreur" role="alert">{message}</p>}
-      {(etatAffiche === 'erreur' || etatAffiche === 'vide') && onMain && <button type="button" className="bouton" onClick={() => onMain(q.trim())}>Ajouter « {q.trim()} » à la main</button>}
+      {(etatAffiche === 'erreur' || etatAffiche === 'vide') && onMain && <button type="button" className="bouton bouton--tonal" onClick={() => onMain(q.trim())}>Ajouter « {q.trim()} » à la main</button>}
 
       {enAttente && (
         <div className="alerte" role="alertdialog" aria-labelledby="t-hors">
           <p id="t-hors"><b>« {enAttente.titre} »</b> ne sort sur aucune de tes machines ({machines.join(', ')}). Le suivre quand même ?</p>
           <div className="choix">
-            <button type="button" className="bouton" onClick={() => confirmer(enAttente)}>Suivre quand même</button>
-            <button type="button" className="bouton" onClick={() => setEnAttente(null)}>Ignorer</button>
+            <button type="button" className="bouton bouton--plein" onClick={() => confirmer(enAttente)}>Suivre quand même</button>
+            <button type="button" className="bouton bouton--tonal" onClick={() => setEnAttente(null)}>Ignorer</button>
           </div>
         </div>
       )}

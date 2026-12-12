@@ -17,7 +17,7 @@ export default function CarteJeu({ jeu, machines, region, filtre, maintenant, on
         {jeu.horsMachines && <span className="dim">Hors de tes machines</span>}
         <LignesSorties jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} />
       </div>
-      <button type="button" className="bouton" onClick={() => onRetirer(jeu)} aria-label={`Retirer ${jeu.titre}`}>Retirer</button>
+      <button type="button" className="bouton bouton--risque" onClick={() => onRetirer(jeu)} aria-label={`Retirer ${jeu.titre}`}>Retirer</button>
     </li>
   )
 }
