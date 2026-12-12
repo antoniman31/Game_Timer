@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ajouterJours, decomposer, minuitParis, joursRestants, aujourdhuiParis, ajouterMois, moisEtJours, texteDate, aCompteARebours, dateRetenue, compteur, periodeHorloge, frise14, jourValide } from './dates.js';
+import { ajouterJours, decomposer, minuitParis, joursRestants, aujourdhuiParis, ajouterMois, moisEtJours, texteDate, aCompteARebours, dateRetenue, compteur, periodeHorloge, frise14, jourValide, jalon, partiesDate, dateCourte } from './dates.js';
 
 const iso = (s) => Date.parse(s);
 
@@ -137,4 +137,46 @@ test('ajouter des jours civils : fins de mois, d\'année et nuits de changement 
   assert.equal(ajouterJours('2027-03-27', 2), '2027-03-29');
   assert.equal(ajouterJours('2027-10-30', 2), '2027-11-01');
   assert.equal(ajouterJours('2028-03-01', -1), '2028-02-29');
+});
+
+// --- Repères visuels du compte à rebours (billet du héros, languette des lignes, bandeau de la grille) ---
+const a = (iso, h = 12, min = 0) => minuitParis(iso) + (h * 60 + min) * 60000; // heure de Paris, sans passer par l'UTC
+
+test('jalon : J-N en jours civils de Paris, JOUR J le jour même, rien une fois la date passée', () => {
+  const auj = '2026-12-12';
+  assert.equal(jalon('2026-12-12', a(auj)), 'JOUR J');
+  assert.equal(jalon('2026-12-13', a(auj)), 'J-1');
+  assert.equal(jalon('2027-01-11', a(auj)), 'J-30');
+  assert.equal(jalon('2027-01-28', a(auj)), 'J-47');
+  assert.equal(jalon('2026-12-11', a(auj)), null, 'la veille : la date est passée');
+  // Un instant à 23 h 59 reste « aujourd'hui », à 00 h 00 le lendemain il devient la veille.
+  assert.equal(jalon('2026-12-13', a(auj, 23, 59)), 'J-1');
+  assert.equal(jalon('2026-12-13', a('2026-12-13', 0, 0)), 'JOUR J');
+});
+
+test('jalon : tient les nuits de changement d\'heure (jours civils, pas millisecondes) et refuse une date invalide', () => {
+  // Nuit du 27 au 28 mars 2027 (23 h dans la nuit) : la veille à 23 h 30, le 28 est à J-1 ; à 00 h 30 le 28 c'est le jour J.
+  assert.equal(jalon('2027-03-28', a('2027-03-27', 23, 30)), 'J-1');
+  assert.equal(jalon('2027-03-28', a('2027-03-28', 0, 30)), 'JOUR J');
+  assert.equal(jalon('2027-03-29', a('2027-03-27', 12)), 'J-2');
+  // Nuit du 30 au 31 octobre 2027 (25 h) : même comportement.
+  assert.equal(jalon('2027-10-31', a('2027-10-30', 23, 30)), 'J-1');
+  assert.equal(jalon('2027-10-31', a('2027-10-31', 0, 30)), 'JOUR J');
+  assert.equal(jalon('2027-11-01', a('2027-10-30', 12)), 'J-2');
+  // Le 31/10/2027 dure 25 h : à 00 h 30, le lendemain est à 24 h 30 de là, mais c'est bien J-1 (un jour civil) et non J-2.
+  assert.equal(jalon('2027-11-01', a('2027-10-31', 0, 30)), 'J-1');
+  for (const mauvais of [null, undefined, '', '2027-02-30', 'demain', 20270128]) assert.equal(jalon(mauvais, a('2026-12-12')), null, String(mauvais));
+});
+
+test('partiesDate : mois court, jour et année du jour civil, sans passer par un instant', () => {
+  assert.deepEqual(partiesDate('2027-01-28'), { mois: 'janv.', jour: '28', annee: '2027' });
+  assert.deepEqual(partiesDate('2026-12-01'), { mois: 'déc.', jour: '1', annee: '2026' });
+});
+
+test('dateCourte : l\'année seulement si ce n\'est pas l\'année en cours à Paris', () => {
+  assert.equal(dateCourte('2026-12-16', a('2026-12-12')), '16 déc.');
+  assert.equal(dateCourte('2027-01-28', a('2026-12-12')), '28 janv. 2027');
+  // Minuit du nouvel an : à Paris on est déjà en 2027 alors qu'en UTC il est encore le 31/12/2026, c'est Paris qui compte.
+  assert.equal(dateCourte('2027-01-05', a('2027-01-01', 0, 30)), '5 janv.');
+  assert.equal(dateCourte('2027-01-05', a('2026-12-31', 23, 30)), '5 janv. 2027');
 });
