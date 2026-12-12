@@ -8,7 +8,7 @@ import { jaquetteDe } from '../lib/igdb.js'
 import { lignesJeu } from '../lib/lignes.js'
 import { chargerJeux } from '../lib/api.js'
 import { texteReport } from '../lib/actualiser.js'
-import { aCompteARebours, aujourdhuiParis, texteDate, nomRegion } from '../lib/dates.js'
+import { aCompteARebours, aujourdhuiParis, libelleDate, nomRegion } from '../lib/dates.js'
 import { prochainMessage, texteMessage } from '../lib/agenda.js'
 
 const LIENS = { wikipedia: (t) => `https://fr.wikipedia.org/wiki/${encodeURIComponent(t.replace(/ /g, '_'))}` }
@@ -45,7 +45,7 @@ const ONGLETS = [['sorties', 'Sorties'], ['apropos', 'À propos'], ['gerer', 'G�
 // prochains jours (du texte au-delà). C'est un <dialog> natif : le focus y reste, Échap le ferme.
 // Jeu dont les dates ont été corrigées à la main : IGDB ne les écrase plus. La fiche relit IGDB pour montrer ce qu'il annonce
 // aujourd'hui, et propose de reprendre ses dates (le jeu est alors relu de nouveau chaque jour).
-function DatesFigees({ jeu, relais, onReprendre }) {
+function DatesFigees({ jeu, relais, maintenant, onReprendre }) {
   const [igdb, setIgdb] = useState(relais ? 'chargement' : null) // null, 'chargement', { sorties } ou { erreur } ; la fiche se remonte à chaque ouverture
   const [echec, setEchec] = useState('')
   useEffect(() => {
@@ -68,7 +68,7 @@ function DatesFigees({ jeu, relais, onReprendre }) {
         <>
           <p>IGDB annonce :</p>
           <ul className="sorties">
-            {[...igdb.sorties].sort((a, b) => (a.date ?? '9').localeCompare(b.date ?? '9')).map((s) => <li key={`${s.plateforme}|${s.region}`}>{s.plateforme}{nomRegion(s.region) ? ` (${nomRegion(s.region)})` : ''} : {texteDate(s)}</li>)}
+            {[...igdb.sorties].sort((a, b) => (a.date ?? '9').localeCompare(b.date ?? '9')).map((s) => <li key={`${s.plateforme}|${s.region}`}>{s.plateforme}{nomRegion(s.region) ? ` (${nomRegion(s.region)})` : ''} : {libelleDate(s, maintenant)}</li>)}
           </ul>
           <button type="button" className="bouton bouton--tonal bouton--avec-icone" onClick={reprendre}><Icone nom="actualiser" /> Reprendre les dates d'IGDB</button>
           {echec && <p className="erreur" role="alert">{echec}</p>}
@@ -94,7 +94,7 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
   const parConsole = cles.map((cle) => lignesJeu(jeu, machines, { ...options, filtre: cle })[0])
   const aujourdhui = aujourdhuiParis(maintenant)
   const proche = parConsole.filter((l) => aCompteARebours(l) && l.date >= aujourdhui).sort((a, b) => a.date.localeCompare(b.date))[0]
-  const report = texteReport(jeu)
+  const report = texteReport(jeu, maintenant)
   const message = proche ? texteMessage(prochainMessage(proche.date, maintenant), maintenant) : ''
   const url = jaquetteDe(jeu, 'cover_big')
   // IGDB propose une taille « 1080p » (1920 × 1080, doc « Images ») : la jaquette y est rendue à 1080 px de haut. Les autres sources n'ont qu'une image.
@@ -118,7 +118,7 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
           ) : <div className="jaquette" />}
           <div className="fiche__titre">
             <h2 id="t-fiche">{jeu.titre}</h2>
-            {proche && <p className="fiche__compte">{texteDate(proche)} · <Compteur iso={proche.date} maintenant={maintenant} /></p>}
+            {proche && <p className="fiche__compte">{libelleDate(proche, maintenant)} · <Compteur iso={proche.date} maintenant={maintenant} /></p>}
             {jeu.horsMachines && <p className="dim">Hors de tes machines</p>}
             {jeu.source === 'manuel' && <p className="dim">Ajouté à la main</p>}
             {jeu.modifie && <p className="dim">Dates figées : IGDB ne les écrase plus.</p>}
@@ -135,10 +135,10 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
           <ul className="sorties">
             {parConsole.map((l) => <LigneSortie key={l.cles[0]} ligne={l} maintenant={maintenant} />)}
           </ul>
-          {jeu.modifie && jeu.source === 'igdb' && <DatesFigees jeu={jeu} relais={relais} onReprendre={onReprendre} />}
+          {jeu.modifie && jeu.source === 'igdb' && <DatesFigees jeu={jeu} relais={relais} maintenant={maintenant} onReprendre={onReprendre} />}
           {proche && (
             <div className="fiche__frise">
-              <h3>Prochaine sortie : {texteDate(proche)}</h3>
+              <h3>Prochaine sortie : {libelleDate(proche, maintenant)}</h3>
               <Frise iso={proche.date} maintenant={maintenant} />
               {message && <p className="dim">Prochain message Discord : {message}</p>}
             </div>

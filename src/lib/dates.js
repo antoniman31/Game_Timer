@@ -89,16 +89,20 @@ export function texteDate(sortie) {
   }
 }
 
-// Parties d'un jour civil pour le billet du héros : mois court, jour, année (lues dans la chaîne, jamais via un instant UTC).
-export function partiesDate(iso) {
+// Date écrite en chiffres sur tout le site, sans zéro de tête : « 4/12 », « 28/1/27 ». L'année (deux chiffres) n'apparaît que si ce
+// n'est pas l'année en cours à Paris. Les parties se lisent dans la chaîne ISO, jamais via un instant UTC. null pour une entrée
+// invalide. Les messages Discord n'utilisent pas cette fonction : ils gardent `texteDate`, dates écrites en toutes lettres.
+export function dateNumerique(iso, maintenantMs = Date.now()) {
+  if (!jourValide(iso)) return null;
   const { a, m, j } = civil(iso);
-  return { mois: MOIS_COURT[m - 1], jour: String(j), annee: String(a) };
+  const annee = a === partiesParis(maintenantMs).an ? '' : `/${String(a % 100).padStart(2, '0')}`;
+  return `${j}/${m}${annee}`;
 }
 
-// Date courte du bandeau de la grille : l'année n'apparaît que si ce n'est pas l'année en cours à Paris (« 16 déc. », « 28 janv. 2027 »).
-export function dateCourte(iso, maintenantMs) {
-  const { mois, jour, annee } = partiesDate(iso);
-  return `${jour} ${mois}${annee === String(partiesParis(maintenantMs).an) ? '' : ` ${annee}`}`;
+// Libellé d'une sortie pour l'écran : chiffres pour un jour exact, texte pour une date vague (« Mars 2027 », « T2 2027 ») ou TBD,
+// qui n'ont pas de jour à écrire.
+export function libelleDate(sortie, maintenantMs = Date.now()) {
+  return (aCompteARebours(sortie) && dateNumerique(sortie.date, maintenantMs)) || texteDate(sortie);
 }
 
 // Repère « J-46 » : jours civils de Paris avant la sortie, même vocabulaire que les messages Discord (J-30, J-7, J-1, jour J). null si
@@ -108,6 +112,36 @@ export function jalon(iso, maintenantMs) {
   if (!jourValide(iso)) return null;
   const n = joursRestants(iso, maintenantMs);
   return n < 0 ? null : n === 0 ? 'JOUR J' : `J-${n}`;
+}
+
+// Ancienneté d'une sortie passée : « il y a 8 j », puis « il y a 2 mois », puis « il y a 1 an ». Jours civils de Paris jusqu'à un mois
+// civil plein (le même découpage que le compteur, via `ajouterMois`), jamais des millisecondes divisées par 24 h : les nuits de
+// changement d'heure feraient glisser d'un jour. null le jour même, pour une date à venir ou une entrée invalide.
+export function ilYa(iso, maintenantMs) {
+  if (!jourValide(iso)) return null;
+  const aujourdhui = aujourdhuiParis(maintenantMs);
+  const n = -joursRestants(iso, maintenantMs);
+  if (n < 1) return null;
+  if (ajouterMois(iso, 1) > aujourdhui) return `il y a ${n} j`;
+  const { mois } = moisEtJours(iso, aujourdhui);
+  if (mois < 12) return `il y a ${mois} mois`;
+  const ans = Math.floor(mois / 12);
+  return `il y a ${ans} an${ans > 1 ? 's' : ''}`;
+}
+
+// Repère d'une sortie sans jour précis, pour la languette et le bandeau : { gros: 'MARS', an: '2027' } pour un mois, 'T2' pour un
+// trimestre, { gros: '2028', an: '' } pour une année, et TBD sans date. Une entrée abîmée (date impossible, précision inconnue) retombe sur
+// TBD plutôt que d'écrire « NaN » : la date vient du réseau ou du stockage, donc elle n'est pas fiable.
+export function repereVague(sortie) {
+  const tbd = { gros: 'TBD', an: '', tbd: true };
+  if (!sortie || !jourValide(sortie.date)) return tbd;
+  const { a, m } = civil(sortie.date);
+  switch (sortie.precision) {
+    case 'mois': return { gros: MOIS_COURT[m - 1].toUpperCase(), an: String(a), tbd: false };
+    case 'trimestre': return { gros: `T${Math.ceil(m / 3)}`, an: String(a), tbd: false };
+    case 'annee': return { gros: String(a), an: '', tbd: false };
+    default: return tbd;
+  }
 }
 
 // Seule une date exacte au jour a un compte à rebours (convention du dépôt).
@@ -143,8 +177,7 @@ export function compteur(iso, maintenantMs) {
   const reste = cible - maintenantMs;
   const aujourdhui = aujourdhuiParis(maintenantMs);
   if (reste <= 0) {
-    const { m, j } = civil(iso);
-    return { palier: 'sorti', texte: `Sorti le ${j} ${MOIS_COURT[m - 1]}`, secondes: false };
+    return { palier: 'sorti', texte: `Sorti le ${dateNumerique(iso, maintenantMs)}`, secondes: false };
   }
   if (ajouterMois(aujourdhui, 1) <= iso) {
     const { mois, jours } = moisEtJours(aujourdhui, iso);

@@ -415,3 +415,19 @@ Deux points de `verif:ui` à connaître. Ajouter un jeu dont la sortie est le jo
 
 Au passage : la maquette annonçait « J-46 » pour le 28 janvier 2027 depuis le 12 décembre 2026, c'est J-47 (1 mois et 16 jours).
 
+### Repères pour les jeux sortis, à date vague et à annoncer — 12/12/2026
+
+Choisis par Antoni sur maquette (S1, V1, et le style hachuré de V2 avec « TBD » écrit) : une languette (lignes) ou un bandeau (grille) pour chacun des trois cas qui n'ont pas de compte à rebours, au même gabarit que « J-47 ».
+- **Sortis** : « SORTI » en vert, plus « 10 mai · il y a 22 j » sous le titre ; le compte à rebours « Sorti le … » disparaît des lignes et de la grille. L'ancienneté est une fonction pure, `ilYa` (`src/lib/dates.js`) : jours civils de Paris jusqu'à un mois civil plein (même découpage que le compteur, `ajouterMois`), puis mois, puis années ; rien le jour même, pour une date à venir ou une entrée invalide.
+- **Date vague** : languette pointillée « MARS / 2027 », « T2 / 2027 » ou « 2028 », bandeau pointillé avec le texte de la date ; le mot « estimée » de la maquette est retiré (Antoni). `repereVague` fait le découpage ; une date impossible ou une précision inconnue retombe sur TBD au lieu d'écrire « NaN ».
+- **À annoncer** : languette et bandeau hachurés « TBD ».
+- Les languettes sont décoratives (`aria-hidden`) : la date reste lisible pour un lecteur d'écran, par le texte de la ligne (« Sorti le … ») ou par un texte masqué `.cache` pour une date vague.
+- Vérifié : tests de `ilYa` et `repereVague` vus échouer avant le code, puis quatre versions cassées (division en millisecondes, seuil du mois, absence de validation, « il y a 0 j ») qui les font échouer ; les nouveaux contrôles de contenu de `verif:ui` vus échouer sur l'ancien code (douze constats), puis « Rien à signaler » sur le nouveau, après avoir remonté l'année de la languette pointillée de 11 à 12 px (seuil de lisibilité du dépôt). Aucun essai sur l'appareil réel.
+
+### Dates en chiffres sans zéro de tête — 12/12/2026
+
+Demandé par Antoni, ajouté à la même PR que les repères « SORTI », date vague et TBD (il l'a voulu ainsi ; une PR par sujet reste la règle, c'est signalé ici).
+- Nouvelle fonction pure `dateNumerique` (`src/lib/dates.js`) : « 4/12 », « 28/1/27 » ; l'année (deux chiffres) seulement si ce n'est pas l'année en cours à Paris, lue avec `partiesParis` et non en UTC (minuit du nouvel an testé). `libelleDate` choisit : chiffres pour un jour exact, `texteDate` pour une date vague ou TBD. `dateCourte` et `partiesDate` disparaissent (plus aucun appel).
+- Remplacé dans : lignes, bandeau de la grille, ligne « Sortis », billet du héros (« 16/12 » en gros, sur une ligne, au lieu de mois / jour / année empilés), fiche (dates par console, « Prochaine sortie », dates IGDB d'un jeu figé, « Reporté du … au … »), « Sorti le 4/12 » du compteur, « Dernière sauvegarde » (`etatSauvegarde`, qui écrivait `03/12/2026`), « dernière actualisation » et le bilan d'actualisation. `jourCourt` (`actualiser.js`) est supprimé, `jourCourtParis`, `resumeMaj` et `texteReport` prennent l'horloge en paramètre.
+- Laissés tels quels, voulu : les messages Discord (le Worker garde `texteDate`, aucun déploiement), la mention de version de Réglages › À propos (`12/12/2026`, format commun aux dépôts, test du dépôt), la frise (numéros de jour seulement) et les dates vagues.
+- Vérifié : tests mis à jour vus échouer avant le code ; quatre versions cassées de `dateNumerique` (zéros de tête, année toujours écrite, année courante lue en UTC, année sur quatre chiffres) les font échouer ; `verif:ui` mis à jour vu échouer sur l'ancien code (4 constats), puis « Rien à signaler ». Les tests du Worker, inchangés, prouvent que Discord garde ses dates en lettres. Aucun essai sur l'appareil réel.

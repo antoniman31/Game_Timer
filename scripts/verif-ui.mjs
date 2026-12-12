@@ -342,13 +342,13 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['À venir · replié', async () => { await fermerTout(); await navBouton('À venir').click(); await regler(false); }],
     ['À venir · liste', async () => {
       await mode('Liste')();
-      await exigerTextes('À venir · liste', '.liste .ligne-jeu__jalon', ['J-1', 'J-27', 'J-72', 'JOUR J']);
+      await exigerTextes('À venir · liste', '.liste .ligne-jeu__jalon', ['J-1', 'J-27', 'J-72', 'JOUR J', 'SEPT.', 'T4', '2028', 'TBD']);
       await exigerAucun('À venir · liste', '.liste .ligne-jeu .compteur');
       await exigerAuMoins('À venir · liste', '.hero .billet__reste');
     }],
     ['À venir · grille', async () => {
       await mode('Grille')();
-      await exigerTextes('À venir · grille', '.grille__bandeau b', ['J-1', 'J-27', 'J-72', 'JOUR J']);
+      await exigerTextes('À venir · grille', '.grille__bandeau b', ['J-1', 'J-27', 'J-72', 'JOUR J', 'Septembre 2027', 'T4 2027', '2028', 'TBD']);
       await exigerAuMoins('À venir · grille', '.grille__sortie .compteur');
     }],
     ['À venir · console', async () => { await mode('Console')(); const proposes = await choixAffichage().getByRole('radio').allInnerTexts();
@@ -367,19 +367,19 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['Compléter · Wikipédia', async () => { await page.getByRole('button', { name: 'Chercher sur Wikipédia' }).click(); await page.waitForSelector('.completer__resultats li'); }],
     ['Compléter · fiche remplie', async () => { await page.locator('.completer__resultats li button').first().click(); await page.waitForSelector('.completer [role=status]:has-text("Fiche remplie")'); }],
     ['Compléter · jaquettes', async () => { await page.getByRole('button', { name: 'Chercher une jaquette' }).click(); await page.waitForSelector('.completer__resultats li'); await page.locator('.completer__resultats li button').first().click(); await page.waitForSelector('.completer__grille'); }],
-    // Actualisation des dates : IGDB annonce un report d'Alpha Quest (PC, 2 juin → 15 juillet 2027). Le bilan doit le dire, la fiche
+    // Actualisation des dates : IGDB annonce un report d'Alpha Quest (PC, 2/6 → 15/7/2027). Le bilan doit le dire, la fiche
     // montrer « Reporté du … au … » ; puis, pour un jeu figé, la fiche montre la date d'IGDB et « Reprendre ». La liste de départ est remise.
     ['Actualiser · report', async () => {
       await mode('Liste')();
       await page.route(IGDB_JEUX, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([igdbAlpha('2027-07-15')]) }));
       await page.getByRole('button', { name: /^Actualiser les dates/ }).click();
       await attendreMessage('Dates mises à jour : 1 report.');
-      await attendreMessage('Alpha Quest : 2 juin 2027 → 15 juillet 2027');
+      await attendreMessage('Alpha Quest : 2/6 → 15/7');
     }],
     ['Actualiser · fiche reportée', async () => {
       await page.getByRole('button', { name: 'OK', exact: true }).click();
       await page.locator('.jeux').getByRole('button', { name: /Alpha Quest/ }).first().click();
-      if (!(await page.locator('.fiche__report', { hasText: 'Reporté du 2 juin 2027 au 15 juillet 2027' }).count())) signaler(`${taille} ${theme} · actualiser`, 'la fiche ne dit pas « Reporté du 2 juin 2027 au 15 juillet 2027 »', []);
+      if (!(await page.locator('.fiche__report', { hasText: 'Reporté du 2/6 au 15/7' }).count())) signaler(`${taille} ${theme} · actualiser`, 'la fiche ne dit pas « Reporté du 2/6 au 15/7 »', []);
     }],
     ['Actualiser · jeu figé', async () => {
       await fermerTout();
@@ -394,15 +394,20 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     }],
     ['Actualiser · dates reprises', async () => {
       await page.getByRole('button', { name: "Reprendre les dates d'IGDB" }).click();
-      try { await page.locator('.fiche__report', { hasText: 'Reporté du 2 juin 2027 au 15 juillet 2027' }).waitFor({ timeout: 4000 }); } catch { signaler(`${taille} ${theme} · actualiser`, 'après « Reprendre », la fiche ne montre pas le report', []); }
+      try { await page.locator('.fiche__report', { hasText: 'Reporté du 2/6 au 15/7' }).waitFor({ timeout: 4000 }); } catch { signaler(`${taille} ${theme} · actualiser`, 'après « Reprendre », la fiche ne montre pas le report', []); }
       await page.unroute(IGDB_JEUX);
       await fermerTout();
       await page.evaluate(([l]) => localStorage.setItem('gt_v1', JSON.stringify(l)), [LISTE]);
       await page.reload();
     }],
-    // « Sortis » ne change pas : ni languette ni bandeau, le compte à rebours « Sorti le … » reste.
-    ['Sortis · grille', async () => { await modeSortis('Grille', ['Liste', 'Grille'])(); await exigerAucun('Sortis · grille', '.grille__bandeau'); await exigerAuMoins('Sortis · grille', '.grille__sortie .compteur'); }],
-    ['Sortis · liste', async () => { await modeSortis('Liste', ['Liste', 'Grille'])(); await exigerAucun('Sortis · liste', '.ligne-jeu__jalon'); await exigerAuMoins('Sortis · liste', '.ligne-jeu .compteur'); }],
+    // « Sortis » : languette ou bandeau vert « SORTI », la date en chiffres et l'ancienneté (jeu sorti le 10/5, horloge fixée au 1/6/2027), plus de compte à rebours.
+    ['Sortis · grille', async () => { await modeSortis('Grille', ['Liste', 'Grille'])(); await exigerTextes('Sortis · grille', '.grille__bandeau b', ['SORTI']); await exigerAucun('Sortis · grille', '.grille__sortie .compteur'); }],
+    ['Sortis · liste', async () => {
+      await modeSortis('Liste', ['Liste', 'Grille'])();
+      await exigerTextes('Sortis · liste', '.ligne-jeu__jalon', ['SORTI']);
+      await exigerAucun('Sortis · liste', '.ligne-jeu .compteur');
+      await exigerAuMoins('Sortis · liste', '.ligne-jeu .dim:has-text("10/5 · il y a 22 j")');
+    }],
     ['Réglages', vue('Réglages')],
     ['Réglages · tout déplié', async () => { await vue('Réglages')(); await ouvrirTousLesGroupes(); }],
     // Mise à jour de la PWA (Réglages › À propos) : page déployée identique, puis page déployée avec un fichier haché différent, puis réseau coupé.

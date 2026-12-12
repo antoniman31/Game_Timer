@@ -1,7 +1,7 @@
 // Actualisation des dates : l'appli relit IGDB pour les jeux de la liste et met leurs dates à jour (report, avance, jour précisé).
 // Avant, une liste gardait les dates du jour de l'ajout : seul le cron de 5 h 30 voyait un report, et il n'écrivait rien dans la liste.
 // Logique pure (le réseau passe par api.js) : une réponse d'IGDB est une entrée non fiable, chaque jeu mis à jour est revalidé.
-import { texteDate, partiesParis } from './dates.js';
+import { dateNumerique, libelleDate, aujourdhuiParis } from './dates.js';
 import { horsMachines, validerEntree } from './liste.js';
 
 export const CLE_ACTUALISE = 'gt_actualise';
@@ -25,12 +25,9 @@ export function ecrireActualisation(ms, stockage = globalThis.localStorage) {
 // Une valeur du futur (horloge déréglée un jour) ne doit pas bloquer l'actualisation pour toujours.
 export const doitActualiser = (derniere, maintenantMs) => !derniere || derniere > maintenantMs || maintenantMs - derniere >= DELAI_AUTO_MS;
 
-export const jourCourt = (iso) => (typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '');
-// Jour et mois de Paris d'un instant, pour dire « dernière actualisation le 12/12 » sans décalage la nuit du changement d'heure.
-export function jourCourtParis(ms) {
-  const p = partiesParis(ms);
-  return `${String(p.jour).padStart(2, '0')}/${String(p.mois).padStart(2, '0')}`;
-}
+// Jour de Paris d'un instant, pour dire « dernière actualisation le 12/12 » sans décalage la nuit du changement d'heure ; l'année
+// (deux chiffres) seulement si ce n'est pas l'année en cours à `maintenantMs`.
+export const jourCourtParis = (ms, maintenantMs = Date.now()) => dateNumerique(aujourdhuiParis(ms), maintenantMs) ?? '';
 
 const cleSortie = (s) => `${s.plateforme}|${s.region}`;
 const etat = (s) => `${s.date ?? ''}|${s.precision}`;
@@ -115,10 +112,10 @@ const pluriel = (n, un, plusieurs = `${un}s`) => `${n} ${n > 1 ? plusieurs : un}
 const FORMES = { report: ['report'], avance: ['avance'], vague: ['date redevenue vague', 'dates redevenues vagues'], precisee: ['date précisée', 'dates précisées'], autre: ['autre changement', 'autres changements'] };
 
 // Les lignes du message affiché après une actualisation : le bilan, le détail des trois premiers reports, puis les jeux figés.
-export function resumeMaj({ compte, details, verrouilles, relus }) {
+export function resumeMaj({ compte, details, verrouilles, relus }, maintenantMs = Date.now()) {
   const parties = Object.keys(FORMES).filter((t) => compte[t] > 0).map((t) => pluriel(compte[t], ...FORMES[t]));
   const lignes = parties.length ? [`Dates mises à jour : ${parties.join(', ')}.`] : [`Dates à jour : ${pluriel(relus, 'jeu relu', 'jeux relus')}.`];
-  for (const d of details.slice(0, 3)) lignes.push(`${d.titre} : ${texteDate(d.de)} → ${texteDate(d.vers)}`);
+  for (const d of details.slice(0, 3)) lignes.push(`${d.titre} : ${libelleDate(d.de, maintenantMs)} → ${libelleDate(d.vers, maintenantMs)}`);
   if (details.length > 3) lignes.push(`… et ${details.length - 3} de plus : ouvre les fiches.`);
   if (verrouilles > 0) lignes.push(`${pluriel(verrouilles, 'jeu figé a', 'jeux figés ont')} une autre date chez IGDB : ouvre ${verrouilles > 1 ? 'leurs fiches' : 'sa fiche'}.`);
   return lignes;
@@ -126,12 +123,12 @@ export function resumeMaj({ compte, details, verrouilles, relus }) {
 
 // Ligne de la fiche : le dernier changement de date, tant qu'il décrit la date actuelle de cette sortie. Si Antoni a corrigé les dates
 // depuis, ou si IGDB les a encore changées, la ligne disparaît plutôt que de mentir.
-export function texteReport(jeu) {
+export function texteReport(jeu, maintenantMs = Date.now()) {
   const r = jeu.report;
   if (!r) return '';
   const actuelle = jeu.sorties.find((s) => cleSortie(s) === `${r.plateforme}|${r.region}`);
   if (!actuelle || etat(actuelle) !== etat(r.vers)) return '';
-  const constate = `constaté le ${jourCourt(r.le)}`;
-  if (r.vers.precision !== 'jour') return `Date redevenue vague : ${texteDate(r.vers)}, elle était le ${texteDate(r.de)}`;
-  return `${r.vers.date > r.de.date ? 'Reporté' : 'Avancé'} du ${texteDate(r.de)} au ${texteDate(r.vers)}, ${constate}`;
+  const constate = `constaté le ${dateNumerique(r.le, maintenantMs) ?? ''}`;
+  if (r.vers.precision !== 'jour') return `Date redevenue vague : ${libelleDate(r.vers, maintenantMs)}, elle était le ${libelleDate(r.de, maintenantMs)}`;
+  return `${r.vers.date > r.de.date ? 'Reporté' : 'Avancé'} du ${libelleDate(r.de, maintenantMs)} au ${libelleDate(r.vers, maintenantMs)}, ${constate}`;
 }
