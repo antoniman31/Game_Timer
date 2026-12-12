@@ -31,6 +31,17 @@ export async function chargerJeux(relais, ids, options) {
   return normaliserReponse(await appeler(relais, '/igdb/jeux', { ids }, options));
 }
 
+// Relit des jeux par lots de 50 (limite de la route), avec 300 ms entre deux lots (IGDB accepte 4 requêtes par seconde). Un lot qui échoue
+// fait échouer l'ensemble : l'actualisation des dates est tout ou rien, jamais une liste à moitié mise à jour.
+export async function chargerJeuxParLots(relais, ids, options, { pause = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  const frais = new Map();
+  for (let i = 0; i < ids.length; i += 50) {
+    if (i > 0) await pause(300);
+    for (const jeu of await chargerJeux(relais, ids.slice(i, i + 50), options)) frais.set(jeu.igdbId, jeu);
+  }
+  return frais;
+}
+
 // --- Jaquettes SteamGridDB : via le relais. La clé saisie dans Réglages part dans un en-tête (`cleSgdb`, jamais dans l'URL ni le corps) ;
 // sans elle, le relais se sert de son secret SGDB_API_KEY. ---
 export async function chercherJaquettes(relais, q, options) {

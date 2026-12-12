@@ -151,3 +151,12 @@ test('modifierJeu : horsMachines est recalculé, un jeu disparu ou une saisie il
   assert.equal(vide.ok, false);
   assert.match(vide.raison, /titre/);
 });
+
+test("le dernier changement de date est gardé s'il est valide, écarté sinon, et n'est jamais envoyé au relais", () => {
+  const report = { plateforme: 'PC', region: 'europe', de: { date: '2027-02-12', precision: 'jour' }, vers: { date: '2027-03-05', precision: 'jour' }, le: '2026-12-14' };
+  assert.deepEqual(validerEntree({ ...jeu(1), report }).report, report);
+  for (const abime of [{ ...report, le: '2026-02-30' }, { ...report, de: { date: '2027-02-30', precision: 'jour' } }, { ...report, vers: { date: null, precision: 'bizarre' } }, { ...report, plateforme: '' }, 'texte', 7]) {
+    assert.equal(validerEntree({ ...jeu(1), report: abime }).report, undefined, JSON.stringify(abime));
+  }
+  assert.equal(pourRelais(validerEntree({ ...jeu(1), report })).report, undefined);
+});

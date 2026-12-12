@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rechercherJeux, chargerJeux, rechercherRawg, testerCleRawg, lireRawg, chercherWikipedia, lireWikipedia, chercherJaquettes, lireJaquettes, testerCleSgdb, ErreurApi } from './api.js';
+import { rechercherJeux, chargerJeux, chargerJeuxParLots, rechercherRawg, testerCleRawg, lireRawg, chercherWikipedia, lireWikipedia, chercherJaquettes, lireJaquettes, testerCleSgdb, ErreurApi } from './api.js';
 
 const reponse = (corps, statut = 200) => async () => new Response(JSON.stringify(corps), { status: statut });
 
@@ -172,4 +172,23 @@ test('SteamGridDB : « Tester » dit si la clé est acceptée, ou la phrase du r
   const refus = async () => new Response('{"erreur":"SteamGridDB refuse la clé : vérifie-la dans Réglages."}', { status: 502 });
   await assert.rejects(testerCleSgdb('https://relais.test', 'mauvaise-cle-123456', { fetchFn: refus }), /refuse la clé/);
   await assert.rejects(testerCleSgdb('', 'cle-appli-abcdef123456', { fetchFn: ok }), /ajoute son adresse/);
+});
+
+test('la relecture se fait par lots de 50, avec une pause entre deux lots', async () => {
+  const vus = [];
+  const pauses = [];
+  const ids = Array.from({ length: 120 }, (_, i) => i + 1);
+  const fetchFn = async (url, init) => { const { ids: lot } = JSON.parse(init.body); vus.push(lot.length); return new Response(JSON.stringify(lot.map((id) => ({ id, name: `J${id}`, release_dates: [] })))); };
+  const frais = await chargerJeuxParLots('https://relais.test', ids, { fetchFn }, { pause: async (ms) => { pauses.push(ms); } });
+  assert.deepEqual(vus, [50, 50, 20]);
+  assert.deepEqual(pauses, [300, 300]);
+  assert.equal(frais.size, 120);
+  assert.equal(frais.get(77).igdbId, 77);
+});
+
+test('un lot qui échoue fait échouer toute la relecture, sans résultat partiel', async () => {
+  let appels = 0;
+  const fetchFn = async () => { appels += 1; return appels === 2 ? new Response('{"erreur":"IGDB limite les requêtes à 4 par seconde : réessaie dans un instant."}', { status: 429 }) : new Response('[]'); };
+  await assert.rejects(chargerJeuxParLots('https://relais.test', Array.from({ length: 70 }, (_, i) => i + 1), { fetchFn }, { pause: async () => {} }), /4 par seconde/);
+  assert.equal((await chargerJeuxParLots('https://relais.test', [], { fetchFn }, { pause: async () => {} })).size, 0); // aucune requête pour une liste vide
 });
