@@ -2,7 +2,7 @@ import Pastille from './Pastille.jsx'
 import Icone from './Icone.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
 import { couleurDe } from '../lib/plateformes.js'
-import { aCompteARebours, compteur, dateCourte, ilYa, jalon, repereVague, texteDate } from '../lib/dates.js'
+import { aCompteARebours, compteur, dateNumerique, ilYa, jalon, libelleDate, repereVague, texteDate } from '../lib/dates.js'
 
 // Ligne à deux étages de « À venir » (liste, par console) et de « Sortis » : le titre et le compte à rebours, puis les
 // pastilles et la date. Le titre garde sa hauteur de texte ; la zone tactile de 48 px et plus est celle de toute la carte (lien
@@ -28,9 +28,9 @@ export default function LigneJeu({ jeu, ligne, plus = 0, consoleUnique = '', not
         {ligne ? (
           <span className="ligne">
             <span className="ligne__pastilles">{ligne.cles.map((c) => <Pastille key={c} cle={c} />)}</span>
-            {passee ? <span className="dim"><span className="cache">Sorti le </span>{dateCourte(ligne.date, maintenant)}{anciennete ? ` · ${anciennete}` : ''}</span>
+            {passee ? <span className="dim"><span className="cache">Sorti le </span>{dateNumerique(ligne.date, maintenant)}{anciennete ? ` · ${anciennete}` : ''}</span>
               : vague ? <span className="cache">{texteDate(ligne)}</span>
-              : <span className="dim">{texteDate(ligne)}</span>}
+              : <span className="dim">{libelleDate(ligne, maintenant)}</span>}
             {plus > 0 && <span className="dim">+{plus} date{plus > 1 ? 's' : ''}</span>}
           </span>
         ) : <span className="dim">Aucune sortie annoncée sur tes machines.</span>}

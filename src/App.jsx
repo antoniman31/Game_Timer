@@ -122,7 +122,7 @@ export default function App() {
       const w = ecrireActualisation(maj)
       if (w.ok) setDerniereMaj(maj)
       setErreur(w.ok ? '' : w.raison)
-      if (!auto || r.change || r.verrouilles > 0) setInfoMaj(resumeMaj(r))
+      if (!auto || r.change || r.verrouilles > 0) setInfoMaj(resumeMaj(r, Date.now()))
     } catch (e) {
       if (!auto) setErreur(e?.message ?? "Actualisation impossible : vérifie ta connexion et l'adresse du relais dans Réglages.")
     } finally {
@@ -334,7 +334,7 @@ export default function App() {
                     <span className="bouton--bascule__chevron"><Icone nom="chevron" /></span>
                   </button>
                   <button type="button" className={`bouton bouton--icone bouton--actualiser${majEnCours ? ' bouton--charge' : ''}`} aria-busy={majEnCours}
-                    aria-label={majEnCours ? 'Actualisation des dates en cours' : `Actualiser les dates${derniereMaj ? `, dernière actualisation le ${jourCourtParis(derniereMaj)}` : ''}`}
+                    aria-label={majEnCours ? 'Actualisation des dates en cours' : `Actualiser les dates${derniereMaj ? `, dernière actualisation le ${jourCourtParis(derniereMaj, maintenant)}` : ''}`}
                     onClick={() => actualiserDates()}><Icone nom="actualiser" /></button>
                   {(avecTri || avecConsole) && (
                     <button type="button" className="bouton bouton--icone bouton--filtres" aria-label={nbFiltres > 0 ? `Filtres, ${nbFiltres} actif${nbFiltres > 1 ? 's' : ''}` : 'Filtres'} onClick={() => setFeuille('filtres')}>

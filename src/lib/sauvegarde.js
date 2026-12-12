@@ -1,7 +1,7 @@
 // Sauvegarde de la liste et des réglages dans un fichier JSON, et restauration par fusion. Logique pure : le fichier est une
 // entrée non fiable (il peut venir d'ailleurs ou être abîmé), chaque jeu repasse donc par `validerEntree`.
 // Ne sortent jamais du fichier : les clés RAWG et SteamGridDB, le code de liste et l'adresse du relais (ils se ressaisissent dans l'appli).
-import { aujourdhuiParis, joursRestants, jourValide } from './dates.js';
+import { aujourdhuiParis, dateNumerique, joursRestants, jourValide } from './dates.js';
 import { validerEntree, cleJeu, horsMachines, ALERTE_ABIMEE } from './liste.js';
 import { machinesValides } from './plateformes.js';
 import { triValide } from './tri.js';
@@ -83,9 +83,8 @@ export function fusionner(actuels, duFichier, machines) {
 export function etatSauvegarde({ derniere, nbJeux, maintenantMs }) {
   if (nbJeux === 0) return { texte: 'Rien à sauvegarder : ta liste est vide.', avertir: false };
   if (!jourValide(derniere)) return { texte: "Jamais sauvegardé : exporte ta liste pour ne pas la perdre.", avertir: true };
-  const [a, m, j] = derniere.split('-');
   const ecoules = -joursRestants(derniere, maintenantMs);
-  const date = `${j}/${m}/${a}`;
+  const date = dateNumerique(derniere, maintenantMs);
   if (ecoules > RAPPEL_JOURS) return { texte: `Dernière sauvegarde le ${date}, il y a ${ecoules} jours : exporte à nouveau.`, avertir: true };
   return { texte: `Dernière sauvegarde le ${date}.`, avertir: false };
 }

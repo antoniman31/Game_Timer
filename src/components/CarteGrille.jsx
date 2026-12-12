@@ -2,7 +2,7 @@ import Pastille from './Pastille.jsx'
 import { Compteur } from './Compteur.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
 import { lignesJeu } from '../lib/lignes.js'
-import { aCompteARebours, aujourdhuiParis, compteur, dateCourte, jalon, repereVague, texteDate } from '../lib/dates.js'
+import { aCompteARebours, aujourdhuiParis, compteur, dateNumerique, jalon, repereVague, texteDate } from '../lib/dates.js'
 
 // Carte de la grille : jaquette avec les pastilles de console en haut à gauche et un bandeau en bas qui dit où en est la sortie : plein
 // « J-46 » + date courte pour une sortie à venir, plein vert « SORTI » + date courte pour une sortie passée, pointillé « Mars 2027 » pour
@@ -26,8 +26,8 @@ export default function CarteGrille({ jeu, machines, region, filtre, maintenant,
         <span className="grille__jaquette">
           {url ? <img src={url} alt="" loading="lazy" /> : null}
           <span className="grille__pastilles">{cles.map((cle) => <Pastille key={cle} cle={cle} />)}</span>
-          {repere && <span className={`grille__bandeau palier--${compteur(proche.date, maintenant).palier}`} aria-hidden="true"><b>{repere}</b><span>{dateCourte(proche.date, maintenant)}</span></span>}
-          {passee && <span className="grille__bandeau palier--sorti" aria-hidden="true"><b>SORTI</b><span>{dateCourte(proche.date, maintenant)}</span></span>}
+          {repere && <span className={`grille__bandeau palier--${compteur(proche.date, maintenant).palier}`} aria-hidden="true"><b>{repere}</b><span>{dateNumerique(proche.date, maintenant)}</span></span>}
+          {passee && <span className="grille__bandeau palier--sorti" aria-hidden="true"><b>SORTI</b><span>{dateNumerique(proche.date, maintenant)}</span></span>}
           {vague && <span className={`grille__bandeau ${vague.tbd ? 'grille__bandeau--tbd' : 'grille__bandeau--vague'}`} aria-hidden="true"><b>{texteDate(proche)}</b></span>}
         </span>
         <b className="grille__titre">{jeu.titre}</b>

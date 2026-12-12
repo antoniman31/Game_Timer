@@ -89,16 +89,20 @@ export function texteDate(sortie) {
   }
 }
 
-// Parties d'un jour civil pour le billet du héros : mois court, jour, année (lues dans la chaîne, jamais via un instant UTC).
-export function partiesDate(iso) {
+// Date écrite en chiffres sur tout le site, sans zéro de tête : « 4/12 », « 28/1/27 ». L'année (deux chiffres) n'apparaît que si ce
+// n'est pas l'année en cours à Paris. Les parties se lisent dans la chaîne ISO, jamais via un instant UTC. null pour une entrée
+// invalide. Les messages Discord n'utilisent pas cette fonction : ils gardent `texteDate`, dates écrites en toutes lettres.
+export function dateNumerique(iso, maintenantMs = Date.now()) {
+  if (!jourValide(iso)) return null;
   const { a, m, j } = civil(iso);
-  return { mois: MOIS_COURT[m - 1], jour: String(j), annee: String(a) };
+  const annee = a === partiesParis(maintenantMs).an ? '' : `/${String(a % 100).padStart(2, '0')}`;
+  return `${j}/${m}${annee}`;
 }
 
-// Date courte du bandeau de la grille : l'année n'apparaît que si ce n'est pas l'année en cours à Paris (« 16 déc. », « 28 janv. 2027 »).
-export function dateCourte(iso, maintenantMs) {
-  const { mois, jour, annee } = partiesDate(iso);
-  return `${jour} ${mois}${annee === String(partiesParis(maintenantMs).an) ? '' : ` ${annee}`}`;
+// Libellé d'une sortie pour l'écran : chiffres pour un jour exact, texte pour une date vague (« Mars 2027 », « T2 2027 ») ou TBD,
+// qui n'ont pas de jour à écrire.
+export function libelleDate(sortie, maintenantMs = Date.now()) {
+  return (aCompteARebours(sortie) && dateNumerique(sortie.date, maintenantMs)) || texteDate(sortie);
 }
 
 // Repère « J-46 » : jours civils de Paris avant la sortie, même vocabulaire que les messages Discord (J-30, J-7, J-1, jour J). null si
@@ -173,8 +177,7 @@ export function compteur(iso, maintenantMs) {
   const reste = cible - maintenantMs;
   const aujourdhui = aujourdhuiParis(maintenantMs);
   if (reste <= 0) {
-    const { m, j } = civil(iso);
-    return { palier: 'sorti', texte: `Sorti le ${j} ${MOIS_COURT[m - 1]}`, secondes: false };
+    return { palier: 'sorti', texte: `Sorti le ${dateNumerique(iso, maintenantMs)}`, secondes: false };
   }
   if (ajouterMois(aujourdhui, 1) <= iso) {
     const { mois, jours } = moisEtJours(aujourdhui, iso);

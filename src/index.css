@@ -325,10 +325,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .hero__titre { justify-self: start; max-width: 100%; font-family: var(--police-marque); font-size: 1.125rem; overflow-wrap: anywhere; }
 /* Billet : fond et texte neutres (un texte coloré sur une teinte de sa propre couleur passait sous 4,5:1) ; la couleur du palier reste sur le compteur. */
 .billet { display: flex; align-items: stretch; min-width: 0; background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; }
-.billet__date { display: grid; justify-items: center; align-content: center; flex: none; min-width: 3.6rem; padding: var(--e-1) var(--e-3); text-align: center; line-height: 1.1; }
-.billet__mois { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-.billet__jour { font-family: var(--police-marque); font-size: 1.55rem; }
-.billet__an { font-size: 0.75rem; color: var(--dim); }
+.billet__date { display: flex; align-items: center; flex: none; padding: var(--e-1) var(--e-3); font-family: var(--police-marque); font-size: 1.4rem; line-height: 1.1; white-space: nowrap; }
 .billet__reste { display: flex; flex-wrap: wrap; align-items: center; flex: 1; min-width: 0; padding: var(--e-1) var(--e-3); border-left: 2px dashed var(--bordure-champ); }
 .billet__reste .compteur, .hero__jour { font-size: 1.15rem; }
 .billet__reste > * { min-width: 0; overflow-wrap: anywhere; } /* « Sort aujourd'hui » à texte 200 % : passe à la ligne, ne dépasse pas */
@@ -342,7 +339,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
   .hero__tete { padding-left: 0; min-height: 0; }
   /* Le billet s'empile : la date sur une ligne, le compte à rebours dessous, plutôt que coupé lettre par lettre. */
   .billet { flex-direction: column; }
-  .billet__date { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 0 var(--e-2); min-width: 0; text-align: left; }
+  .billet__date { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
   .billet__reste { border-left: 0; border-top: 2px dashed var(--bordure-champ); }
 }
 
