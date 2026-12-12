@@ -174,7 +174,6 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .jaquette--petite { width: 40px; }
 /* À 200 % de texte sur un petit écran (≈ 20 rem), la jaquette des lignes ne laisse plus la place au compte à rebours : elle est décorative, on la retire. */
 @media (max-width: 20rem) { .ligne-jeu > .jaquette--petite { display: none; } }
-.hero__tete .jaquette--petite { width: 48px; }
 .jaquette img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .ligne { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
 .ligne__pastilles { display: inline-flex; flex-wrap: wrap; gap: var(--e-1); }
@@ -243,7 +242,6 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
   .onglet[aria-selected='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
   .segment[aria-checked='true'], .interrupteur-ligne[aria-checked='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
   .bouton[aria-pressed='true'], .nav__item[aria-current='page'] .nav__icone { outline: 2px solid Highlight; outline-offset: -2px; }
-  .hero__point[aria-current='true'] { outline: 2px solid Highlight; }
 }
 
 /* États : survol (seulement avec une vraie souris) et appui, par couche posée sur le fond du contrôle. */
@@ -279,20 +277,25 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .bouton--filtres .compte { position: absolute; top: calc(-1 * var(--e-1)); right: calc(-1 * var(--e-1)); }
 .compte { display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding: 0 var(--e-1); border-radius: var(--r-pilule); background: var(--accent-conteneur); color: var(--sur-accent-conteneur); font-size: 0.8125rem; font-weight: 700; }
 
-.hero { margin-top: var(--e-4); }
-.hero__piste { list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-start; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: var(--r-l); }
+/* Héros, style C (maquette d'Antoni, 12/12/2026) : la jaquette dépasse de la carte par le haut, un trait de la couleur de la console
+   court en bas. La piste réserve la hauteur du dépassement (`overflow` la couperait sinon) ; le bouton « 1/3 » remplace les points. */
+.hero { --depasse: 18px; position: relative; margin-top: var(--e-2); }
+.hero__piste { list-style: none; margin: 0; padding: var(--depasse) 0 0; display: flex; align-items: flex-start; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .hero__piste::-webkit-scrollbar { display: none; }
-.hero__carte { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; display: grid; gap: var(--e-2); padding: var(--e-3); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); }
-.hero__tete { display: flex; gap: var(--e-3); align-items: flex-start; }
-.hero__texte { display: grid; gap: var(--e-1); align-content: start; min-width: 0; }
-.hero__titre { justify-self: start; }
-.hero__titre { font-family: var(--police-marque); font-size: 1.125rem; overflow-wrap: anywhere; }
-.hero__date { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-2); align-items: baseline; font-size: 1.0625rem; }
+.hero__carte { position: relative; flex: 0 0 100%; min-width: 0; min-height: 92px; scroll-snap-align: start; padding: var(--e-3) var(--e-3) var(--e-3) 92px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); }
+.hero__carte .jaquette { position: absolute; left: var(--e-3); top: calc(-1 * var(--depasse)); width: 66px; box-shadow: 0 8px 20px rgb(0 0 0 / 0.4); }
+.hero__carte::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 0 0 var(--r-l) var(--r-l); background: linear-gradient(90deg, var(--console), transparent); }
+.hero--plusieurs .hero__carte { padding-right: calc(var(--tap) + var(--e-4)); }
+.hero__texte { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-1); align-content: start; min-width: 0; }
+.hero__titre { justify-self: start; max-width: 100%; font-family: var(--police-marque); font-size: 1.125rem; overflow-wrap: anywhere; }
+.hero__date { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-2); align-items: baseline; }
+.hero__date .compteur, .hero__jour { font-size: 1.25rem; }
 .hero__jour { font-family: var(--police-marque); color: var(--p-sorti); }
-.hero__points { display: flex; justify-content: center; }
-.hero__point { position: relative; width: var(--tap); height: var(--tap); padding: 0; background: none; border: 0; cursor: pointer; }
-.hero__point::before { content: ''; position: absolute; inset: 0; margin: auto; width: 10px; height: 10px; border-radius: var(--r-pilule); background: var(--bordure-champ); }
-.hero__point[aria-current='true']::before { width: 24px; background: var(--accent); }
+/* Zone tactile de 48 × 48 px dans le coin de la carte ; la pastille visible est plus petite. */
+.hero__compteur { position: absolute; top: var(--depasse); right: 0; z-index: 1; display: grid; place-items: center; width: var(--tap); height: var(--tap); padding: 0; background: none; border: 0; cursor: pointer; }
+.hero__compteur span { padding: 2px var(--e-2); border-radius: var(--r-pilule); font: 700 0.75rem/1.5 var(--police-marque); background: color-mix(in srgb, var(--text) 12%, transparent); color: var(--text); }
+/* Sous 20 rem, la jaquette n'a plus la place : elle disparaît, comme dans les lignes. */
+@media (max-width: 20rem) { .hero__carte { padding-left: var(--e-3); } .hero__carte .jaquette { display: none; } }
 
 /* Barre réduite : posée SOUS l'en-tête sans prendre de place (position absolue), sinon son apparition déplacerait le héros et
    ferait osciller l'observateur. */
@@ -317,8 +320,8 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .feuille__contenu { display: grid; gap: var(--e-3); padding: var(--e-4); padding-bottom: calc(var(--e-4) + env(safe-area-inset-bottom)); }
 .feuille .recherche { margin: 0; padding: 0; background: none; border: 0; }
 .feuille h2 { margin: 0; }
-@media (hover: hover) { .barre-heros:hover, .hero__point:hover { box-shadow: inset 0 0 0 999px var(--survol); } }
-.barre-heros:active, .hero__point:active { box-shadow: inset 0 0 0 999px var(--appui); }
+@media (hover: hover) { .barre-heros:hover, .hero__compteur:hover { box-shadow: inset 0 0 0 999px var(--survol); } }
+.barre-heros:active, .hero__compteur:active { box-shadow: inset 0 0 0 999px var(--appui); }
 
 /* Formulaire d'ajout et de modification : champs à 16 px (en dessous, certains navigateurs zooment à la prise de focus). */
 .champ input, .champ select { font-size: 1rem; }
