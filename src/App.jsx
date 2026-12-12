@@ -10,6 +10,7 @@ import Feuille from './components/Feuille.jsx'
 import Hero, { BarreHeros } from './components/Hero.jsx'
 import Agenda from './components/Agenda.jsx'
 import ParConsole from './components/ParConsole.jsx'
+import Segments from './components/Segments.jsx'
 import Icone from './components/Icone.jsx'
 import EditionJeu from './components/EditionJeu.jsx'
 import { useHorloge } from './components/useHorloge.js'
@@ -275,11 +276,8 @@ export default function App() {
                     </button>
                   )}
                 </div>
-                <div id="choix-affichage" className="choix choix--segments" role="group" aria-label="Affichage" hidden={!affichageVisible}>
-                  {affichagesProposes(onglet).map(([cle, libelle]) => (
-                    <button key={cle} type="button" className="bouton bouton--avec-icone" aria-pressed={mode === cle} onClick={() => choisirAffichage(cle)}><Icone nom={cle} taille={20} />{libelle}</button>
-                  ))}
-                </div>
+                <Segments id="choix-affichage" nom="Affichage" hidden={!affichageVisible} valeur={mode} onChoisir={choisirAffichage}
+                  options={affichagesProposes(onglet).map(([cle, libelle]) => ({ valeur: cle, libelle, icone: cle }))} />
               </div>
             )}
             {jeux.length === 0 && (
@@ -307,10 +305,8 @@ export default function App() {
 
       {feuille === 'recherche' && (
         <Feuille libelle="Ajouter un jeu" onFermer={() => setFeuille(null)}>
-          <div className="choix choix--segments" role="group" aria-label="Façon d'ajouter">
-            <button type="button" className="bouton bouton--avec-icone" aria-pressed="true"><Icone nom="chercher" taille={20} />Chercher</button>
-            <button type="button" className="bouton bouton--avec-icone" aria-pressed="false" onClick={() => { setTitreManuel(''); setFeuille('manuel') }}><Icone nom="modifier" taille={20} />À la main</button>
-          </div>
+          <Segments nom="Façon d'ajouter" valeur="chercher" onChoisir={(v) => { if (v === 'main') { setTitreManuel(''); setFeuille('manuel') } }}
+            options={[{ valeur: 'chercher', libelle: 'Chercher', icone: 'chercher' }, { valeur: 'main', libelle: 'À la main', icone: 'modifier' }]} />
           <Recherche relais={relais} cleRawg={cleRawg} machines={machines} onAjouter={ajouterJeu} onMain={(titre) => { setTitreManuel(titre); setFeuille('manuel') }} />
         </Feuille>
       )}

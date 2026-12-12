@@ -293,7 +293,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
   // Trouvé par ce qu'il contrôle : à 206 px l'étiquette « Affichage : » saute et le nom du bouton ne commence plus par ce mot.
   const basculeAffichage = () => page.locator('button[aria-controls="choix-affichage"]');
   const regler = async (ouvert) => { const b = basculeAffichage(); if ((await b.getAttribute('aria-expanded') === 'true') !== ouvert) await b.click(); };
-  const mode = (m) => async () => { await fermerTout(); await navBouton('À venir').click(); await regler(true); await page.getByRole('group', { name: 'Affichage' }).getByRole('button', { name: m, exact: true }).click(); };
+  const mode = (m) => async () => { await fermerTout(); await navBouton('À venir').click(); await regler(true); await page.getByRole('radiogroup', { name: 'Affichage' }).getByRole('radio', { name: m, exact: true }).click(); };
 
   // Fichier de sauvegarde au format de l'appli : la liste de départ, plus (si demandé) un jeu qui n'y est pas.
   const choisirSauvegarde = async (avecNouveau) => {
@@ -313,7 +313,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['À venir · héros, 3e carte', async () => { await mode('Liste')(); const suivante = page.getByRole('button', { name: /^Sortie suivante/ }); await suivante.click(); await page.waitForTimeout(500); await suivante.click(); await page.waitForTimeout(500); }],
     ['Filtres', async () => { await fermerTout(); await mode('Liste')(); await page.getByRole('button', { name: /^Filtres/ }).click(); }],
     ['Recherche', async () => { await fermerTout(); await page.getByRole('button', { name: 'Ajouter un jeu' }).click(); }],
-    ['Recherche · à la main', async () => { await page.getByRole('button', { name: 'À la main', exact: true }).first().click(); }],
+    ['Recherche · à la main', async () => { await page.getByRole('radio', { name: 'À la main', exact: true }).click(); }],
     ['Fiche d\'un jeu', async () => { await fermerTout(); await mode('Liste')(); await page.locator('.hero__titre').first().click(); }],
     ['Fiche · à propos', async () => { await page.getByRole('tab', { name: 'À propos' }).click(); }],
     ['Fiche · gérer', async () => { await page.getByRole('tab', { name: 'Gérer' }).click(); }],
