@@ -17,6 +17,21 @@ function validerSortie(s) {
   return { plateforme: s.plateforme.slice(0, 40), date: s.precision === 'tbd' ? null : s.date, precision: s.precision, region: typeof s.region === 'string' ? s.region.slice(0, 30) : 'monde' };
 }
 
+function validerEtat(x) {
+  if (!x || typeof x !== 'object' || !PRECISIONS.includes(x.precision)) return null;
+  if (x.precision !== 'tbd' && !jourValide(x.date)) return null;
+  return { date: x.precision === 'tbd' ? null : x.date, precision: x.precision };
+}
+
+// Dernier changement de date constaté par l'actualisation (report, avance, date redevenue vague) : la sortie concernée, la date d'avant,
+// celle d'après et le jour (Paris) où l'appli l'a vu. Facultatif ; la fiche ne l'affiche que tant qu'il décrit la date actuelle.
+export function validerReport(r) {
+  if (!r || typeof r !== 'object' || typeof r.plateforme !== 'string' || !r.plateforme || typeof r.region !== 'string' || !jourValide(r.le)) return null;
+  const de = validerEtat(r.de);
+  const vers = validerEtat(r.vers);
+  return de && vers ? { plateforme: r.plateforme.slice(0, 40), region: r.region.slice(0, 30), de, vers, le: r.le } : null;
+}
+
 export function validerEntree(e) {
   if (!e || typeof e !== 'object' || !Number.isSafeInteger(e.igdbId) || e.igdbId <= 0) return null;
   const titre = typeof e.titre === 'string' ? e.titre.trim().slice(0, 200) : '';
@@ -29,16 +44,18 @@ export function validerEntree(e) {
   // `fiche` (description, développeur…) et `jaquetteUrl` (image choisie à la main pour un jeu IGDB ou RAWG ; un jeu manuel a déjà `jaquette`)
   // sont facultatifs : ils n'existent que s'ils sont valides.
   const fiche = validerFiche(e.fiche);
+  const report = validerReport(e.report);
   const jaquetteUrl = source !== 'manuel' && urlHttps(e.jaquetteUrl) ? e.jaquetteUrl : '';
-  return { igdbId: e.igdbId, titre, jaquette, source, ajouteLe, horsMachines: e.horsMachines === true, sorties, ...(e.modifie === true ? { modifie: true } : {}), ...(fiche ? { fiche } : {}), ...(jaquetteUrl ? { jaquetteUrl } : {}) };
+  return { igdbId: e.igdbId, titre, jaquette, source, ajouteLe, horsMachines: e.horsMachines === true, sorties, ...(e.modifie === true ? { modifie: true } : {}), ...(report ? { report } : {}), ...(fiche ? { fiche } : {}), ...(jaquetteUrl ? { jaquetteUrl } : {}) };
 }
 
-// Ce que le relais reçoit d'un jeu : ni fiche ni image choisie. Le cron n'a besoin que du titre et des dates, et 500 fiches
+// Ce que le relais reçoit d'un jeu : ni fiche, ni image choisie, ni historique de report. Le cron n'a besoin que du titre et des dates, et 500 fiches
 // dépasseraient la limite de taille de la copie (400 000 caractères) ; la fiche reste sur l'appareil.
 export function pourRelais(jeu) {
   const copie = { ...jeu };
   delete copie.fiche;
   delete copie.jaquetteUrl;
+  delete copie.report; // l'historique d'un report n'est utile qu'à l'écran
   return copie;
 }
 

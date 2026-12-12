@@ -19,7 +19,8 @@ import { construireSauvegarde, nomFichier, fusionner, conserverAbimee, lireAbime
 import { lireListe, ecrireListe, ajouter, retirer, reinserer, modifierJeu, cleJeu, pourRelais } from './lib/liste.js'
 import { brouillonVide, brouillonDepuisJeu, nouveauJeuManuel } from './lib/edition.js'
 import { lireCode, ecrireCode, statutDepot } from './lib/synchro.js'
-import { deposerListe, envoyerEssai } from './lib/api.js'
+import { fusionnerDates, reprendreIgdb, resumeMaj, doitActualiser, lireActualisation, ecrireActualisation, jourCourtParis } from './lib/actualiser.js'
+import { deposerListe, envoyerEssai, chargerJeuxParLots } from './lib/api.js'
 import { lireMachines, ecrireMachines, lireRelais, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, lireCleSgdb, lireAffichage, ecrireAffichage, lireAffichageOuvert, ecrireAffichageOuvert, lireDerniereSauvegarde, ecrireDerniereSauvegarde } from './lib/reglages.js'
 import { trier, filtrer } from './lib/tri.js'
 import { lignesJeu } from './lib/lignes.js'
@@ -69,6 +70,12 @@ export default function App() {
   const [erreur, setErreur] = useState(initiale.alerte)
   const [retire, setRetire] = useState(null) // { jeu, position } pendant les 5 s d'annulation
   const minuteurRetrait = useRef(null)
+  const [majEnCours, setMajEnCours] = useState(false)
+  const [infoMaj, setInfoMaj] = useState(null) // lignes du bilan de la dernière actualisation des dates, ou null
+  const [derniereMaj, setDerniereMaj] = useState(lireActualisation)
+  const jeuxRef = useRef(jeux) // la liste la plus récente : une actualisation dure le temps d'un aller-retour réseau
+  const majRef = useRef(false) // une seule actualisation à la fois
+  const actualiserRef = useRef(null)
 
   // « Système » doit suivre l'appareil en direct : on réapplique quand son réglage change.
   useEffect(() => {
@@ -90,6 +97,57 @@ export default function App() {
     }, DELAI_DEPOT_MS)
     return () => clearTimeout(minuteur)
   }, [relais, code, jeux, machines, region])
+
+  // Actualisation des dates : relit IGDB pour les jeux IGDB de la liste (jamais la fiche, ni un titre modifié) et écrit la liste si une
+  // date a changé. Automatique à l'ouverture et au retour dans l'appli (une PWA reste en mémoire des jours), au plus toutes les 6 h ;
+  // le bouton force. En automatique, seul un changement ou un jeu figé en écart se dit : « rien de nouveau » ne dérange pas.
+  const actualiserDates = async ({ auto = false } = {}) => {
+    if (majRef.current) return
+    const ids = [...new Set(jeuxRef.current.filter((j) => j.source === 'igdb').map((j) => j.igdbId))]
+    if (!relais || ids.length === 0) {
+      if (!auto) setErreur(!relais ? "Pas de relais : ajoute son adresse dans Réglages › Sources de données." : "Aucun jeu IGDB à relire : les jeux ajoutés à la main gardent tes dates.")
+      return
+    }
+    majRef.current = true
+    setMajEnCours(true)
+    try {
+      const frais = await chargerJeuxParLots(relais, ids)
+      const r = fusionnerDates(jeuxRef.current, frais, { machines, jour: aujourdhuiParis(Date.now()) })
+      if (r.change) {
+        const e = ecrireListe(r.jeux)
+        if (!e.ok) { setErreur(e.raison); return }
+        setJeux(r.jeux)
+      }
+      const maj = Date.now()
+      const w = ecrireActualisation(maj)
+      if (w.ok) setDerniereMaj(maj)
+      setErreur(w.ok ? '' : w.raison)
+      if (!auto || r.change || r.verrouilles > 0) setInfoMaj(resumeMaj(r))
+    } catch (e) {
+      if (!auto) setErreur(e?.message ?? "Actualisation impossible : vérifie ta connexion et l'adresse du relais dans Réglages.")
+    } finally {
+      majRef.current = false
+      setMajEnCours(false)
+    }
+  }
+  useEffect(() => { jeuxRef.current = jeux; actualiserRef.current = actualiserDates })
+  useEffect(() => {
+    const essayer = () => { if (document.visibilityState === 'visible' && doitActualiser(lireActualisation(), Date.now())) actualiserRef.current?.({ auto: true }) }
+    essayer()
+    document.addEventListener('visibilitychange', essayer)
+    return () => document.removeEventListener('visibilitychange', essayer)
+  }, [])
+  // « Reprendre les dates d'IGDB » (fiche d'un jeu figé) : écrit la liste, puis la fiche se met à jour d'elle-même.
+  const reprendreDates = (jeu, igdb) => {
+    const r = reprendreIgdb(jeu, igdb, { machines, jour: aujourdhuiParis(Date.now()) })
+    if (!r.ok) return r
+    const suite = jeuxRef.current.map((j) => (cleJeu(j) === cleJeu(jeu) ? r.jeu : j))
+    const e = ecrireListe(suite)
+    if (!e.ok) return { ok: false, raison: e.raison }
+    setJeux(suite)
+    setErreur('')
+    return { ok: true }
+  }
 
   const changerCode = (nouveau) => { const r = ecrireCode(nouveau); if (r.ok) { setCode(nouveau); setSynchro('') } return r }
   const essai = () => envoyerEssai(relais, code)
@@ -259,6 +317,12 @@ export default function App() {
           jeux={jeux} derniereSauvegarde={derniereSauvegarde} maintenant={maintenant} preparerExport={preparerExport} onExporte={marquerExport} onAppliquerSauvegarde={appliquerSauvegarde} abimee={abimee} onOublierAbimee={oublierCopieAbimee} />
       ) : (
         <>
+          {infoMaj && (
+            <div className="alerte maj" role="status">
+              <div>{infoMaj.map((ligne, i) => <p key={i}>{ligne}</p>)}</div>
+              <button type="button" className="bouton bouton--tonal" onClick={() => setInfoMaj(null)}>OK</button>
+            </div>
+          )}
           {vue === 'avenir' && heros.length > 0 && <Hero sorties={heros} maintenant={maintenant} onOuvrir={setOuvert} onHorsEcran={setHeroHorsEcran} />}
 
           <section className="liste" aria-labelledby="t-liste">
@@ -271,6 +335,9 @@ export default function App() {
                     <span className="bouton--bascule__texte"><span className="dim">Affichage :</span> <b>{libelleAffichage(mode)}</b></span>
                     <span className="bouton--bascule__chevron"><Icone nom="chevron" /></span>
                   </button>
+                  <button type="button" className={`bouton bouton--icone bouton--actualiser${majEnCours ? ' bouton--charge' : ''}`} aria-busy={majEnCours}
+                    aria-label={majEnCours ? 'Actualisation des dates en cours' : `Actualiser les dates${derniereMaj ? `, dernière actualisation le ${jourCourtParis(derniereMaj)}` : ''}`}
+                    onClick={() => actualiserDates()}><Icone nom="actualiser" /></button>
                   {(avecTri || avecConsole) && (
                     <button type="button" className="bouton bouton--icone bouton--filtres" aria-label={nbFiltres > 0 ? `Filtres, ${nbFiltres} actif${nbFiltres > 1 ? 's' : ''}` : 'Filtres'} onClick={() => setFeuille('filtres')}>
                       <Icone nom="filtres" />{nbFiltres > 0 && <span className="compte" aria-hidden="true">{nbFiltres}</span>}
@@ -328,7 +395,7 @@ export default function App() {
         </Feuille>
       )}
 
-      {ouvert && <Fiche jeu={ouvert} machines={machines} region={region} maintenant={maintenant} onFermer={() => setOuvert(null)} onRetirer={retirerJeu} onModifier={(j) => { setOuvert(null); setEdition(j) }} />}
+      {ouvert && <Fiche jeu={jeux.find((j) => cleJeu(j) === cleJeu(ouvert)) ?? ouvert} relais={relais} onReprendre={reprendreDates} machines={machines} region={region} maintenant={maintenant} onFermer={() => setOuvert(null)} onRetirer={retirerJeu} onModifier={(j) => { setOuvert(null); setEdition(j) }} />}
 
       {retire && (
         <div className="annulation" role="status">

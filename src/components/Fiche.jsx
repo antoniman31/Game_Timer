@@ -6,7 +6,9 @@ import ImageGrande from './ImageGrande.jsx'
 import { Compteur } from './Compteur.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
 import { lignesJeu } from '../lib/lignes.js'
-import { aCompteARebours, aujourdhuiParis, texteDate } from '../lib/dates.js'
+import { chargerJeux } from '../lib/api.js'
+import { texteReport } from '../lib/actualiser.js'
+import { aCompteARebours, aujourdhuiParis, texteDate, nomRegion } from '../lib/dates.js'
 import { prochainMessage, texteMessage } from '../lib/agenda.js'
 
 const LIENS = { wikipedia: (t) => `https://fr.wikipedia.org/wiki/${encodeURIComponent(t.replace(/ /g, '_'))}` }
@@ -41,7 +43,42 @@ const ONGLETS = [['sorties', 'Sorties'], ['apropos', 'À propos'], ['gerer', 'G�
 // Fiche d'un jeu en trois onglets (Sorties, À propos, Gérer) sous un en-tête fixe : jaquette (un bouton qui l'ouvre en grand), titre et
 // compte à rebours de la sortie la plus proche. Sorties : une ligne par console avec sa date et son compteur, puis la frise des 14
 // prochains jours (du texte au-delà). C'est un <dialog> natif : le focus y reste, Échap le ferme.
-export default function Fiche({ jeu, machines, region, maintenant, onFermer, onRetirer, onModifier }) {
+// Jeu dont les dates ont été corrigées à la main : IGDB ne les écrase plus. La fiche relit IGDB pour montrer ce qu'il annonce
+// aujourd'hui, et propose de reprendre ses dates (le jeu est alors relu de nouveau chaque jour).
+function DatesFigees({ jeu, relais, onReprendre }) {
+  const [igdb, setIgdb] = useState(relais ? 'chargement' : null) // null, 'chargement', { sorties } ou { erreur } ; la fiche se remonte à chaque ouverture
+  const [echec, setEchec] = useState('')
+  useEffect(() => {
+    if (!relais) return undefined
+    const ctrl = new AbortController()
+    chargerJeux(relais, [jeu.igdbId], { signal: ctrl.signal }).then(
+      (liste) => setIgdb(liste[0]?.sorties?.length ? liste[0] : { erreur: "IGDB n'annonce aucune date pour ce jeu : garde les tiennes." }),
+      (e) => { if (e?.name !== 'AbortError') setIgdb({ erreur: e?.message ?? "IGDB injoignable : vérifie ta connexion et l'adresse du relais dans Réglages." }) },
+    )
+    return () => ctrl.abort()
+  }, [jeu.igdbId, relais])
+  const reprendre = () => { const r = onReprendre(jeu, igdb); setEchec(r.ok ? '' : r.raison) }
+  return (
+    <section className="fiche__igdb" aria-label="Dates figées">
+      <h3>Dates figées</h3>
+      {!relais && <p className="dim">Ajoute l'adresse du relais dans Réglages pour comparer avec IGDB.</p>}
+      {igdb === 'chargement' && <p className="dim" role="status">Lecture des dates d'IGDB…</p>}
+      {igdb?.erreur && <p className="erreur" role="alert">{igdb.erreur}</p>}
+      {igdb?.sorties && (
+        <>
+          <p>IGDB annonce :</p>
+          <ul className="sorties">
+            {[...igdb.sorties].sort((a, b) => (a.date ?? '9').localeCompare(b.date ?? '9')).map((s) => <li key={`${s.plateforme}|${s.region}`}>{s.plateforme}{nomRegion(s.region) ? ` (${nomRegion(s.region)})` : ''} : {texteDate(s)}</li>)}
+          </ul>
+          <button type="button" className="bouton bouton--tonal bouton--avec-icone" onClick={reprendre}><Icone nom="actualiser" /> Reprendre les dates d'IGDB</button>
+          {echec && <p className="erreur" role="alert">{echec}</p>}
+        </>
+      )}
+    </section>
+  )
+}
+
+export default function Fiche({ jeu, relais, machines, region, maintenant, onFermer, onRetirer, onModifier, onReprendre }) {
   const ref = useRef(null)
   const refsOnglets = useRef([])
   const [onglet, setOnglet] = useState('sorties') // la fiche s'ouvre toujours sur les sorties
@@ -57,6 +94,7 @@ export default function Fiche({ jeu, machines, region, maintenant, onFermer, onR
   const parConsole = cles.map((cle) => lignesJeu(jeu, machines, { ...options, filtre: cle })[0])
   const aujourdhui = aujourdhuiParis(maintenant)
   const proche = parConsole.filter((l) => aCompteARebours(l) && l.date >= aujourdhui).sort((a, b) => a.date.localeCompare(b.date))[0]
+  const report = texteReport(jeu)
   const message = proche ? texteMessage(prochainMessage(proche.date, maintenant), maintenant) : ''
   const url = jaquetteDe(jeu, 'cover_big')
   // IGDB propose une taille « 1080p » (1920 × 1080, doc « Images ») : la jaquette y est rendue à 1080 px de haut. Les autres sources n'ont qu'une image.
@@ -93,9 +131,11 @@ export default function Fiche({ jeu, machines, region, maintenant, onFermer, onR
           ))}
         </div>
         <div role="tabpanel" id="panneau-sorties" aria-labelledby="onglet-sorties" className="fiche__panneau" hidden={onglet !== 'sorties'}>
+          {report && <p className="fiche__report">{report}</p>}
           <ul className="sorties">
             {parConsole.map((l) => <LigneSortie key={l.cles[0]} ligne={l} maintenant={maintenant} />)}
           </ul>
+          {jeu.modifie && jeu.source === 'igdb' && <DatesFigees jeu={jeu} relais={relais} onReprendre={onReprendre} />}
           {proche && (
             <div className="fiche__frise">
               <h3>Prochaine sortie : {texteDate(proche)}</h3>

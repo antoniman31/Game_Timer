@@ -73,6 +73,12 @@ const LISTE = [
   jeu(9, 'India Hors Machines', [s('PS5', '2027-07-01')], { horsMachines: true }),
   { igdbId: 10, titre: 'Juliet à la main', jaquette: '', source: 'manuel', ajouteLe: '2027-05-01T00:00:00.000Z', horsMachines: false, sorties: [s('PC', '2027-08-12')] },
 ];
+const IGDB_JEUX = 'https://relais.test/igdb/jeux';
+// Une réponse IGDB brute pour Alpha Quest : Switch 2 inchangé, PC à la date donnée (jour civil UTC, comme IGDB).
+const igdbAlpha = (isoPc) => {
+  const rd = (slug, name, iso) => { const [y, m, d] = iso.split('-').map(Number); return { platform: { name, slug }, date_format: 0, y, m, date: Date.UTC(y, m - 1, d) / 1000, release_region: 1 }; };
+  return { id: 1, name: 'Alpha Quest', release_dates: [rd('win', 'PC (Microsoft Windows)', isoPc), rd('nintendo-switch-2', 'Nintendo Switch 2', '2027-06-02')] };
+};
 const SVG = (c) => `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="90"><rect width="60" height="90" fill="${c}"/></svg>`;
 
 // --- Mesures dans la page : ce que le navigateur affiche vraiment. Les planchers voyagent en argument (la page n'a pas les constantes). ---
@@ -331,6 +337,39 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['Compléter · Wikipédia', async () => { await page.getByRole('button', { name: 'Chercher sur Wikipédia' }).click(); await page.waitForSelector('.completer__resultats li'); }],
     ['Compléter · fiche remplie', async () => { await page.locator('.completer__resultats li button').first().click(); await page.waitForSelector('.completer [role=status]:has-text("Fiche remplie")'); }],
     ['Compléter · jaquettes', async () => { await page.getByRole('button', { name: 'Chercher une jaquette' }).click(); await page.waitForSelector('.completer__resultats li'); await page.locator('.completer__resultats li button').first().click(); await page.waitForSelector('.completer__grille'); }],
+    // Actualisation des dates : IGDB annonce un report d'Alpha Quest (PC, 2 juin → 15 juillet 2027). Le bilan doit le dire, la fiche
+    // montrer « Reporté du … au … » ; puis, pour un jeu figé, la fiche montre la date d'IGDB et « Reprendre ». La liste de départ est remise.
+    ['Actualiser · report', async () => {
+      await mode('Liste')();
+      await page.route(IGDB_JEUX, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([igdbAlpha('2027-07-15')]) }));
+      await page.getByRole('button', { name: /^Actualiser les dates/ }).click();
+      await attendreMessage('Dates mises à jour : 1 report.');
+      await attendreMessage('Alpha Quest : 2 juin 2027 → 15 juillet 2027');
+    }],
+    ['Actualiser · fiche reportée', async () => {
+      await page.getByRole('button', { name: 'OK', exact: true }).click();
+      await page.locator('.jeux').getByRole('button', { name: /Alpha Quest/ }).first().click();
+      if (!(await page.locator('.fiche__report', { hasText: 'Reporté du 2 juin 2027 au 15 juillet 2027' }).count())) signaler(`${taille} ${theme} · actualiser`, 'la fiche ne dit pas « Reporté du 2 juin 2027 au 15 juillet 2027 »', []);
+    }],
+    ['Actualiser · jeu figé', async () => {
+      await fermerTout();
+      await page.evaluate(([l]) => localStorage.setItem('gt_v1', JSON.stringify(l.map((j) => (j.igdbId === 1 ? { ...j, modifie: true } : j)))), [LISTE]);
+      await page.reload();
+      await mode('Liste')();
+      await page.getByRole('button', { name: /^Actualiser les dates/ }).click();
+      await attendreMessage('1 jeu figé a une autre date chez IGDB : ouvre sa fiche.');
+      await page.getByRole('button', { name: 'OK', exact: true }).click();
+      await page.locator('.jeux').getByRole('button', { name: /Alpha Quest/ }).first().click();
+      try { await page.getByRole('button', { name: "Reprendre les dates d'IGDB" }).waitFor({ timeout: 4000 }); } catch { signaler(`${taille} ${theme} · actualiser`, "pas de bouton « Reprendre les dates d'IGDB » pour un jeu figé", []); }
+    }],
+    ['Actualiser · dates reprises', async () => {
+      await page.getByRole('button', { name: "Reprendre les dates d'IGDB" }).click();
+      try { await page.locator('.fiche__report', { hasText: 'Reporté du 2 juin 2027 au 15 juillet 2027' }).waitFor({ timeout: 4000 }); } catch { signaler(`${taille} ${theme} · actualiser`, 'après « Reprendre », la fiche ne montre pas le report', []); }
+      await page.unroute(IGDB_JEUX);
+      await fermerTout();
+      await page.evaluate(([l]) => localStorage.setItem('gt_v1', JSON.stringify(l)), [LISTE]);
+      await page.reload();
+    }],
     ['Sortis', vue('Sortis')],
     ['Réglages', vue('Réglages')],
     ['Réglages · tout déplié', async () => { await vue('Réglages')(); await ouvrirTousLesGroupes(); }],
