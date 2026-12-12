@@ -2,10 +2,10 @@ import Pastille from './Pastille.jsx'
 import { Compteur } from './Compteur.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
 import { lignesJeu } from '../lib/lignes.js'
-import { aCompteARebours, aujourdhuiParis, progression, texteDate } from '../lib/dates.js'
+import { aCompteARebours, aujourdhuiParis, texteDate } from '../lib/dates.js'
 
-// Carte de la grille : jaquette avec les pastilles de console en haut à gauche, titre, sortie la plus proche avec « +N consoles »
-// et une barre de progression. Toute la carte est UN bouton qui ouvre la fiche.
+// Carte de la grille : jaquette avec les pastilles de console en haut à gauche, titre, sortie la plus proche avec « +N consoles ».
+// Toute la carte est UN bouton qui ouvre la fiche.
 export default function CarteGrille({ jeu, machines, region, filtre, maintenant, onOuvrir }) {
   const lignes = lignesJeu(jeu, machines, { preferMonde: region === 'monde', filtre })
   const aujourdhui = aujourdhuiParis(maintenant)
@@ -14,7 +14,6 @@ export default function CarteGrille({ jeu, machines, region, filtre, maintenant,
   const autres = Math.max(0, cles.length - (proche?.cles.length ?? 0))
   const url = jaquetteDe(jeu, 'cover_big')
   const exacte = proche && aCompteARebours(proche)
-  const pct = exacte ? Math.round(progression(proche.date, maintenant, jeu.annonce) * 100) : 0
   return (
     <li className="grille__carte">
       <button type="button" className="grille__bouton" onClick={() => onOuvrir(jeu)} aria-label={`Ouvrir la fiche de ${jeu.titre}`}>
@@ -29,7 +28,6 @@ export default function CarteGrille({ jeu, machines, region, filtre, maintenant,
             {exacte && <Compteur iso={proche.date} maintenant={maintenant} />}
           </span>
         ) : <span className="dim">Aucune sortie sur tes machines</span>}
-        {exacte && <span className="barre" role="progressbar" aria-label="Avancement vers la sortie" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct}><span className="barre__rempli" style={{ width: `${pct}%` }} /></span>}
       </button>
     </li>
   )

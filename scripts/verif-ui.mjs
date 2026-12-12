@@ -126,6 +126,13 @@ const mesurer = ({ hauteur, largeur, texte, champ, ecart, contraste, barre }) =>
 
   return {
     debordement: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    // Le carrousel du héros doit avoir la hauteur de la carte affichée : plus haut, il laisse du blanc sous le contenu (vu sur le S26).
+    heroBlanc: (() => {
+      const p = document.querySelector('.hero__piste');
+      const c = p?.children[Math.round(p.scrollLeft / (p.clientWidth || 1))];
+      if (!c || !p.getBoundingClientRect().height) return 0;
+      return Math.round(p.getBoundingClientRect().height - c.getBoundingClientRect().height);
+    })(),
     // Les éléments qui dépassent à droite, hors de ceux qui défilent ou sont rognés par un parent : sans eux, un constat de débordement
     // ne dit pas quoi corriger (et la police de la machine qui mesure change les largeurs).
     depassent: [...document.querySelectorAll('body *')].filter((el) => {
@@ -146,8 +153,29 @@ const mesurer = ({ hauteur, largeur, texte, champ, ecart, contraste, barre }) =>
       }
       return [...new Set(sortie)];
     })(),
+    // Un lien étiré (`.lien-etire`) a pour zone tactile toute sa carte : on mesure la carte, mais seulement si le point central de la
+    // carte retombe bien sur le lien (sinon `::after` ne couvre pas la carte et le titre seul compte, donc il est signalé).
     cibles: [...new Set([...document.querySelectorAll(COMMANDES)]
-      .map((el) => [el, (el.closest('label') || el).getBoundingClientRect()])
+      .map((el) => {
+        const carte = el.classList.contains('lien-etire') ? el.closest('.etire') : null;
+        if (carte) {
+          const r = carte.getBoundingClientRect();
+          // On tire le point d'essai sur la jaquette : ce n'est jamais le titre, donc seul `::after` peut l'attraper (au centre d'une
+          // carte, le titre lui-même pourrait répondre). Pas d'essai si ce point n'est pas visible (carte suivante du héros hors de la
+          // piste, bas de la page), si une fenêtre modale est ouverte (la page dessous est inerte) ou s'il est sous une barre collante
+          // ou fixe (en-tête, navigation basse) : ce n'est pas `::after` qui manque alors.
+          const j = carte.querySelector('.jaquette')?.getBoundingClientRect();
+          const p = j && j.width > 1 ? j : r;
+          const cx = p.left + p.width / 2, cy = p.top + p.height / 2;
+          const modale = document.querySelector('dialog[open]');
+          const dessus = cx > 0 && cx < innerWidth && cy > 0 && cy < innerHeight ? document.elementFromPoint(cx, cy) : null;
+          const barre = dessus ? collant(dessus) : null;
+          const testable = dessus && !(modale && !modale.contains(el)) && !(barre && !barre.contains(el));
+          if (testable && dessus !== el) return [el, el.getBoundingClientRect()];
+          return [el, r];
+        }
+        return [el, (el.closest('label') || el).getBoundingClientRect()];
+      })
       .filter(([, b]) => b.width && b.height)
       .filter(([, b]) => b.height < hauteur - 0.5 || b.width < largeur - 0.5)
       .map(([el, b]) => `${nom(el)} — ${Math.round(b.width)}×${Math.round(b.height)}`))],
@@ -279,6 +307,8 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['À venir · grille', mode('Grille')],
     ['À venir · agenda', async () => { await mode('Agenda')(); for (const b of await page.locator('[aria-expanded="false"]').all()) await b.click(); }],
     ['À venir · console', mode('Console')],
+    // Troisième carte du héros : sa hauteur diffère de la première, la piste doit la suivre.
+    ['À venir · héros, 3e carte', async () => { await mode('Liste')(); await page.getByRole('button', { name: /^Sortie 3 sur/ }).click(); await page.waitForTimeout(700); }],
     ['Filtres', async () => { await fermerTout(); await mode('Liste')(); await page.getByRole('button', { name: /^Filtres/ }).click(); }],
     ['Recherche', async () => { await fermerTout(); await page.getByRole('button', { name: 'Ajouter un jeu' }).click(); }],
     ['Recherche · à la main', async () => { await page.getByRole('button', { name: 'À la main', exact: true }).first().click(); }],
@@ -311,6 +341,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     const r = await page.evaluate(mesurer, { hauteur: PLANCHERS.hauteur, largeur: PLANCHERS.largeur, texte: PLANCHERS.texte, champ: PLANCHERS.champ, ecart: PLANCHERS.ecart, contraste: PLANCHERS.contraste, barre: BARRE_GESTES });
     const ou = `${taille} ${theme} · ${nomEtape}`;
     if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/${largeur}${echelle === 1 ? '' : `x${echelle}`}-${theme}-${instantane(nomEtape)}.jpg`, type: 'jpeg', quality: 70 });
+    if (Math.abs(r.heroBlanc) > 1) signaler(ou, `le héros laisse ${r.heroBlanc} px de blanc sous la carte affichée`, []);
     if (r.debordement) signaler(ou, 'la page déborde horizontalement', r.depassent);
     if (r.recouvertes.length) signaler(ou, `${r.recouvertes.length} commande(s) flottante(s) qui se chevauchent`, r.recouvertes);
     if (r.cibles.length) signaler(ou, `${r.cibles.length} cible(s) sous ${PLANCHERS.hauteur}×${PLANCHERS.largeur} px`, r.cibles);

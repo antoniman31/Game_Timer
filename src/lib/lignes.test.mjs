@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lignesJeu, texteEcartees } from './lignes.js';
+import { lignesJeu, texteEcartees, resumerLignes } from './lignes.js';
 
 const s = (plateforme, date, precision = 'jour', region = 'europe') => ({ plateforme, date, precision, region });
 const jeu = { source: 'igdb', horsMachines: false, sorties: [s('Switch 2', '2027-03-12'), s('PC', '2027-03-12'), s('Xbox Series', '2027-04-01', 'mois', 'monde'), s('PS5', '2027-02-01')] };
@@ -34,4 +34,13 @@ test('la phrase des sorties écartées s\'accorde et reste vide sans écart', ()
   assert.equal(texteEcartees(1), '1 sortie écartée : date illisible.');
   assert.equal(texteEcartees(4), '4 sorties écartées : date illisible.');
   for (const v of [0, -1, undefined, null, 'x', 1.5]) assert.equal(texteEcartees(v), '');
+});
+
+test('la carte montre la prochaine sortie exacte, puis une date vague, puis la plus récente déjà sortie ; `plus` compte les autres dates', () => {
+  const l = (date, precision = 'jour', cles = ['PC']) => ({ cles, date, precision });
+  const passee = l('2027-05-10'), proche = l('2027-06-20'), loin = l('2027-08-01'), vague = l('2027-09-01', 'mois');
+  assert.deepEqual(resumerLignes([passee, proche, loin, vague], '2027-06-01'), { ligne: proche, plus: 3 });
+  assert.deepEqual(resumerLignes([passee, vague], '2027-06-01'), { ligne: vague, plus: 1 });
+  assert.deepEqual(resumerLignes([passee, l('2027-05-20')], '2027-06-01'), { ligne: l('2027-05-20'), plus: 1 });
+  assert.deepEqual(resumerLignes([], '2027-06-01'), { ligne: null, plus: 0 });
 });

@@ -146,16 +146,6 @@ export function decomposer(iso, maintenantMs) {
   return { j: Math.floor(reste / MS_J), h: Math.floor((reste % MS_J) / MS_H), min: Math.floor((reste % MS_H) / 60000), s: Math.floor((reste % 60000) / 1000) };
 }
 
-// Barre de progression de la grille : de la date d'annonce (ou, faute de mieux, 30 jours civils avant la sortie) jusqu'à la sortie.
-// IGDB ne donne aucune date d'annonce (doc relue le 09/12/2026), donc le repli est le cas courant. Renvoie 0 à 1.
-export const JOURS_REPLI_BARRE = 30;
-export function progression(iso, maintenantMs, annonce) {
-  const cible = minuitParis(iso);
-  const depart = minuitParis(jourValide(annonce) && annonce < iso ? annonce : versISO(...Object.values(partiesParis(cible - JOURS_REPLI_BARRE * MS_J)).slice(0, 3)));
-  if (maintenantMs >= cible) return 1;
-  return Math.min(1, Math.max(0, (maintenantMs - depart) / (cible - depart)));
-}
-
 // Fréquence de l'horloge unique de la page : une seconde seulement si une carte visible est à moins de 24 h.
 export function periodeHorloge(isos, maintenantMs) {
   return isos.some((iso) => { const r = minuitParis(iso) - maintenantMs; return r > 0 && r < MS_J; }) ? 1000 : 60000;

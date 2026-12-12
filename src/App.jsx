@@ -105,6 +105,8 @@ export default function App() {
   const consoleActive = machines.includes(filtre) ? filtre : machines[0]
   const options = useMemo(() => ({ preferMonde: region === 'monde' }), [region])
   const heros = useMemo(() => (onglet === 'avenir' ? sortiesHeros(avenir, machines, maintenant, options) : []), [onglet, avenir, machines, maintenant, options])
+  // Dans l'agenda, le bloc « Affichage » reste ouvert (demande d'Antoni) ; le choix replié ou déplié mémorisé revient dans les autres vues.
+  const affichageVisible = affichageOuvert || mode === 'agenda'
   const groupes = useMemo(() => (mode === 'agenda' ? grouperAgenda(filtrer(avenir, filtre), machines, maintenant, preferences) : []), [mode, avenir, filtre, machines, maintenant, preferences])
   const entreesConsole = useMemo(() => (mode === 'console' && consoleActive ? entreesParConsole(avenir, machines, consoleActive, maintenant, options) : []), [mode, avenir, machines, consoleActive, maintenant, options])
   // Ce que la feuille « Filtres » propose dépend du mode ; la pastille compte seulement ce qui s'y règle et s'écarte du défaut.
@@ -262,7 +264,7 @@ export default function App() {
             {jeux.length > 0 && (
               <div className="barre-vue">
                 <div className="barre-vue__ligne">
-                  <button type="button" className="bouton bouton--bascule" aria-expanded={affichageOuvert} aria-controls="choix-affichage" onClick={basculerAffichage}>
+                  <button type="button" className="bouton bouton--bascule" aria-expanded={affichageVisible} aria-disabled={mode === 'agenda' ? 'true' : undefined} aria-controls="choix-affichage" onClick={mode === 'agenda' ? undefined : basculerAffichage}>
                     <Icone nom={mode} taille={20} />
                     <span className="bouton--bascule__texte"><span className="dim">Affichage :</span> <b>{libelleAffichage(mode)}</b></span>
                     <span className="bouton--bascule__chevron"><Icone nom="chevron" /></span>
@@ -273,7 +275,7 @@ export default function App() {
                     </button>
                   )}
                 </div>
-                <div id="choix-affichage" className="choix choix--segments" role="group" aria-label="Affichage" hidden={!affichageOuvert}>
+                <div id="choix-affichage" className="choix choix--segments" role="group" aria-label="Affichage" hidden={!affichageVisible}>
                   {affichagesProposes(onglet).map(([cle, libelle]) => (
                     <button key={cle} type="button" className="bouton bouton--avec-icone" aria-pressed={mode === cle} onClick={() => choisirAffichage(cle)}><Icone nom={cle} taille={20} />{libelle}</button>
                   ))}
@@ -296,7 +298,7 @@ export default function App() {
               <ul className={mode === 'grille' ? 'grille' : 'jeux'}>
                 {visibles.map((jeu) => (mode === 'grille'
                   ? <CarteGrille key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onOuvrir={setOuvert} />
-                  : <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onRetirer={retirerJeu} onOuvrir={setOuvert} />))}
+                  : <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onOuvrir={setOuvert} />))}
               </ul>
             )}
           </section>

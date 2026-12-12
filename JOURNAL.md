@@ -345,3 +345,18 @@ carte de la liste montre la barre de progression de la sortie la plus proche ; l
 `verif:ui` a trouvé deux débordements, corrigés : la jaquette mange la largeur à 206 px (masquée sous 20 rem dans les lignes) et le
 titre de « Sortis » débordait de 6,5 px à 360 px (le compte à rebours de la ligne peut maintenant passer à la ligne). Aucune logique
 changée.
+
+### Lignes à deux étages, héros H1, agenda ouvert, plus de barre de progression — 12/12/2026
+
+Sur le S26, l'écran « À venir » était trop haut. Cause mesurée : le titre d'un jeu était un bouton de 48 px de haut
+(`.lien-fiche { min-height: var(--tap) }`), d'où un vide sous le titre du héros et environ 24 px de trop par ligne. Remplacé par un
+lien étiré (`.lien-etire` + `.etire`) : le titre garde sa hauteur de texte et `::after` donne à toute la carte la zone tactile.
+Choix d'Antoni sur maquette : héros H1 (titre, puis pastilles, date et compte à rebours sur une ligne), lignes R3 partout (liste,
+agenda, par console, Sortis) : titre et compte à rebours, puis pastilles et date, « +N dates » pour un jeu à plusieurs dates, plus de
+bouton « Retirer » (il reste dans la fiche, onglet Gérer, avec 5 s pour annuler), plus de notes « prochain message Discord » ni
+« aussi sur » sur les lignes. Agenda : « Plus tard » n'a plus de chevron, et le bloc « Affichage » reste déplié dans cette vue
+(son chevron ne bascule plus, `aria-disabled`). Sur demande d'Antoni, le « prochain message Discord » est retiré du héros (il reste dans la fiche) et la barre de
+progression disparaît partout (héros, lignes, grille) : `progression()` et ses deux tests sont supprimés avec elle. `decomposer`
+(tuiles), sans usage depuis la direction D, reste en place. Le carrousel du héros prend la hauteur de la carte affichée (et plus de la plus haute), pour ne plus laisser de blanc sous le contenu quand une carte voisine a un long titre ; il montre trois sorties au plus : la plus proche, plus celles des 30 jours qui suivent. `verif:ui` mesure la zone tactile d'un lien étiré sur toute sa carte, en
+testant qu'un point de la jaquette retombe bien sur le lien (vu échouer sans `::after`). Nouveau `resumerLignes` (ligne montrée sur une
+carte et nombre d'autres dates) avec son test, vu échouer sur deux versions cassées.
