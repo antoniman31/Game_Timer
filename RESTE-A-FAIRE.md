@@ -7,7 +7,7 @@
    créer un jeton Cloudflare (modèle « Edit Cloudflare Workers », avec droit d'écriture sur Workers KV) et le saisir en
    `CLOUDFLARE_API_TOKEN` dans les secrets GitHub du dépôt ; lancer « Déployer le Worker » à la main (Actions > Run workflow : le
    déploiement ne part tout seul que si `worker/` change) ; puis `wrangler secret put TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` et
-   `DISCORD_WEBHOOK_URL` (et, pour les jaquettes, une clé créée sur steamgriddb.com, profil > Préférences > API : à saisir dans Réglages › Sources de données, ou en secret `SGDB_API_KEY` du Worker) (ou dans le tableau de bord Cloudflare : Workers > game-timer-proxy > Settings > Variables and Secrets) ;
+   `DISCORD_WEBHOOK_URL` (et, pour les jaquettes, une clé créée sur steamgriddb.com, profil > Préférences > API : à saisir dans Réglages › Sources de données, ou en secret `SGDB_API_KEY` du Worker) (ou dans le tableau de bord Cloudflare : Workers > game-timer-proxy > Settings > Variables and Secrets, **en type « Secret », pas « Texte »** : un déploiement a effacé tes identifiants Twitch saisis en texte le 12/12/2026, `keep_vars` protège maintenant les variables mais le secret reste la règle) ;
    coller l'adresse `….workers.dev` du Worker dans Réglages › Relais. GitHub Pages est activé (09/12/2026). Supprimer la branche
    `socle-pr1`.
 3. **Discord** : créer un webhook dans un salon à part (c'est son URL qu'on met dans `DISCORD_WEBHOOK_URL`), générer ton code

@@ -3,6 +3,9 @@ name = "game-timer-proxy"
 main = "index.js"
 compatibility_date = "2026-12-09"
 workers_dev = true
+# Un déploiement garde les variables saisies dans le tableau de bord Cloudflare au lieu de les effacer (doc Wrangler, « Configuration »).
+# Clé de premier niveau : elle reste avant le premier [tableau]. Les identifiants restent des secrets, jamais ici.
+keep_vars = true
 
 # Secrets (jamais ici) : TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET, DISCORD_WEBHOOK_URL et SGDB_API_KEY (jaquettes SteamGridDB, facultatif), saisis par Antoni avec `wrangler secret put`.
 
