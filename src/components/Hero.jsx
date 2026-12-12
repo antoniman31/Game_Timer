@@ -2,31 +2,26 @@ import { useEffect, useRef, useState } from 'react'
 import Pastille from './Pastille.jsx'
 import { Compteur } from './Compteur.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
-import { aujourdhuiParis, progression, texteDate } from '../lib/dates.js'
-import { prochainMessage, texteMessage } from '../lib/agenda.js'
+import { aujourdhuiParis, texteDate } from '../lib/dates.js'
 
 function Carte({ entree, maintenant, onOuvrir }) {
   const { jeu, ligne } = entree
   const jourJ = ligne.date === aujourdhuiParis(maintenant)
-  const pct = Math.round(progression(ligne.date, maintenant, jeu.annonce) * 100)
-  const message = texteMessage(prochainMessage(ligne.date, maintenant), maintenant)
   const url = jaquetteDe(jeu, 'cover_big')
   return (
-    <li className="hero__carte">
+    <li className="hero__carte etire">
       <div className="hero__tete">
         <div className="jaquette jaquette--petite">{url ? <img src={url} alt="" /> : null}</div>
         <div className="hero__texte">
-          <span className="ligne__pastilles">{ligne.cles.map((cle) => <Pastille key={cle} cle={cle} />)}</span>
-          <button type="button" className="lien-fiche hero__titre" onClick={() => onOuvrir(jeu)} aria-label={`Ouvrir la fiche de ${jeu.titre}`}>{jeu.titre}</button>
+          <button type="button" className="lien-etire hero__titre" onClick={() => onOuvrir(jeu)} aria-label={`Ouvrir la fiche de ${jeu.titre}`}>{jeu.titre}</button>
           <span className="hero__date">
+            <span className="ligne__pastilles">{ligne.cles.map((cle) => <Pastille key={cle} cle={cle} />)}</span>
             <span className="dim">{texteDate(ligne)}</span>
-            {/* Le jour J, plus de compte à rebours ni de barre : « Sort aujourd'hui » à leur place. */}
+            {/* Le jour J, plus de compte à rebours : « Sort aujourd'hui » à sa place. */}
             {jourJ ? <b className="hero__jour">Sort aujourd'hui</b> : <Compteur iso={ligne.date} maintenant={maintenant} />}
           </span>
         </div>
       </div>
-      {!jourJ && <span className="barre" role="progressbar" aria-label="Avancement vers la sortie" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct}><span className="barre__rempli" style={{ width: `${pct}%` }} /></span>}
-      {message && <p className="dim hero__note">Prochain message Discord : {message}</p>}
     </li>
   )
 }

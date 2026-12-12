@@ -132,14 +132,25 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .suggestions, .jeux, .sorties { list-style: none; margin: 0; padding: 0; }
 .suggestions { display: grid; gap: var(--e-2); margin-top: var(--e-3); }
 .suggestion { display: flex; gap: var(--e-3); width: 100%; min-height: var(--tap); padding: var(--e-2); text-align: left; font: inherit; color: var(--text); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); cursor: pointer; }
-.suggestion__texte, .jeu__texte { display: grid; gap: var(--e-1); align-content: start; min-width: 0; }
-.suggestion img, .jeu img, .sans-jaquette { flex: none; width: 45px; height: 64px; border-radius: var(--r-s); object-fit: cover; background: var(--line); }
+.suggestion__texte { display: grid; gap: var(--e-1); align-content: start; min-width: 0; }
+.suggestion img, .sans-jaquette { flex: none; width: 45px; height: 64px; border-radius: var(--r-s); object-fit: cover; background: var(--line); }
+/* Lien étiré : le titre garde sa hauteur de texte, et `::after` donne à toute la carte (`.etire`) la zone tactile. Sans ça, le titre
+   était un bouton de 48 px de haut : un vide dans le héros et deux lignes de plus par jeu sur le S26 (vu le 12/12/2026). */
+.etire { position: relative; }
+.lien-etire { padding: 0; text-align: left; font: inherit; font-weight: 700; color: var(--text); background: none; border: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+.lien-etire::after { content: ''; position: absolute; inset: 0; }
+/* Ligne à deux étages (liste, agenda, par console, Sortis) : titre et compte à rebours, puis pastilles et date. */
+.ligne-jeu { display: flex; gap: var(--e-3); align-items: center; padding: var(--e-2) var(--e-3) var(--e-2) var(--e-2); overflow: hidden; border: 1px solid var(--line); border-left: 4px solid var(--console, var(--line)); border-radius: var(--r-m); background: var(--elevated); }
+.ligne-jeu__corps { display: grid; gap: var(--e-1); flex: 1; min-width: 0; }
+/* Le titre prend la place qui reste ; un compte à rebours long (« 11 h 59 min 58 s ») passe sous lui plutôt que de l'écraser mot par mot. */
+.ligne-jeu__t1 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--e-2); min-width: 0; }
+.ligne-jeu__titre { flex: 1 1 4.5rem; min-width: 0; overflow-wrap: anywhere; }
+.ligne-jeu .compteur { flex: none; }
+.ligne-jeu__chevron { flex: none; display: grid; color: var(--dim); }
+.ligne-jeu__chevron svg { transform: rotate(-90deg); }
 .jeux { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); }
-.jeu { display: flex; gap: var(--e-3); align-items: flex-start; }
 /* Base de 6 rem : une colonne de texte plus étroite passe sous la jaquette au lieu de rétrécir et de laisser déborder le compteur (zoom 200 %). */
-.jeu__texte { flex: 1 1 6rem; min-width: 0; }
 /* Avec la jaquette de 40 px, le compte à rebours (sans retour à la ligne) dépassait le texte de 6 px et collait « Retirer » : dans une carte il peut revenir à la ligne. */
-.jeu .compteur { white-space: normal; }
 .sorties { display: grid; gap: var(--e-1); }
 .sorties li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
 .pastille { display: inline-block; padding: 0 var(--e-2); border-radius: var(--r-s); background: var(--console); color: #ffffff; font-size: 0.75rem; font-weight: 700; line-height: 1.5rem; }
@@ -162,11 +173,9 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .jaquette { flex: none; width: 64px; aspect-ratio: 264 / 374; border-radius: var(--r-s); background: var(--line); overflow: hidden; }
 .jaquette--petite { width: 40px; }
 /* À 200 % de texte sur un petit écran (≈ 20 rem), la jaquette des lignes ne laisse plus la place au compte à rebours : elle est décorative, on la retire. */
-@media (max-width: 20rem) { .rangee > .jaquette--petite, .jeu > .jaquette--petite { display: none; } }
+@media (max-width: 20rem) { .ligne-jeu > .jaquette--petite { display: none; } }
 .hero__tete .jaquette--petite { width: 48px; }
 .jaquette img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.jeu { flex-wrap: wrap; padding: var(--e-2); border: 1px solid var(--line); border-left: 4px solid var(--console, var(--line)); border-radius: var(--r-m); background: var(--elevated); }
-.jeu__titre { overflow-wrap: anywhere; }
 .ligne { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
 .ligne__pastilles { display: inline-flex; flex-wrap: wrap; gap: var(--e-1); }
 
@@ -179,7 +188,6 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 /* Onglets, grille, fiche, frise. */
 /* minmax(0, 1fr) : sans lui la colonne prend la largeur du contenu et pousse la page hors de l'écran (texte à 200 % ou zoom). */
 .barre-vue { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); margin-bottom: var(--e-3); }
-.lien-fiche { min-height: var(--tap); padding: 0; text-align: left; font: inherit; font-weight: 700; color: var(--text); background: none; border: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
 .grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-3); }
 @media (min-width: 600px) { .grille { grid-template-columns: repeat(3, minmax(0, 1fr)); } } /* le rail est là : trois colonnes, comme la maquette */
 .grille__bouton { display: grid; gap: var(--e-1); align-content: start; width: 100%; height: 100%; padding: var(--e-2); text-align: left; font: inherit; color: var(--text); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-l); cursor: pointer; }
@@ -188,8 +196,6 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .grille__pastilles { position: absolute; top: var(--e-1); left: var(--e-1); display: flex; flex-wrap: wrap; gap: var(--e-1); max-width: calc(100% - var(--e-2)); }
 .grille__titre { overflow-wrap: anywhere; }
 .grille__sortie { display: grid; gap: 0; font-size: 0.8125rem; }
-.barre { display: block; height: 6px; margin-top: var(--e-1); border-radius: var(--r-s); background: var(--line); overflow: hidden; }
-.barre__rempli { display: block; height: 100%; background: var(--accent-fond); }
 .fiche { width: min(32rem, calc(100% - var(--e-4))); max-height: calc(100dvh - var(--e-4)); padding: 0; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); }
 .fiche::backdrop { background: color-mix(in srgb, var(--bg) 70%, transparent); }
 .fiche[open] { display: flex; flex-direction: column; overflow: hidden; }
@@ -279,10 +285,10 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .hero__carte { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; display: grid; gap: var(--e-2); padding: var(--e-3); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); }
 .hero__tete { display: flex; gap: var(--e-3); align-items: flex-start; }
 .hero__texte { display: grid; gap: var(--e-1); align-content: start; min-width: 0; }
+.hero__titre { justify-self: start; }
 .hero__titre { font-family: var(--police-marque); font-size: 1.125rem; overflow-wrap: anywhere; }
 .hero__date { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-2); align-items: baseline; font-size: 1.0625rem; }
 .hero__jour { font-family: var(--police-marque); color: var(--p-sorti); }
-.hero__note { margin: 0; }
 .hero__points { display: flex; justify-content: center; }
 .hero__point { position: relative; width: var(--tap); height: var(--tap); padding: 0; background: none; border: 0; cursor: pointer; }
 .hero__point::before { content: ''; position: absolute; inset: 0; margin: auto; width: 10px; height: 10px; border-radius: var(--r-pilule); background: var(--bordure-champ); }
@@ -303,11 +309,6 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .page[data-barre] .agenda__titre { top: calc(var(--entete-hauteur) + var(--tap)); } /* sous la barre réduite quand elle est là */
 .agenda__groupe + .agenda__groupe { margin-top: var(--e-4); }
 .agenda__titre { position: sticky; top: var(--entete-hauteur); z-index: 1; margin: 0 0 var(--e-2); padding: var(--e-1) 0; background: var(--panel); }
-.agenda__bascule { min-height: var(--tap); padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; background: none; border: 0; cursor: pointer; }
-.rangee { display: flex; gap: var(--e-3); align-items: flex-start; padding: var(--e-2) var(--e-3); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); }
-.rangee__corps { display: grid; gap: var(--e-1); flex: 1; min-width: 0; }
-.rangee__titre { overflow-wrap: anywhere; justify-self: start; }
-.rangee__note { font-size: 0.8125rem; }
 .par-console { display: grid; gap: var(--e-3); }
 
 /* Feuille du bas : ancrée en bas, coins arrondis en haut seulement. */

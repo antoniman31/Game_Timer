@@ -146,8 +146,29 @@ const mesurer = ({ hauteur, largeur, texte, champ, ecart, contraste, barre }) =>
       }
       return [...new Set(sortie)];
     })(),
+    // Un lien étiré (`.lien-etire`) a pour zone tactile toute sa carte : on mesure la carte, mais seulement si le point central de la
+    // carte retombe bien sur le lien (sinon `::after` ne couvre pas la carte et le titre seul compte, donc il est signalé).
     cibles: [...new Set([...document.querySelectorAll(COMMANDES)]
-      .map((el) => [el, (el.closest('label') || el).getBoundingClientRect()])
+      .map((el) => {
+        const carte = el.classList.contains('lien-etire') ? el.closest('.etire') : null;
+        if (carte) {
+          const r = carte.getBoundingClientRect();
+          // On tire le point d'essai sur la jaquette : ce n'est jamais le titre, donc seul `::after` peut l'attraper (au centre d'une
+          // carte, le titre lui-même pourrait répondre). Pas d'essai si ce point n'est pas visible (carte suivante du héros hors de la
+          // piste, bas de la page), si une fenêtre modale est ouverte (la page dessous est inerte) ou s'il est sous une barre collante
+          // ou fixe (en-tête, navigation basse) : ce n'est pas `::after` qui manque alors.
+          const j = carte.querySelector('.jaquette')?.getBoundingClientRect();
+          const p = j && j.width > 1 ? j : r;
+          const cx = p.left + p.width / 2, cy = p.top + p.height / 2;
+          const modale = document.querySelector('dialog[open]');
+          const dessus = cx > 0 && cx < innerWidth && cy > 0 && cy < innerHeight ? document.elementFromPoint(cx, cy) : null;
+          const barre = dessus ? collant(dessus) : null;
+          const testable = dessus && !(modale && !modale.contains(el)) && !(barre && !barre.contains(el));
+          if (testable && dessus !== el) return [el, el.getBoundingClientRect()];
+          return [el, r];
+        }
+        return [el, (el.closest('label') || el).getBoundingClientRect()];
+      })
       .filter(([, b]) => b.width && b.height)
       .filter(([, b]) => b.height < hauteur - 0.5 || b.width < largeur - 0.5)
       .map(([el, b]) => `${nom(el)} — ${Math.round(b.width)}×${Math.round(b.height)}`))],

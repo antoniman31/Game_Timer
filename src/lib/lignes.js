@@ -23,3 +23,12 @@ export function texteEcartees(n) {
   const k = Number.isInteger(n) && n > 0 ? n : 0;
   return k ? `${k} sortie${k > 1 ? 's' : ''} écartée${k > 1 ? 's' : ''} : date illisible.` : '';
 }
+
+// La ligne que montre une carte à deux étages : la prochaine sortie exacte à venir ; à défaut la première date vague (ou TBD) ; à
+// défaut, la plus récente déjà sortie. `plus` compte les autres lignes (dates), visibles dans la fiche. Les lignes arrivent triées
+// par `lignesJeu` (exactes par date, puis vagues, puis TBD).
+export function resumerLignes(lignes, aujourdhui) {
+  if (!lignes.length) return { ligne: null, plus: 0 };
+  const ligne = lignes.find((l) => aCompteARebours(l) && l.date >= aujourdhui) || lignes.find((l) => !aCompteARebours(l)) || lignes[lignes.length - 1];
+  return { ligne, plus: lignes.length - 1 };
+}
