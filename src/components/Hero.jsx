@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Pastille from './Pastille.jsx'
 import { Compteur } from './Compteur.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
@@ -42,6 +42,20 @@ export default function Hero({ sorties, maintenant, onOuvrir, onHorsEcran }) {
     io.observe(el)
     return () => { io.disconnect(); onHorsEcran(false) }
   }, [onHorsEcran])
+
+  // La piste prend la hauteur de la carte affichée, pas de la plus haute : sans ça, une carte voisine au titre long laissait du blanc
+  // sous le contenu des autres (vu sur le S26, 12/12/2026). Les cartes gardent leur hauteur naturelle (`align-items: flex-start`) ;
+  // l'observateur suit les changements de la carte affichée (compte à rebours qui passe à la ligne, texte agrandi, rotation).
+  useLayoutEffect(() => {
+    const p = piste.current
+    const carte = p?.children[indice]
+    if (!carte) return undefined
+    const caler = () => { p.style.height = `${carte.offsetHeight}px` }
+    caler()
+    const ro = new ResizeObserver(caler)
+    ro.observe(carte)
+    return () => ro.disconnect()
+  }, [indice, sorties])
 
   const surDefilement = () => { const p = piste.current; if (p && p.clientWidth) setIndice(Math.round(p.scrollLeft / p.clientWidth)) }
   const aller = (i) => piste.current?.children[i]?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' })

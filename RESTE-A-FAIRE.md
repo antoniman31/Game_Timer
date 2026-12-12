@@ -47,7 +47,7 @@
 8. **Écran « À venir » (héros, agenda, console, feuilles)** : à essayer sur le S26 et le PC : glisser le héros, la barre réduite
    qui apparaît puis disparaît au défilement, les titres de l'agenda collés, le bloc « Affichage : Liste » (replié au premier lancement, chevron qui pivote, état retenu après un rechargement, « Filtres » sur la même ligne avec sa pastille), les quatre boutons d'affichage sur une ligne une fois dépliés, les deux
    feuilles, le clavier sur le héros (flèches).
-   Direction D, puis lignes à deux étages (héros avec pastilles, date et compte à rebours sur une ligne ; lignes sans « Retirer », sans barre de progression ; grille à 3 colonnes dès 600 px ; agenda toujours ouvert) : à regarder sur le S26 pour « À venir » et « Sortis » ; la lisibilité du compte à rebours sur une ligne et la taille des jaquettes de 40 px sont à juger sur l'appareil.
+   Direction D, puis lignes à deux étages (héros avec pastilles, date et compte à rebours sur une ligne ; lignes sans « Retirer », sans barre de progression ; grille à 3 colonnes dès 600 px ; agenda toujours ouvert ; le héros n'a plus de blanc sous son contenu, y compris en glissant vers une carte plus haute ou plus basse) : à regarder sur le S26 pour « À venir » et « Sortis » ; la lisibilité du compte à rebours sur une ligne et la taille des jaquettes de 40 px sont à juger sur l'appareil.
 
 - **Contraste des compteurs en clair** : la spec prévoit un trait de contour de 1,5 px sur les chiffres colorés ; il ne se mesure pas
   avec l'outil du dépôt, donc le thème clair utilise des couleurs de palier assombries (4,5:1 mesuré à la main). À valider par

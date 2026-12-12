@@ -357,6 +357,6 @@ bouton « Retirer » (il reste dans la fiche, onglet Gérer, avec 5 s pour annul
 « aussi sur » sur les lignes. Agenda : « Plus tard » n'a plus de chevron, et le bloc « Affichage » reste déplié dans cette vue
 (son chevron ne bascule plus, `aria-disabled`). Sur demande d'Antoni, le « prochain message Discord » est retiré du héros (il reste dans la fiche) et la barre de
 progression disparaît partout (héros, lignes, grille) : `progression()` et ses deux tests sont supprimés avec elle. `decomposer`
-(tuiles), sans usage depuis la direction D, reste en place. `verif:ui` mesure la zone tactile d'un lien étiré sur toute sa carte, en
+(tuiles), sans usage depuis la direction D, reste en place. Le carrousel du héros prend la hauteur de la carte affichée (et plus de la plus haute), pour ne plus laisser de blanc sous le contenu quand une carte voisine a un long titre ; il montre trois sorties au plus : la plus proche, plus celles des 30 jours qui suivent. `verif:ui` mesure la zone tactile d'un lien étiré sur toute sa carte, en
 testant qu'un point de la jaquette retombe bien sur le lien (vu échouer sans `::after`). Nouveau `resumerLignes` (ligne montrée sur une
 carte et nombre d'autres dates) avec son test, vu échouer sur deux versions cassées.

@@ -126,6 +126,13 @@ const mesurer = ({ hauteur, largeur, texte, champ, ecart, contraste, barre }) =>
 
   return {
     debordement: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    // Le carrousel du héros doit avoir la hauteur de la carte affichée : plus haut, il laisse du blanc sous le contenu (vu sur le S26).
+    heroBlanc: (() => {
+      const p = document.querySelector('.hero__piste');
+      const c = p?.children[Math.round(p.scrollLeft / (p.clientWidth || 1))];
+      if (!c || !p.getBoundingClientRect().height) return 0;
+      return Math.round(p.getBoundingClientRect().height - c.getBoundingClientRect().height);
+    })(),
     // Les éléments qui dépassent à droite, hors de ceux qui défilent ou sont rognés par un parent : sans eux, un constat de débordement
     // ne dit pas quoi corriger (et la police de la machine qui mesure change les largeurs).
     depassent: [...document.querySelectorAll('body *')].filter((el) => {
@@ -300,6 +307,8 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['À venir · grille', mode('Grille')],
     ['À venir · agenda', async () => { await mode('Agenda')(); for (const b of await page.locator('[aria-expanded="false"]').all()) await b.click(); }],
     ['À venir · console', mode('Console')],
+    // Troisième carte du héros : sa hauteur diffère de la première, la piste doit la suivre.
+    ['À venir · héros, 3e carte', async () => { await mode('Liste')(); await page.getByRole('button', { name: /^Sortie 3 sur/ }).click(); await page.waitForTimeout(700); }],
     ['Filtres', async () => { await fermerTout(); await mode('Liste')(); await page.getByRole('button', { name: /^Filtres/ }).click(); }],
     ['Recherche', async () => { await fermerTout(); await page.getByRole('button', { name: 'Ajouter un jeu' }).click(); }],
     ['Recherche · à la main', async () => { await page.getByRole('button', { name: 'À la main', exact: true }).first().click(); }],
@@ -332,6 +341,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     const r = await page.evaluate(mesurer, { hauteur: PLANCHERS.hauteur, largeur: PLANCHERS.largeur, texte: PLANCHERS.texte, champ: PLANCHERS.champ, ecart: PLANCHERS.ecart, contraste: PLANCHERS.contraste, barre: BARRE_GESTES });
     const ou = `${taille} ${theme} · ${nomEtape}`;
     if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/${largeur}${echelle === 1 ? '' : `x${echelle}`}-${theme}-${instantane(nomEtape)}.jpg`, type: 'jpeg', quality: 70 });
+    if (Math.abs(r.heroBlanc) > 1) signaler(ou, `le héros laisse ${r.heroBlanc} px de blanc sous la carte affichée`, []);
     if (r.debordement) signaler(ou, 'la page déborde horizontalement', r.depassent);
     if (r.recouvertes.length) signaler(ou, `${r.recouvertes.length} commande(s) flottante(s) qui se chevauchent`, r.recouvertes);
     if (r.cibles.length) signaler(ou, `${r.cibles.length} cible(s) sous ${PLANCHERS.hauteur}×${PLANCHERS.largeur} px`, r.cibles);
