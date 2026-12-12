@@ -167,20 +167,21 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .sorties li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
 .pastille { display: inline-block; padding: 0 var(--e-2); border-radius: var(--r-s); background: var(--console); color: #ffffff; font-size: 0.75rem; font-weight: 700; line-height: 1.5rem; }
 
-/* Compteurs : une couleur par palier. En sombre, les couleurs de la spec ; en clair, des variantes assombries pour tenir 4,5:1 sur
+/* Compteurs : une couleur par palier, qui se réchauffe quand la sortie approche (ardoise, ambre, orange, rouge-orangé, rouge). En sombre,
+   les valeurs sont mesurées sur le fond des cartes (4,67:1 au moins) ; en clair, des variantes assombries pour tenir 4,5:1 sur
    fond blanc (le trait de contour de 1,5 px prévu par la spec ne se mesure pas avec l'outil du dépôt, voir RESTE-A-FAIRE). */
 :root, :root[data-theme='sombre'] {
-  --p-mois: #3380ff; --p-semaine: #3380ff; --p-jours: #8488e7; --p-heures: #be82cf; --p-minutes: #f87db7; --p-sorti: #22c55e;
+  --p-mois: #8c9aa6; --p-semaine: #e6b422; --p-jours: #f59a2b; --p-heures: #f2703a; --p-minutes: #ef4565; --p-sorti: #22c55e;
   --halo: 0 0 12px color-mix(in srgb, currentColor 45%, transparent);
 }
 :root[data-theme='clair'] {
-  --p-mois: #1f5fd9; --p-semaine: #1f5fd9; --p-jours: #4f54c9; --p-heures: #8e3fb3; --p-minutes: #c21a6e; --p-sorti: #127034;
+  --p-mois: #566b7e; --p-semaine: #8a5a00; --p-jours: #a34a00; --p-heures: #b0381a; --p-minutes: #b3123c; --p-sorti: #127034;
   --halo: none;
 }
 .compteur { font-family: var(--police-marque); white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; text-shadow: var(--halo); }
 /* Étroit (206 px, texte à 200 %) : « 11 h 59 min 58 s » dépasse sa carte, que son overflow rogne. Dans une carte, le compte à rebours peut donc
    passer à la ligne entre deux unités ; il se réduit seulement s'il est déjà seul sur sa ligne. */
-.billet__reste .compteur, .ligne-jeu .compteur, .grille__sortie .compteur { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+.ligne-jeu .compteur, .grille__sortie .compteur { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
 .ligne-jeu .compteur { flex: 0 1 auto; }
 .compteur--mois { color: var(--p-mois); } .compteur--semaine { color: var(--p-semaine); } .compteur--jours { color: var(--p-jours); }
 .compteur--heures { color: var(--p-heures); } .compteur--minutes { color: var(--p-minutes); } .compteur--sorti { color: var(--p-sorti); }
@@ -323,13 +324,33 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .hero__tete { display: grid; gap: var(--e-1); align-content: start; min-width: 0; padding-left: 80px; min-height: calc(66px * 374 / 264 - var(--depasse) - var(--e-3) + var(--e-2)); }
 .hero--plusieurs .hero__tete { padding-right: calc(var(--tap) + var(--e-4) - var(--e-3)); }
 .hero__titre { justify-self: start; max-width: 100%; font-family: var(--police-marque); font-size: 1.125rem; overflow-wrap: anywhere; }
-/* Billet : fond et texte neutres (un texte coloré sur une teinte de sa propre couleur passait sous 4,5:1) ; la couleur du palier reste sur le compteur. */
-.billet { display: flex; align-items: stretch; min-width: 0; background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; }
-.billet__date { display: flex; align-items: center; flex: none; padding: var(--e-1) var(--e-3); font-family: var(--police-marque); font-size: 1.4rem; line-height: 1.1; white-space: nowrap; }
-.billet__reste { display: flex; flex-wrap: wrap; align-items: center; flex: 1; min-width: 0; padding: var(--e-1) var(--e-3); border-left: 2px dashed var(--bordure-champ); }
-.billet__reste .compteur, .hero__jour { font-size: 1.15rem; }
-.billet__reste > * { min-width: 0; overflow-wrap: anywhere; } /* « Sort aujourd'hui » à texte 200 % : passe à la ligne, ne dépasse pas */
-.hero__jour { font-family: var(--police-marque); color: var(--p-sorti); }
+/* Billet : la feuille d'éphéméride, puis les tuiles du compte à rebours ; fond neutre, la couleur du palier reste sur les chiffres. */
+.billet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-3); min-width: 0; padding: var(--e-3); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); }
+.billet__reste { display: flex; flex: 1 1 6rem; min-width: 0; justify-content: center; }
+.hero__jour { font-family: var(--police-marque); font-size: 1.15rem; color: var(--p-sorti); overflow-wrap: anywhere; }
+/* Feuille d'éphéméride : un objet en papier, donc clair dans les deux thèmes ; ses couleurs sont des jetons à part. */
+:root { --feuille-papier: #ecdfbd; --feuille-encre: #05080a; --feuille-an: #5a4a2c; --feuille-neutre: #4b5563; }
+.eph { position: relative; flex: none; display: grid; align-content: start; justify-items: center; width: max-content; min-width: 76px; padding: 0 var(--e-1) var(--e-1);
+  background-color: var(--feuille-papier); color: var(--feuille-encre); border: 2px solid var(--feuille-encre); border-radius: var(--r-m);
+  box-shadow: inset 0 0 8px rgb(120 90 30 / 0.28); font-family: var(--police-marque); text-align: center; }
+.eph__mois { justify-self: stretch; margin: 0 calc(-1 * var(--e-1)); padding: 2px 0 1px; background: var(--bandeau); color: #ffffff; border-bottom: 2px solid var(--feuille-encre);
+  border-radius: 5px 5px 0 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; }
+.eph__semaine { font-size: 0.75rem; font-style: normal; font-weight: 700; letter-spacing: 0.08em; line-height: 1.3; }
+.eph__jour { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+.eph__jour:nth-last-child(3) { padding-bottom: var(--e-2); } /* sans année, le jour est le dernier : on lui laisse la place du coin déchiré */
+.eph__an { justify-self: stretch; margin: 0 var(--e-1); border-top: 2px dotted var(--feuille-encre); padding-top: 1px; color: var(--feuille-an); font-size: 0.75rem; font-weight: 600; text-align: center; }
+/* Le coin du bas à droite est déchiré : un petit dessin (fond de la carte là où le papier manque) et un trait noir sur le bord irrégulier. */
+.eph__coupe { position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; }
+.eph__coupe-fond { fill: var(--elevated); }
+.eph__coupe-trait { fill: none; stroke: var(--feuille-encre); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+/* Tuiles : un nombre et son unité sur la même ligne, aux couleurs du palier ; elles passent à la ligne plutôt que de déborder. */
+.tuiles { display: block; min-width: 0; }
+.tuiles__liste { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--e-1) var(--e-4); }
+.tuile { display: inline-flex; align-items: baseline; gap: var(--e-1); font-family: var(--police-marque); }
+.tuile b { font-size: 1.5rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--h); }
+.tuile i { font-size: 0.75rem; font-style: normal; font-weight: 600; color: var(--dim); }
+.tuiles--mois { --h: var(--p-mois); } .tuiles--semaine { --h: var(--p-semaine); } .tuiles--jours { --h: var(--p-jours); }
+.tuiles--heures { --h: var(--p-heures); } .tuiles--minutes { --h: var(--p-minutes); }
 /* Zone tactile de 48 × 48 px dans le coin de la carte ; la pastille visible est plus petite. */
 .hero__compteur { position: absolute; top: var(--depasse); right: 0; z-index: 1; display: grid; place-items: center; width: var(--tap); height: var(--tap); padding: 0; background: none; border: 0; cursor: pointer; }
 .hero__compteur span { padding: 2px var(--e-2); border-radius: var(--r-pilule); font: 700 0.75rem/1.5 var(--police-marque); background: color-mix(in srgb, var(--text) 12%, transparent); color: var(--text); }
@@ -337,10 +358,6 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 @media (max-width: 20rem) {
   .hero__carte .jaquette { display: none; }
   .hero__tete { padding-left: 0; min-height: 0; }
-  /* Le billet s'empile : la date sur une ligne, le compte à rebours dessous, plutôt que coupé lettre par lettre. */
-  .billet { flex-direction: column; }
-  .billet__date { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
-  .billet__reste { border-left: 0; border-top: 2px dashed var(--bordure-champ); }
 }
 
 /* Barre réduite : posée SOUS l'en-tête sans prendre de place (position absolue), sinon son apparition déplacerait le héros et

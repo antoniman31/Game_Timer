@@ -1,16 +1,20 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Pastille from './Pastille.jsx'
-import { Compteur } from './Compteur.jsx'
+import { Compteur, Tuiles } from './Compteur.jsx'
+import Ephemeride from './Ephemeride.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
 import { couleurDe } from '../lib/plateformes.js'
-import { aujourdhuiParis, dateNumerique, texteDate } from '../lib/dates.js'
+import { aujourdhuiParis, texteDate } from '../lib/dates.js'
 
-function Carte({ entree, maintenant, onOuvrir }) {
+function Carte({ entree, maintenant, onOuvrir, indice }) {
   const { jeu, ligne } = entree
   const jourJ = ligne.date === aujourdhuiParis(maintenant)
   const url = jaquetteDe(jeu, 'cover_big')
   // Trait du bas : la couleur de la console quand la sortie n'en a qu'une, un trait neutre quand plusieurs consoles se la partagent.
-  const trait = ligne.cles.length === 1 ? couleurDe(ligne.cles[0]) : 'var(--bordure-champ)'
+  const seule = ligne.cles.length === 1
+  const trait = seule ? couleurDe(ligne.cles[0]) : 'var(--bordure-champ)'
+  // Bandeau du mois : la console quand la sortie n'en a qu'une, un gris sombre (texte blanc à 4,5:1 au moins) quand plusieurs se la partagent.
+  const bandeau = seule ? couleurDe(ligne.cles[0]) : 'var(--feuille-neutre)'
   return (
     <li className="hero__carte etire" style={{ '--console': trait }}>
       <div className="jaquette">{url ? <img src={url} alt="" /> : null}</div>
@@ -20,13 +24,14 @@ function Carte({ entree, maintenant, onOuvrir }) {
           <button type="button" className="lien-etire hero__titre" onClick={() => onOuvrir(jeu)} aria-label={`Ouvrir la fiche de ${jeu.titre}`}>{jeu.titre}</button>
           <span className="ligne__pastilles">{ligne.cles.map((cle) => <Pastille key={cle} cle={cle} />)}</span>
         </div>
-        {/* Billet : la date en chiffres à gauche (décorative, la date complète en lettres est lue en texte masqué), le compte à rebours à droite. */}
+        {/* Billet : la feuille d'éphéméride à gauche (décorative, la date complète en lettres est lue en texte masqué), le compte à rebours
+            en tuiles à droite ; sous un écran étroit ou à texte agrandi, les tuiles passent sous la feuille. */}
         <span className="billet">
-          <b className="billet__date" aria-hidden="true">{dateNumerique(ligne.date, maintenant)}</b>
+          <Ephemeride iso={ligne.date} maintenant={maintenant} bandeau={bandeau} variante={indice} />
           <span className="cache">{texteDate(ligne)}</span>
           <span className="billet__reste">
             {/* Le jour J, plus de compte à rebours : « Sort aujourd'hui » à sa place. */}
-            {jourJ ? <b className="hero__jour">Sort aujourd'hui</b> : <Compteur iso={ligne.date} maintenant={maintenant} />}
+            {jourJ ? <b className="hero__jour">Sort aujourd'hui</b> : <Tuiles iso={ligne.date} maintenant={maintenant} />}
           </span>
         </span>
       </div>
@@ -73,7 +78,7 @@ export default function Hero({ sorties, maintenant, onOuvrir, onHorsEcran }) {
   return (
     <section ref={racine} className={`hero${sorties.length > 1 ? ' hero--plusieurs' : ''}`} aria-label="Prochaines sorties">
       <ul ref={piste} className="hero__piste" tabIndex={0} onScroll={surDefilement}>
-        {sorties.map((e) => <Carte key={`${e.jeu.source}:${e.jeu.igdbId}`} entree={e} maintenant={maintenant} onOuvrir={onOuvrir} />)}
+        {sorties.map((e, i) => <Carte key={`${e.jeu.source}:${e.jeu.igdbId}`} entree={e} maintenant={maintenant} onOuvrir={onOuvrir} indice={i} />)}
       </ul>
       {sorties.length > 1 && (
         <button type="button" className="hero__compteur" aria-label={`Sortie suivante : ${indice + 1}/${sorties.length}`} onClick={() => aller((indice + 1) % sorties.length)}>

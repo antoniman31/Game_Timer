@@ -224,7 +224,7 @@ const mesurer = ({ hauteur, largeur, texte, champ, ecart, contraste, barre }) =>
     // Un libellé coupé par `text-overflow` fait passer l'écran pour cassé (mesuré par un Range : scrollWidth ment sur une ellipse).
     // Un texte sans retour à la ligne (le compte à rebours) peut dépasser sa carte sans que `tronques` le voie : lui-même est aussi large que son texte.
     // La carte rogne ce qui déborde (overflow), donc un bout de compte à rebours disparaît. On compare son bord droit à celui de la carte.
-    coupesParLaCarte: [...document.querySelectorAll('.compteur, .hero__jour')].map((el) => {
+    coupesParLaCarte: [...document.querySelectorAll('.compteur, .hero__jour, .tuiles__liste, .eph')].map((el) => {
       const carte = el.closest('.hero__carte, .ligne-jeu, .grille__bouton');
       if (!carte || !el.getClientRects().length) return null;
       const dedans = el.getBoundingClientRect(), cadre = carte.getBoundingClientRect();
@@ -344,7 +344,15 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await mode('Liste')();
       await exigerTextes('À venir · liste', '.liste .ligne-jeu__jalon', ['J-1', 'J-27', 'J-72', 'JOUR J', 'SEPT.', 'T4', '2028', 'TBD']);
       await exigerAucun('À venir · liste', '.liste .ligne-jeu .compteur');
-      await exigerAuMoins('À venir · liste', '.hero .billet__reste');
+      // Héros : feuille d'éphéméride (mois, jour de la semaine, jour du mois ; l'année est absente puisque la sortie est dans l'année en cours)
+      // et tuiles du compte à rebours, trois au plus, secondes comprises seulement sous 24 h (Alpha Quest sort dans 12 h).
+      await exigerTextes('À venir · héros', '.hero .eph__mois', ['JUIN']);
+      await exigerTextes('À venir · héros', '.hero .eph__semaine', ['MAR.', 'MER.']);
+      await exigerTextes('À venir · héros', '.hero .eph__jour', ['1', '2']);
+      await exigerAucun('À venir · héros', '.hero .eph__an');
+      await exigerAucun('À venir · héros', '.hero .tuiles__liste > :nth-child(4)');
+      await exigerTextes('À venir · héros', '.hero .tuile b', ['11']);
+      await exigerTextes('À venir · héros', '.hero .tuile i', ['heures', 'min', 'sec']);
     }],
     ['À venir · grille', async () => {
       await mode('Grille')();
