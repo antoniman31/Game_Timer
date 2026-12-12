@@ -8,7 +8,6 @@ import Fiche from './components/Fiche.jsx'
 import Filtres from './components/Filtres.jsx'
 import Feuille from './components/Feuille.jsx'
 import Hero, { BarreHeros } from './components/Hero.jsx'
-import Agenda from './components/Agenda.jsx'
 import ParConsole from './components/ParConsole.jsx'
 import Segments from './components/Segments.jsx'
 import Icone from './components/Icone.jsx'
@@ -27,13 +26,13 @@ import { lignesJeu } from './lib/lignes.js'
 import { aCompteARebours, aujourdhuiParis } from './lib/dates.js'
 import { vueDepuisEtat, actionHistorique, titreVue } from './lib/navigation.js'
 import { separer } from './lib/sortis.js'
-import { grouperAgenda, sortiesHeros, entreesParConsole } from './lib/agenda.js'
+import { sortiesHeros, entreesParConsole } from './lib/agenda.js'
 
 const DELAI_ANNULATION_MS = 5000
 const DELAI_DEPOT_MS = 2000
 
-// Modes d'affichage proposés : dans « Sortis », seuls Liste et Grille ont un sens (agenda et console regroupent des sorties à venir).
-const AFFICHAGES_UI = [['liste', 'Liste'], ['grille', 'Grille'], ['agenda', 'Agenda'], ['console', 'Console']]
+// Modes d'affichage proposés : dans « Sortis », seuls Liste et Grille ont un sens (la console regroupe des sorties à venir).
+const AFFICHAGES_UI = [['liste', 'Liste'], ['grille', 'Grille'], ['console', 'Console']]
 const affichagesProposes = (onglet) => (onglet === 'avenir' ? AFFICHAGES_UI : AFFICHAGES_UI.slice(0, 2))
 const libelleAffichage = (cle) => AFFICHAGES_UI.find(([k]) => k === cle)[1]
 
@@ -53,7 +52,8 @@ export default function App() {
   const [tri, setTri] = useState(lireTri)
   const [filtre, setFiltre] = useState(lireFiltre)
   const [region, setRegion] = useState(lireRegion)
-  const [affichage, setAffichage] = useState(lireAffichage)
+  const [affichage, setAffichage] = useState(() => lireAffichage('avenir')) // un choix par écran : « À venir » et « Sortis »
+  const [affichageSortis, setAffichageSortis] = useState(() => lireAffichage('sortis'))
   const [affichageOuvert, setAffichageOuvert] = useState(lireAffichageOuvert) // le bloc « Affichage » est replié par défaut
   const [code, setCode] = useState(lireCode)
   const [derniereSauvegarde, setDerniereSauvegarde] = useState(lireDerniereSauvegarde) // jour (Paris) du dernier export
@@ -160,14 +160,11 @@ export default function App() {
   const montres = onglet === 'sortis' ? sortis : avenir
   const visibles = useMemo(() => trier(filtrer(montres, filtre), tri, machines, maintenant, preferences), [montres, filtre, tri, machines, maintenant, preferences])
 
-  // Modes d'affichage : dans « Sortis », seuls Liste et Grille ont un sens (agenda et console regroupent des sorties à venir).
-  const mode = onglet === 'avenir' || affichage === 'liste' || affichage === 'grille' ? affichage : 'liste'
+  // Le mode vient du choix de l'écran affiché ; chaque écran a déjà été validé à la lecture (pas de console dans « Sortis »).
+  const mode = onglet === 'sortis' ? affichageSortis : affichage
   const consoleActive = machines.includes(filtre) ? filtre : machines[0]
   const options = useMemo(() => ({ preferMonde: region === 'monde' }), [region])
   const heros = useMemo(() => (onglet === 'avenir' ? sortiesHeros(avenir, machines, maintenant, options) : []), [onglet, avenir, machines, maintenant, options])
-  // Dans l'agenda, le bloc « Affichage » reste ouvert (demande d'Antoni) ; le choix replié ou déplié mémorisé revient dans les autres vues.
-  const affichageVisible = affichageOuvert || mode === 'agenda'
-  const groupes = useMemo(() => (mode === 'agenda' ? grouperAgenda(filtrer(avenir, filtre), machines, maintenant, preferences) : []), [mode, avenir, filtre, machines, maintenant, preferences])
   const entreesConsole = useMemo(() => (mode === 'console' && consoleActive ? entreesParConsole(avenir, machines, consoleActive, maintenant, options) : []), [mode, avenir, machines, consoleActive, maintenant, options])
   // Ce que la feuille « Filtres » propose dépend du mode ; la pastille compte seulement ce qui s'y règle et s'écarte du défaut.
   const avecTri = mode === 'liste' || mode === 'grille'
@@ -179,7 +176,7 @@ export default function App() {
   const choisirMachines = (liste) => { const r = ecrireMachines(liste); setErreur(r.ok ? '' : r.raison); setMachines(r.ok ? r.machines : liste) }
   const choisirTri = (t) => reglage(ecrireTri(t), () => setTri(t))
   const choisirFiltre = (f) => reglage(ecrireFiltre(f), () => setFiltre(f))
-  const choisirAffichage = (m) => reglage(ecrireAffichage(m), () => setAffichage(m))
+  const choisirAffichage = (m) => (onglet === 'sortis' ? reglage(ecrireAffichage('sortis', m), () => setAffichageSortis(m)) : reglage(ecrireAffichage('avenir', m), () => setAffichage(m)))
   const basculerAffichage = () => { const o = !affichageOuvert; reglage(ecrireAffichageOuvert(o), () => setAffichageOuvert(o)) }
   const choisirRegion = (r) => reglage(ecrireRegion(r), () => setRegion(r))
 
@@ -243,7 +240,7 @@ export default function App() {
   // Sauvegarde : le fichier part de l'état affiché, jamais du stockage brut (une liste abîmée n'est donc pas « sauvegardée »).
   const preparerExport = () => {
     const ms = Date.now()
-    const sauvegarde = construireSauvegarde({ jeux, reglages: { machines, region, tri, affichage, theme: choix }, maintenantMs: ms })
+    const sauvegarde = construireSauvegarde({ jeux, reglages: { machines, region, tri, affichage, affichageSortis, theme: choix }, maintenantMs: ms })
     return { texte: JSON.stringify(sauvegarde, null, 2), nom: nomFichier(ms), jour: sauvegarde.exporteLe }
   }
   const marquerExport = (jour) => { const r = ecrireDerniereSauvegarde(jour); if (r.ok) setDerniereSauvegarde(jour); return r }
@@ -261,7 +258,8 @@ export default function App() {
       if (r.machines) ecritures.push([ecrireMachines(r.machines), () => setMachines(r.machines)])
       if (r.region) ecritures.push([ecrireRegion(r.region), () => setRegion(r.region)])
       if (r.tri) ecritures.push([ecrireTri(r.tri), () => setTri(r.tri)])
-      if (r.affichage) ecritures.push([ecrireAffichage(r.affichage), () => setAffichage(r.affichage)])
+      if (r.affichage) ecritures.push([ecrireAffichage('avenir', r.affichage), () => setAffichage(r.affichage)])
+      if (r.affichageSortis) ecritures.push([ecrireAffichage('sortis', r.affichageSortis), () => setAffichageSortis(r.affichageSortis)])
       if (r.theme) ecritures.push([ecrireChoix(r.theme), () => setChoix(r.theme)])
       for (const [e, appliquer] of ecritures) if (e.ok) appliquer()
       const echec = ecritures.find(([e]) => !e.ok)
@@ -330,7 +328,7 @@ export default function App() {
             {jeux.length > 0 && (
               <div className="barre-vue">
                 <div className="barre-vue__ligne">
-                  <button type="button" className="bouton bouton--bascule" aria-expanded={affichageVisible} aria-disabled={mode === 'agenda' ? 'true' : undefined} aria-controls="choix-affichage" onClick={mode === 'agenda' ? undefined : basculerAffichage}>
+                  <button type="button" className="bouton bouton--bascule" aria-expanded={affichageOuvert} aria-controls="choix-affichage" onClick={basculerAffichage}>
                     <Icone nom={mode} taille={20} />
                     <span className="bouton--bascule__texte"><span className="dim">Affichage :</span> <b>{libelleAffichage(mode)}</b></span>
                     <span className="bouton--bascule__chevron"><Icone nom="chevron" /></span>
@@ -344,7 +342,7 @@ export default function App() {
                     </button>
                   )}
                 </div>
-                <Segments id="choix-affichage" nom="Affichage" hidden={!affichageVisible} valeur={mode} onChoisir={choisirAffichage}
+                <Segments id="choix-affichage" nom="Affichage" hidden={!affichageOuvert} valeur={mode} onChoisir={choisirAffichage}
                   options={affichagesProposes(onglet).map(([cle, libelle]) => ({ valeur: cle, libelle, icone: cle }))} />
               </div>
             )}
@@ -355,9 +353,6 @@ export default function App() {
               </div>
             )}
             {jeux.length > 0 && montres.length === 0 && <p className="vide">{onglet === 'sortis' ? "Aucun jeu n'est encore sorti sur toutes tes machines." : 'Aucun jeu à venir : touche « + » en haut pour en ajouter.'}</p>}
-            {mode === 'agenda' && montres.length > 0 && (groupes.length > 0
-              ? <Agenda groupes={groupes} maintenant={maintenant} onOuvrir={setOuvert} />
-              : <p className="vide">Rien sur cette console. Filtres › Toutes.</p>)}
             {mode === 'console' && montres.length > 0 && consoleActive && <ParConsole entrees={entreesConsole} machines={machines} active={consoleActive} onChoisir={choisirFiltre} maintenant={maintenant} onOuvrir={setOuvert} />}
             {(mode === 'liste' || mode === 'grille') && montres.length > 0 && visibles.length === 0 && <p className="vide">Rien sur cette console. Filtres › Toutes.</p>}
             {(mode === 'liste' || mode === 'grille') && (

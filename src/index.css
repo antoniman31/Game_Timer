@@ -142,7 +142,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .etire { position: relative; }
 .lien-etire { padding: 0; text-align: left; font: inherit; font-weight: 700; color: var(--text); background: none; border: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
 .lien-etire::after { content: ''; position: absolute; inset: 0; }
-/* Ligne à deux étages (liste, agenda, par console, Sortis) : titre et compte à rebours, puis pastilles et date. */
+/* Ligne à deux étages (liste, par console, Sortis) : titre et compte à rebours, puis pastilles et date. */
 .ligne-jeu { display: flex; gap: var(--e-3); align-items: center; padding: var(--e-2) var(--e-3) var(--e-2) var(--e-2); overflow: hidden; border: 1px solid var(--line); border-left: 4px solid var(--console, var(--line)); border-radius: var(--r-m); background: var(--elevated); }
 .ligne-jeu__corps { display: grid; gap: var(--e-1); flex: 1; min-width: 0; }
 /* Le titre prend la place qui reste ; un compte à rebours long (« 11 h 59 min 58 s ») passe sous lui plutôt que de l'écraser mot par mot. */
@@ -256,7 +256,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 }
 .bouton:not(:disabled):active, .suggestion:active, .grille__bouton:active, .nav__item:active { box-shadow: inset 0 0 0 999px var(--appui); }
 
-/* Écran « À venir » : héros, sélecteur d'affichage, agenda, « Par console », feuilles. */
+/* Écran « À venir » : héros, sélecteur d'affichage, « Par console », feuilles. */
 .bouton--icone { padding: 0; width: var(--tap); display: inline-grid; place-items: center; }
 .entete__ajout { margin-left: auto; }
 .choix--segments { display: grid; grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr)); gap: var(--e-2); }
@@ -326,9 +326,6 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
   .barre-heros__titre, .barre-heros__titre + span { display: none; }
 }
 
-.page[data-barre] .agenda__titre { top: calc(var(--entete-hauteur) + var(--tap)); } /* sous la barre réduite quand elle est là */
-.agenda__groupe + .agenda__groupe { margin-top: var(--e-4); }
-.agenda__titre { position: sticky; top: var(--entete-hauteur); z-index: 1; margin: 0 0 var(--e-2); padding: var(--e-1) 0; background: var(--panel); }
 .par-console { display: grid; gap: var(--e-3); }
 
 /* Feuille du bas : ancrée en bas, coins arrondis en haut seulement. */

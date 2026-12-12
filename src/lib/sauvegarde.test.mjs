@@ -6,7 +6,7 @@ import { FICHE_LIMITES } from './fiche.js';
 
 const MACHINES = ['Switch 2', 'Xbox Series', 'PC'];
 const jeu = (id, plateformes = ['PC'], extra = {}) => ({ igdbId: id, titre: `Jeu ${id}`, jaquette: 'co4jni', source: 'igdb', ajouteLe: '2026-12-01T10:00:00.000Z', horsMachines: false, sorties: plateformes.map((p) => ({ plateforme: p, date: '2027-03-01', precision: 'jour', region: 'Europe' })), ...extra });
-const REGLAGES = { machines: MACHINES, region: 'monde', tri: 'titre', affichage: 'agenda', theme: 'sombre' };
+const REGLAGES = { machines: MACHINES, region: 'monde', tri: 'titre', affichage: 'console', affichageSortis: 'liste', theme: 'sombre' };
 const MS = Date.parse('2026-12-10T08:00:00Z');
 const fichier = (jeux, reglages = REGLAGES) => JSON.stringify(construireSauvegarde({ jeux, reglages, maintenantMs: MS }));
 
@@ -20,12 +20,12 @@ test('export : format, version, jour de Paris et liste complète avec la fiche',
 test('export : ni clé RAWG ni SteamGridDB, ni code de liste, ni adresse du relais, même si on les passe par erreur', () => {
   const texte = fichier([jeu(1)], { ...REGLAGES, cleRawg: 'CLE-SECRETE-RAWG', cleSgdb: 'CLE-SECRETE-SGDB', code: '0123456789ABCDEFGHJKMNPQRS', relais: 'https://relais.exemple', gt_keys: 'x' });
   for (const interdit of ['CLE-SECRETE-RAWG', 'CLE-SECRETE-SGDB', '0123456789ABCDEFGHJKMNPQRS', 'relais.exemple', 'gt_keys']) assert.ok(!texte.includes(interdit), interdit);
-  assert.deepEqual(Object.keys(JSON.parse(texte).reglages).sort(), ['affichage', 'machines', 'region', 'theme', 'tri']);
+  assert.deepEqual(Object.keys(JSON.parse(texte).reglages).sort(), ['affichage', 'affichageSortis', 'machines', 'region', 'theme', 'tri']);
 });
 
 test('réglages exportés : une valeur inconnue retombe sur le défaut au lieu de partir telle quelle', () => {
-  assert.deepEqual(reglagesPourFichier({ machines: ['Atari'], region: 'mars', tri: 'zzz', affichage: 'cube', theme: 'rose' }),
-    { machines: reglagesPourFichier({}).machines, region: 'europe', tri: 'proche', affichage: 'liste', theme: 'systeme' });
+  assert.deepEqual(reglagesPourFichier({ machines: ['Atari'], region: 'mars', tri: 'zzz', affichage: 'cube', affichageSortis: 'console', theme: 'rose' }),
+    { machines: reglagesPourFichier({}).machines, region: 'europe', tri: 'proche', affichage: 'liste', affichageSortis: 'grille', theme: 'systeme' });
 });
 
 test('nom de fichier : jour de Paris, y compris autour de minuit et des changements d\'heure', () => {
@@ -183,4 +183,13 @@ test('copie abîmée : le message d\'alerte dit ce qui s\'est passé selon le r�
 test('taille lisible : octets sous 1 Ko, sinon Ko arrondis au-dessus', () => {
   assert.equal(tailleLisible(1), '1 octet'); assert.equal(tailleLisible(12), '12 octets'); assert.equal(tailleLisible(1023), '1023 octets');
   assert.equal(tailleLisible(1024), '1 Ko'); assert.equal(tailleLisible(1025), '2 Ko'); assert.equal(tailleLisible(4096), '4 Ko');
+});
+
+test('affichage : un fichier d\'avant la séparation des écrans se restaure sans erreur, « agenda » devient « liste »', () => {
+  const brut = (reglages) => JSON.stringify({ format: FORMAT, version: VERSION, jeux: [jeu(1)], reglages });
+  assert.deepEqual(lireSauvegarde(brut({ affichage: 'agenda', tri: 'titre' })).reglages, { affichage: 'liste', tri: 'titre' });
+  assert.deepEqual(lireSauvegarde(brut({ affichage: 'console', affichageSortis: 'liste' })).reglages, { affichage: 'console', affichageSortis: 'liste' });
+  // « Sortis » n'a ni console ni agenda : une valeur refusée n'est pas reprise.
+  assert.equal(lireSauvegarde(brut({ affichageSortis: 'console', tri: 'titre' })).reglages.affichageSortis, undefined);
+  assert.equal(lireSauvegarde(brut({ affichageSortis: 'agenda', tri: 'titre' })).reglages.affichageSortis, undefined);
 });
