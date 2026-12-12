@@ -189,7 +189,23 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .barre__rempli { display: block; height: 100%; background: var(--accent-fond); }
 .fiche { width: min(32rem, calc(100% - var(--e-4))); max-height: calc(100dvh - var(--e-4)); padding: 0; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); }
 .fiche::backdrop { background: color-mix(in srgb, var(--bg) 70%, transparent); }
-.fiche__contenu { display: grid; gap: var(--e-3); padding: var(--e-4); }
+.fiche[open] { display: flex; flex-direction: column; overflow: hidden; }
+.fiche__contenu { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-4); min-height: 0; flex: 1; }
+.fiche__titre { flex: 1; min-width: 0; }
+.fiche__titre p { margin: var(--e-1) 0 0; }
+.fiche__compte { color: var(--text); }
+.jaquette--bouton { display: block; padding: 0; border: 0; cursor: pointer; }
+.jaquette--bouton img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.onglets { display: flex; flex: none; border-bottom: 1px solid var(--line); }
+.onglet { flex: 1; min-width: 0; min-height: var(--tap); padding: 0 var(--e-2); font: inherit; color: var(--dim); background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer; overflow-wrap: anywhere; }
+.onglet[aria-selected='true'] { color: var(--text); font-weight: 700; border-bottom-color: var(--accent); }
+.fiche__panneau { display: grid; gap: var(--e-3); align-content: start; min-height: 0; overflow-y: auto; }
+.fiche__panneau[hidden] { display: none; }
+.fiche__description--coupee { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.image-grande[open] { display: grid; place-items: center; inset: 0; width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: var(--e-4); background: transparent; border: 0; }
+.image-grande::backdrop { background: rgb(0 0 0 / 0.88); }
+.image-grande img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--r-m); }
+.image-grande__fermer { position: absolute; top: max(var(--e-3), env(safe-area-inset-top, 0px)); right: max(var(--e-3), env(safe-area-inset-right, 0px)); }
 .fiche__tete { display: flex; gap: var(--e-3); align-items: flex-start; }
 .fiche__tete h2 { margin: 0; overflow-wrap: anywhere; }
 .fiche__frise h3 { margin-top: 0; }
@@ -215,6 +231,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 /* Contraste élevé (Windows) : le système remplace les fonds et les couleurs de contour, donc l'état sélectionné, qui ne tenait qu'à un fond
    teinté, disparaît. Un trait de couleur système (Highlight, jamais écrasée) le rend de nouveau visible. */
 @media (forced-colors: active) {
+  .onglet[aria-selected='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
   .segment[aria-checked='true'], .interrupteur-ligne[aria-checked='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
   .bouton[aria-pressed='true'], .nav__item[aria-current='page'] .nav__icone { outline: 2px solid Highlight; outline-offset: -2px; }
   .hero__point[aria-current='true'] { outline: 2px solid Highlight; }
@@ -376,5 +393,5 @@ input[type='file'] { font-size: 1rem; }
 .interrupteur-ligne[aria-checked='true'] .interrupteur { background: var(--accent-fond); border-color: var(--accent-fond); }
 .interrupteur-ligne[aria-checked='true'] .interrupteur::after { background: var(--sur-accent-plein); transform: translateX(20px); }
 .interrupteur-ligne[aria-disabled='true'] { opacity: 0.6; cursor: not-allowed; }
-@media (hover: hover) { .groupe__bouton:hover, .segment:hover, .interrupteur-ligne:hover { box-shadow: inset 0 0 0 999px var(--survol); } }
-.groupe__bouton:active, .segment:active, .interrupteur-ligne:active { box-shadow: inset 0 0 0 999px var(--appui); }
+@media (hover: hover) { .groupe__bouton:hover, .segment:hover, .interrupteur-ligne:hover, .onglet:hover, .jaquette--bouton:hover { box-shadow: inset 0 0 0 999px var(--survol); } }
+.groupe__bouton:active, .segment:active, .interrupteur-ligne:active, .onglet:active, .jaquette--bouton:active { box-shadow: inset 0 0 0 999px var(--appui); }

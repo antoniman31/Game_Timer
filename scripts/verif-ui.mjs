@@ -283,7 +283,11 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['Recherche', async () => { await fermerTout(); await page.getByRole('button', { name: 'Ajouter un jeu' }).click(); }],
     ['Recherche · à la main', async () => { await page.getByRole('button', { name: 'À la main', exact: true }).first().click(); }],
     ['Fiche d\'un jeu', async () => { await fermerTout(); await mode('Liste')(); await page.locator('.hero__titre').first().click(); }],
-    ['Modifier la fiche', async () => { await page.getByRole('button', { name: 'Modifier', exact: true }).click(); }],
+    ['Fiche · à propos', async () => { await page.getByRole('tab', { name: 'À propos' }).click(); }],
+    ['Fiche · gérer', async () => { await page.getByRole('tab', { name: 'Gérer' }).click(); }],
+    // Image en grand : un second dialogue par-dessus la fiche ; Échap le ferme seul et la fiche reste ouverte dessous.
+    ['Fiche · image en grand', async () => { await page.getByRole('tab', { name: 'Sorties' }).click(); await page.getByRole('button', { name: 'Agrandir la jaquette' }).click(); await page.waitForSelector('.image-grande[open] img'); }],
+    ['Modifier la fiche', async () => { await page.keyboard.press('Escape'); await page.waitForSelector('.image-grande[open]', { state: 'detached' }); await page.getByRole('tab', { name: 'Gérer' }).click(); await page.getByRole('button', { name: 'Modifier', exact: true }).click(); }],
     ['Compléter · Wikipédia', async () => { await page.getByRole('button', { name: 'Chercher sur Wikipédia' }).click(); await page.waitForSelector('.completer__resultats li'); }],
     ['Compléter · fiche remplie', async () => { await page.locator('.completer__resultats li button').first().click(); await page.waitForSelector('.completer [role=status]:has-text("Fiche remplie")'); }],
     ['Compléter · jaquettes', async () => { await page.getByRole('button', { name: 'Chercher une jaquette' }).click(); await page.waitForSelector('.completer__resultats li'); await page.locator('.completer__resultats li button').first().click(); await page.waitForSelector('.completer__grille'); }],
@@ -401,8 +405,8 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
   const ecarts = [];
   const trait = () => page.evaluate(() => {
     const vu = (el) => { const st = getComputedStyle(el); return st.outlineStyle !== 'none' && parseFloat(st.outlineWidth) >= 2; };
-    const actifs = [...document.querySelectorAll('[aria-pressed="true"], [role="radio"][aria-checked="true"], [role="switch"][aria-checked="true"]')];
-    const inactifs = [...document.querySelectorAll('[aria-pressed="false"], [role="radio"][aria-checked="false"], [role="switch"][aria-checked="false"]')];
+    const actifs = [...document.querySelectorAll('[aria-pressed="true"], [role="radio"][aria-checked="true"], [role="switch"][aria-checked="true"], [role="tab"][aria-selected="true"]')];
+    const inactifs = [...document.querySelectorAll('[aria-pressed="false"], [role="radio"][aria-checked="false"], [role="switch"][aria-checked="false"], [role="tab"][aria-selected="false"]')];
     const icone = document.querySelector('.nav__item[aria-current="page"] .nav__icone');
     return { nActifs: actifs.length, sansTrait: actifs.filter((e) => !vu(e)).length, inactifsAvecTrait: inactifs.filter(vu).length, navSansTrait: icone ? !vu(icone) : true };
   });

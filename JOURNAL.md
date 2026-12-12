@@ -324,3 +324,13 @@ sauvegarde » de l'écran vide déplie le groupe Sauvegarde (sinon le bouton aur
 de mesurer, ajoute l'étape « tout déplié », compte radios et interrupteurs dans le contrôle du contraste élevé de Windows et
 ignore le texte réservé aux lecteurs d'écran dans le contrôle « libellé tronqué ». Pas de changement de logique des réglages.
 
+### Fiche en onglets et jaquette en grand (F3) — 12/12/2026
+
+Maquette F3 validée par Antoni : en-tête fixe (la jaquette est un vrai bouton « Agrandir la jaquette », titre, compte à rebours de la
+sortie la plus proche, croix de 48 px) et trois onglets Sorties, À propos et Gérer (`role="tablist"`, flèches, Début et Fin ; la
+fiche s'ouvre toujours sur Sorties). Seule la zone de l'onglet défile. Jaquette en grand : second `<dialog>` natif par-dessus la
+fiche (Échap ou Retour ne ferme que lui), image IGDB à la taille « 1080p » de la doc (« Images » : 1920 × 1080, ajustée) ; sans
+image (jeu à la main, hors source), pas de bouton. Description coupée à trois lignes avec « Lire la suite » au-delà de 140
+caractères (estimation, pas une mesure). `verif:ui` ouvre chaque onglet et l'image en grand, et compte les onglets dans le contrôle du
+contraste élevé. Aucune logique changée : les lignes de sorties, la frise et les actions sont celles d'avant.
+
