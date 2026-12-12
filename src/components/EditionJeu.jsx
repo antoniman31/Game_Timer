@@ -43,7 +43,7 @@ function LigneDate({ ligne, indice, erreur, consoles, peutRetirer, onChange, onR
       )}
       {ligne.precision === 'annee' && <label className="champ"><span className="champ__libelle">Année</span><input type="number" inputMode="numeric" min={ANNEE_MIN} max={ANNEE_MAX} value={ligne.annee} onChange={maj('annee')} /></label>}
       {erreur && <p className="champ__erreur" role="alert">{erreur}</p>}
-      {peutRetirer && <button type="button" className="bouton" onClick={() => onRetirer(indice)} aria-label={`Retirer la sortie ${n}`}>Retirer cette console</button>}
+      {peutRetirer && <button type="button" className="bouton bouton--risque" onClick={() => onRetirer(indice)} aria-label={`Retirer la sortie ${n}`}>Retirer cette console</button>}
     </fieldset>
   )
 }
@@ -114,21 +114,21 @@ export default function EditionJeu({ libelle, initial, machines, cleRawg, relais
           <LigneDate key={i} ligne={l} indice={i} erreur={erreurs[`sortie-${i}`]} consoles={consoles} peutRetirer={brouillon.sorties.length > 1} onChange={majLigne} onRetirer={retirerLigne} />
         ))}
         {erreurs.sorties && <p className="champ__erreur" role="alert">{erreurs.sorties}</p>}
-        <button type="button" className="bouton" onClick={ajouterLigne}>Ajouter une console</button>
+        <button type="button" className="bouton bouton--tonal" onClick={ajouterLigne}>Ajouter une console</button>
         {horsMachines && <p className="dim">Aucune console cochée dans Réglages : jeu rangé « Hors de tes machines ».</p>}
         {echec && <p className="erreur" role="alert">{echec}</p>}
         {confirmer && (
           <div className="alerte" role="alertdialog" aria-labelledby="t-abandon">
             <p id="t-abandon"><b>Abandonner les modifications ?</b> Ce que tu as saisi sera perdu.</p>
             <div className="choix">
-              <button type="button" className="bouton" onClick={onFermer}>Abandonner</button>
-              <button type="button" className="bouton" onClick={() => setConfirmer(false)}>Continuer la saisie</button>
+              <button type="button" className="bouton bouton--risque" onClick={onFermer}>Abandonner</button>
+              <button type="button" className="bouton bouton--plein" onClick={() => setConfirmer(false)}>Continuer la saisie</button>
             </div>
           </div>
         )}
         <div className="choix">
-          <button type="submit" className="bouton bouton--principal bouton--avec-icone"><Icone nom="enregistrer" /> Enregistrer</button>
-          <button type="button" className="bouton" onClick={demanderFermeture}>Annuler</button>
+          <button type="submit" className="bouton bouton--plein bouton--avec-icone"><Icone nom="enregistrer" /> Enregistrer</button>
+          <button type="button" className="bouton bouton--tonal" onClick={demanderFermeture}>Annuler</button>
         </div>
       </form>
     </Feuille>

@@ -29,6 +29,7 @@
   --survol: rgb(228 236 232 / 0.08);
   --appui: rgb(228 236 232 / 0.14);
   --danger: #ff6b6b;
+  --sur-accent-plein: #04122b; /* texte sur l'accent plein : 5,0:1 */
   --logo-contour: #2464c0;
   --logo-remplissage: #4aabff;
 }
@@ -49,6 +50,7 @@
   --survol: rgb(16 34 47 / 0.06);
   --appui: rgb(16 34 47 / 0.12);
   --danger: #b91c1c;
+  --sur-accent-plein: #ffffff; /* texte sur l'accent plein : 5,7:1 */
 }
 :root {
   --r-s: 4px; --r-m: 8px; --r-l: 12px; --r-pilule: 999px;
@@ -302,7 +304,12 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .formulaire .dim { margin: 0; }
 .saisie-sortie { display: grid; gap: var(--e-2); margin: 0; padding: var(--e-3); border: 1px solid var(--line); border-radius: var(--r-m); min-width: 0; }
 .saisie-sortie legend { padding: 0 var(--e-1); font-family: var(--police-marque); font-size: 0.8125rem; color: var(--dim); }
-.bouton--principal { background: var(--accent-conteneur); border-color: var(--accent); color: var(--sur-accent-conteneur); font-weight: 700; }
+/* Actions (A1) : une action principale pleine par contexte, les autres tonales, les risquées en contour.
+   Rectangle de 12 px, jamais la pastille : la pastille reste réservée aux choix (aria-pressed). */
+.bouton--plein, .bouton--tonal, .bouton--risque { border-radius: var(--r-l); }
+.bouton--plein { background: var(--accent-fond); border-color: var(--accent-fond); color: var(--sur-accent-plein); font-weight: 700; }
+.bouton--tonal { background: var(--accent-conteneur); border-color: transparent; color: var(--sur-accent-conteneur); }
+.bouton--risque { background: transparent; border-color: var(--danger); color: var(--danger); }
 
 /* Compléter la fiche (Wikipédia, RAWG) et affichage de la description dans la fiche d'un jeu */
 .completer { display: grid; gap: var(--e-2); margin: 0; padding: var(--e-3); border: 1px solid var(--line); border-radius: var(--r-m); min-width: 0; }

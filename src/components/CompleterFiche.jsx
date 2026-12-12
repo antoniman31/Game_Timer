@@ -63,16 +63,16 @@ export default function CompleterFiche({ titre, cleRawg, relais, onChoisir }) {
     <fieldset className="completer">
       <legend>Compléter la fiche</legend>
       <div className="choix">
-        <button type="button" className="bouton" onClick={() => chercher('wikipedia')} disabled={etat !== ''}>Chercher sur Wikipédia</button>
-        {cleRawg && <button type="button" className="bouton" onClick={() => chercher('rawg')} disabled={etat !== ''}>Chercher sur RAWG</button>}
-        {relais && <button type="button" className="bouton" onClick={() => chercher('sgdb')} disabled={etat !== ''}>Chercher une jaquette</button>}
+        <button type="button" className="bouton bouton--tonal" onClick={() => chercher('wikipedia')} disabled={etat !== ''}>Chercher sur Wikipédia</button>
+        {cleRawg && <button type="button" className="bouton bouton--tonal" onClick={() => chercher('rawg')} disabled={etat !== ''}>Chercher sur RAWG</button>}
+        {relais && <button type="button" className="bouton bouton--tonal" onClick={() => chercher('sgdb')} disabled={etat !== ''}>Chercher une jaquette</button>}
       </div>
       {!cleRawg && <p className="dim">Pour RAWG, ajoute ta clé dans Réglages.</p>}
       {etat && <p className="dim" role="status">{etat === 'cherche' ? 'Recherche…' : 'Chargement de la fiche…'}</p>}
       {erreur && <p className="champ__erreur" role="alert">{erreur}</p>}
       {resultats.length > 0 && (
         <ul className="completer__resultats" aria-label={`Résultats sur ${NOMS[source]}`}>
-          {resultats.map((r) => <li key={r.id ?? r.titre}><button type="button" className="bouton" onClick={() => choisir(r)} disabled={etat !== ''}>{r.titre}</button></li>)}
+          {resultats.map((r) => <li key={r.id ?? r.titre}><button type="button" className="bouton bouton--tonal" onClick={() => choisir(r)} disabled={etat !== ''}>{r.titre}</button></li>)}
         </ul>
       )}
       {fait && <p className="dim" role="status">{fait}</p>}
@@ -87,7 +87,7 @@ export default function CompleterFiche({ titre, cleRawg, relais, onChoisir }) {
           ))}
         </ul>
       )}
-      {image && <button type="button" className="bouton" onClick={() => { onChoisir(null, image.url); setImage(null) }}>Utiliser l’image de {image.nom} comme jaquette</button>}
+      {image && <button type="button" className="bouton bouton--tonal" onClick={() => { onChoisir(null, image.url); setImage(null) }}>Utiliser l’image de {image.nom} comme jaquette</button>}
     </fieldset>
   )
 }

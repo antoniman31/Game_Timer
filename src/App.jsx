@@ -240,7 +240,7 @@ export default function App() {
       <header className="entete">
         <img className="entete__logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="36" height="36" />
         <h1>Game Timer</h1>
-        {vue === 'avenir' && <button type="button" className="bouton bouton--icone entete__ajout" aria-label="Ajouter un jeu" onClick={() => setFeuille('recherche')}><Icone nom="ajouter" /></button>}
+        {vue === 'avenir' && <button type="button" className="bouton bouton--plein bouton--icone entete__ajout" aria-label="Ajouter un jeu" onClick={() => setFeuille('recherche')}><Icone nom="ajouter" /></button>}
         {vue === 'avenir' && heros.length > 0 && heroHorsEcran && <BarreHeros entree={heros[0]} maintenant={maintenant} onOuvrir={setOuvert} />}
       </header>
 
@@ -282,7 +282,7 @@ export default function App() {
             {jeux.length === 0 && (
               <div className="vide">
                 <p>Aucun jeu. Touche « + » pour en ajouter.</p>
-                <button type="button" className="bouton bouton--avec-icone" onClick={ouvrirSauvegarde}><Icone nom="televerser" taille={20} />Restaurer une sauvegarde</button>
+                <button type="button" className="bouton bouton--tonal bouton--avec-icone" onClick={ouvrirSauvegarde}><Icone nom="televerser" taille={20} />Restaurer une sauvegarde</button>
               </div>
             )}
             {jeux.length > 0 && montres.length === 0 && <p className="vide">{onglet === 'sortis' ? "Aucun jeu n'est encore sorti sur toutes tes machines." : 'Aucun jeu à venir : touche « + » en haut pour en ajouter.'}</p>}
@@ -333,7 +333,7 @@ export default function App() {
       {retire && (
         <div className="annulation" role="status">
           <span>« {retire.jeu.titre} » retiré.</span>
-          <button type="button" className="bouton" onClick={annulerRetrait}>Annuler</button>
+          <button type="button" className="bouton bouton--tonal" onClick={annulerRetrait}>Annuler</button>
         </div>
       )}
     </main>

@@ -82,8 +82,8 @@ export default function Sauvegarde({ jeux, machines, derniere, maintenant, prepa
       <h3 id="t-sauvegarde">Sauvegarde</h3>
       <p className={etat.avertir ? 'alerte' : 'dim'} role="status">{etat.texte}</p>
       <div className="choix">
-        <button type="button" className="bouton bouton--avec-icone" onClick={exporter} disabled={jeux.length === 0}><Icone nom="telecharger" taille={20} />Exporter</button>
-        <button type="button" className="bouton bouton--avec-icone" onClick={() => champ.current?.click()}><Icone nom="televerser" taille={20} />Restaurer…</button>
+        <button type="button" className="bouton bouton--tonal bouton--avec-icone" onClick={exporter} disabled={jeux.length === 0}><Icone nom="telecharger" taille={20} />Exporter</button>
+        <button type="button" className="bouton bouton--tonal bouton--avec-icone" onClick={() => champ.current?.click()}><Icone nom="televerser" taille={20} />Restaurer…</button>
         <input ref={champ} type="file" accept="application/json,.json" hidden onChange={choisir} />
       </div>
       <p className="dim">Le fichier contient ta liste, tes fiches et tes réglages, jamais ta clé RAWG ni ton code. Restaurer ajoute les jeux qui manquent et ne remplace rien.</p>
@@ -91,10 +91,10 @@ export default function Sauvegarde({ jeux, machines, derniere, maintenant, prepa
         <div className="apercu" role="group" aria-label="Aperçu de la restauration" ref={apercuRef} tabIndex={-1}>
           <p><strong>{pluriel(fusion.ajoutes, 'jeu à ajouter', 'jeux à ajouter')}</strong> · {pluriel(fusion.presents, 'déjà présent (gardé tel quel)', 'déjà présents (gardés tels quels)')}{lecture.ignores > 0 && ` · ${pluriel(lecture.ignores, 'ignoré (illisible)', 'ignorés (illisibles)')}`}</p>
           {lecture.reglages && <button type="button" className="bouton" aria-pressed={apercu.avecReglages} onClick={() => setApercu({ ...apercu, avecReglages: !apercu.avecReglages })}>Reprendre aussi mes réglages</button>}
-          {jeux.length > 0 && <button type="button" className="bouton bouton--avec-icone" onClick={exporter}><Icone nom="telecharger" taille={20} />Sauvegarder l'état actuel d'abord</button>}
+          {jeux.length > 0 && <button type="button" className="bouton bouton--tonal bouton--avec-icone" onClick={exporter}><Icone nom="telecharger" taille={20} />Sauvegarder l'état actuel d'abord</button>}
           <div className="choix">
-            <button type="button" className="bouton" onClick={appliquer} disabled={rienAFaire}>Appliquer</button>
-            <button type="button" className="bouton" onClick={() => setApercu(null)}>Annuler</button>
+            <button type="button" className="bouton bouton--plein" onClick={appliquer} disabled={rienAFaire}>Appliquer</button>
+            <button type="button" className="bouton bouton--tonal" onClick={() => setApercu(null)}>Annuler</button>
           </div>
           {rienAFaire && <p className="dim">Tous les jeux du fichier sont déjà dans ta liste : rien à appliquer.</p>}
         </div>
@@ -103,14 +103,14 @@ export default function Sauvegarde({ jeux, machines, derniere, maintenant, prepa
         <div className="apercu" role="group" aria-label="Liste abîmée mise de côté">
           <p>Une liste abîmée a été mise de côté le {abimee.jour.split('-').reverse().join('/')} ({tailleLisible(abimee.octets)}). « Restaurer » ne sait pas la lire : garde-la pour la réparer à la main.</p>
           <div className="choix">
-            <button type="button" className="bouton bouton--avec-icone" onClick={exporterAbimee}><Icone nom="telecharger" taille={20} />Exporter le texte</button>
+            <button type="button" className="bouton bouton--tonal bouton--avec-icone" onClick={exporterAbimee}><Icone nom="telecharger" taille={20} />Exporter le texte</button>
             {confirmeOubli ? (
               <>
-                <button type="button" className="bouton" onClick={oublier}>Oui, supprimer</button>
-                <button type="button" className="bouton" onClick={() => setConfirmeOubli(false)}>Garder</button>
+                <button type="button" className="bouton bouton--risque" onClick={oublier}>Oui, supprimer</button>
+                <button type="button" className="bouton bouton--tonal" onClick={() => setConfirmeOubli(false)}>Garder</button>
               </>
             ) : (
-              <button type="button" className="bouton bouton--avec-icone" onClick={() => setConfirmeOubli(true)}><Icone nom="supprimer" taille={20} />Supprimer la copie</button>
+              <button type="button" className="bouton bouton--risque bouton--avec-icone" onClick={() => setConfirmeOubli(true)}><Icone nom="supprimer" taille={20} />Supprimer la copie</button>
             )}
           </div>
           {confirmeOubli && <p className="dim" role="status">Supprimer définitivement cette copie ?</p>}
