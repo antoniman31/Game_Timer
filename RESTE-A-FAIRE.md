@@ -98,4 +98,4 @@
 - Flux calendrier `.ics` des sorties suivies.
 - Import de la liste de souhaits Steam.
 
-8undecies. **Défaut repéré en passant, à traiter dans sa propre PR** : à 206 px de large (zoom 200 %), le compte à rebours du héros avec ses secondes (« 11 h 59 min 58 s ») est coupé à droite par la carte, sans que `verif:ui` le signale (le contrôle de libellé tronqué ne couvre pas ce cas). Piste : laisser le compte à rebours passer à la ligne dans le héros, comme dans les lignes de liste.
+8undecies. **Fait le 12/12/2026** (voir le journal) : le compte à rebours coupé à 206 px dans le héros et les lignes passe maintenant à la ligne ; reste à le regarder sur le S26 avec le texte au maximum.

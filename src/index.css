@@ -148,7 +148,6 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 /* Le titre prend la place qui reste ; un compte à rebours long (« 11 h 59 min 58 s ») passe sous lui plutôt que de l'écraser mot par mot. */
 .ligne-jeu__t1 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--e-2); min-width: 0; }
 .ligne-jeu__titre { flex: 1 1 4.5rem; min-width: 0; overflow-wrap: anywhere; }
-.ligne-jeu .compteur { flex: none; }
 .ligne-jeu__chevron { flex: none; display: grid; color: var(--dim); }
 .ligne-jeu__chevron svg { transform: rotate(-90deg); }
 .jeux { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); }
@@ -169,6 +168,10 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
   --halo: none;
 }
 .compteur { font-family: var(--police-marque); white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; text-shadow: var(--halo); }
+/* Étroit (206 px, texte à 200 %) : « 11 h 59 min 58 s » dépasse sa carte, que son overflow rogne. Dans une carte, le compte à rebours peut donc
+   passer à la ligne entre deux unités ; il se réduit seulement s'il est déjà seul sur sa ligne. */
+.hero__date .compteur, .ligne-jeu .compteur, .grille__sortie .compteur { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+.ligne-jeu .compteur { flex: 0 1 auto; }
 .compteur--mois { color: var(--p-mois); } .compteur--semaine { color: var(--p-semaine); } .compteur--jours { color: var(--p-jours); }
 .compteur--heures { color: var(--p-heures); } .compteur--minutes { color: var(--p-minutes); } .compteur--sorti { color: var(--p-sorti); }
 

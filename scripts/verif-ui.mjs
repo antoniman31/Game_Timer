@@ -211,6 +211,14 @@ const mesurer = ({ hauteur, largeur, texte, champ, ecart, contraste, barre }) =>
       .filter(([el]) => { const regle = (n) => n && (/safe-bottom|safe-area-inset-bottom/.test(n.getAttribute('style') || '') || (n !== document.body && regle(n.parentElement))); return !regle(el); })
       .map(([el, r]) => `${nom(el)} — bas à ${Math.round(innerHeight - r.bottom)} px, sans zone sûre`))],
     // Un libellé coupé par `text-overflow` fait passer l'écran pour cassé (mesuré par un Range : scrollWidth ment sur une ellipse).
+    // Un texte sans retour à la ligne (le compte à rebours) peut dépasser sa carte sans que `tronques` le voie : lui-même est aussi large que son texte.
+    // La carte rogne ce qui déborde (overflow), donc un bout de compte à rebours disparaît. On compare son bord droit à celui de la carte.
+    coupesParLaCarte: [...document.querySelectorAll('.compteur, .hero__jour')].map((el) => {
+      const carte = el.closest('.hero__carte, .ligne-jeu, .grille__bouton');
+      if (!carte || !el.getClientRects().length) return null;
+      const dedans = el.getBoundingClientRect(), cadre = carte.getBoundingClientRect();
+      return dedans.right > cadre.right + 0.5 && dedans.width ? `${el.textContent.trim().slice(0, 28)} — dépasse de ${Math.ceil(dedans.right - cadre.right)} px` : null;
+    }).filter(Boolean),
     tronques: [...new Set([...document.querySelectorAll('button, a, span, div, p, b')].filter((el) => !el.children.length && el.textContent.trim() && el.clientWidth && !el.classList.contains('cache')).map((el) => {
       const noeud = [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
       if (!noeud) return null;
@@ -371,6 +379,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     if (r.colles.length) signaler(ou, `${r.colles.length} paire(s) de cibles à moins de ${PLANCHERS.ecart} px`, r.colles);
     if (r.sousLaBarre.length) signaler(ou, `élément fixe dans les ${BARRE_GESTES} px de la barre de gestes`, r.sousLaBarre);
     if (r.tronques.length) signaler(ou, 'libellé tronqué', r.tronques);
+    if (r.coupesParLaCarte.length) signaler(ou, 'texte coupé par sa carte', r.coupesParLaCarte);
   }
 
   // Focus clavier : on tabule à travers deux vues, chaque arrêt doit se voir (contour ou ombre), sinon le clavier est aveugle.
