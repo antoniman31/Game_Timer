@@ -78,8 +78,7 @@ export default function Sauvegarde({ jeux, machines, derniere, maintenant, prepa
   const rienAFaire = apercu && fusion.ajoutes === 0 && !apercu.avecReglages
 
   return (
-    <section className="carte">
-      <h3 id="t-sauvegarde">Sauvegarde</h3>
+    <div>
       <p className={etat.avertir ? 'alerte' : 'dim'} role="status">{etat.texte}</p>
       <div className="choix">
         <button type="button" className="bouton bouton--tonal bouton--avec-icone" onClick={exporter} disabled={jeux.length === 0}><Icone nom="telecharger" taille={20} />Exporter</button>
@@ -117,6 +116,6 @@ export default function Sauvegarde({ jeux, machines, derniere, maintenant, prepa
         </div>
       )}
       {retour && <p role="status" className="dim">{retour}</p>}
-    </section>
+    </div>
   )
 }
