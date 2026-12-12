@@ -40,8 +40,9 @@ export function grouperAgenda(jeux, machines, maintenantMs, options) {
   return GROUPES.map((g) => ({ ...g, elements: parCle.get(g.cle).sort(parDateEtTitre) })).filter((g) => g.elements.length > 0);
 }
 
-// Sorties du héros : la plus proche, puis, s'il y en a, celles qui tombent dans les 30 jours (trois au plus). Le héros ignore le
-// filtre par console : c'est « la prochaine sortie », pas celle de la console choisie. Sans date exacte à venir : liste vide.
+// Sorties du héros : les trois prochaines à date exacte, même lointaines (Antoni les veut toujours là, sans limite de 30 jours) ; moins
+// de trois jeux, on montre ceux qu'il y a. Le héros ignore le filtre par console : c'est « la prochaine sortie », pas celle de la
+// console choisie. Sans date exacte à venir : liste vide.
 export function sortiesHeros(jeux, machines, maintenantMs, options) {
   const aujourdhui = aujourdhuiParis(maintenantMs);
   const exactes = jeux
@@ -49,8 +50,7 @@ export function sortiesHeros(jeux, machines, maintenantMs, options) {
     .filter((e) => e.ligne)
     .sort(parDateEtTitre);
   if (exactes.length === 0) return [];
-  const [premier, ...autres] = exactes;
-  return [premier, ...autres.filter((e) => joursRestants(e.ligne.date, maintenantMs) <= 30)].slice(0, 3);
+  return exactes.slice(0, 3);
 }
 
 // Le message de 5 h 30 est envoyé à J-30, J-7, J-1 et le jour J (même liste que le Worker). Prochain message pour une sortie :
