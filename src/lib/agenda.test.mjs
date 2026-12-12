@@ -57,10 +57,12 @@ test('un jeu hors de mes machines ou sans sortie sur elles n\'apparaît pas dans
   assert.deepEqual(grouperAgenda([jeu(1, [s('PS5', '2026-12-21')])], M, t(), {}), []);
 });
 
-test('héros : la plus proche, puis celles dans les 30 jours, trois au plus ; le filtre console est ignoré', () => {
+test('héros : les trois prochaines sorties à date exacte, même lointaines ; le filtre console est ignoré', () => {
   const jeux = [jeu(1, [s('PC', '2026-12-21')]), jeu(2, [s('PC', '2027-01-05')]), jeu(3, [s('PC', '2027-01-08')]), jeu(4, [s('PC', '2027-01-09')]), jeu(5, [s('PC', '2027-03-12')])];
-  assert.deepEqual(sortiesHeros(jeux, M, t(), { filtre: 'Switch 2' }).map((e) => e.jeu.igdbId), [1, 2, 3], '2 et 3 sont à 27 et 30 jours, 4 serait la quatrième');
-  assert.deepEqual(sortiesHeros([jeu(5, [s('PC', '2027-03-12')]), jeu(6, [s('PC', '2027-06-01')])], M, t(), {}).map((e) => e.jeu.igdbId), [5], 'la plus proche seule : les autres sont à plus de 30 jours');
+  assert.deepEqual(sortiesHeros(jeux, M, t(), { filtre: 'Switch 2' }).map((e) => e.jeu.igdbId), [1, 2, 3], 'la quatrième n\'entre pas');
+  const loin = [jeu(5, [s('PC', '2027-03-12')]), jeu(6, [s('PC', '2027-06-01')]), jeu(7, [s('PC', '2027-11-10')]), jeu(8, [s('PC', '2028-02-01')])];
+  assert.deepEqual(sortiesHeros(loin, M, t(), {}).map((e) => e.jeu.igdbId), [5, 6, 7], 'trois sorties à plus de 30 jours : le héros les garde toutes les trois');
+  assert.deepEqual(sortiesHeros(loin.slice(0, 2), M, t(), {}).map((e) => e.jeu.igdbId), [5, 6], 'moins de trois jeux : ceux qu\'il y a, sans case vide');
 });
 
 test('héros : aucune sortie à date exacte à venir = liste vide ; une date passée ou vague ne compte pas', () => {
