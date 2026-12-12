@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { traiter, ORIGINES, empreinte, executerCron, envoyerDiscord } from './index.js';
 import { minuitParis } from '../src/lib/dates.js';
 import { corpsRecherche, corpsJeux, nettoyerQ, termeSgdb, Q_MAX } from './requete.js';
@@ -518,4 +519,15 @@ test("SteamGridDB : l'en-tête X-Cle-Sgdb est autorisé par le CORS du relais", 
   const pre = await traiter(requete('/sgdb/recherche', '', { methode: 'OPTIONS' }), envSgdb());
   assert.equal(pre.status, 204);
   assert.match(pre.headers.get('Access-Control-Allow-Headers'), /X-Cle-Sgdb/);
+});
+
+// Un déploiement efface les variables saisies dans le tableau de bord Cloudflare, sauf `keep_vars` (doc Wrangler, « Configuration » :
+// clé de premier niveau, donc avant le premier tableau TOML). Elle a manqué à Antoni le 12/12/2026 : ses identifiants Twitch, saisis en
+// « Texte », ont disparu au déploiement suivant. Les secrets restent la règle ; ceci évite qu'un oubli de type coûte les identifiants.
+test('le déploiement garde les variables du tableau de bord (keep_vars, avant le premier tableau TOML)', () => {
+  const toml = readFileSync(new URL('./wrangler.toml', import.meta.url), 'utf8');
+  const ligne = toml.search(/^keep_vars\s*=\s*true\s*$/m);
+  const premierTableau = toml.search(/^\[/m);
+  assert.ok(ligne >= 0, 'keep_vars = true est absent de worker/wrangler.toml');
+  assert.ok(ligne < premierTableau, 'keep_vars est une clé de premier niveau : elle doit précéder le premier [tableau]');
 });
