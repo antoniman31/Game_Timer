@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Signature from './Signature.jsx'
+import MiseAJour from './MiseAJour.jsx'
 import Sauvegarde from './Sauvegarde.jsx'
 import Segments from './Segments.jsx'
 import Groupe from './Groupe.jsx'
@@ -154,7 +155,7 @@ export default function Reglages({ groupeAOuvrir, choixTheme, onTheme, machines,
       </>
     ),
     sauvegarde: <Sauvegarde jeux={jeux} machines={machines} derniere={derniereSauvegarde} maintenant={maintenant} preparerExport={preparerExport} onExporte={onExporte} onAppliquer={onAppliquerSauvegarde} abimee={abimee} onOublierAbimee={onOublierAbimee} />,
-    apropos: <Signature />,
+    apropos: <><Signature /><MiseAJour /></>,
   }
 
   return (

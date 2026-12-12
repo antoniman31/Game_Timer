@@ -287,6 +287,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
   // Réglages est en groupes repliables : un contrôle caché n'est ni mesuré ni cliquable. On ouvre ce dont l'étape a besoin.
   const groupeReglages = (nom) => page.locator('.groupe__bouton').filter({ hasText: nom });
   const ouvrirGroupe = async (nom) => { const b = groupeReglages(nom).first(); if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click(); };
+  const attendreMessage = async (texte) => { try { await page.getByText(texte, { exact: true }).waitFor({ timeout: 4000 }); } catch { signaler(`${taille} ${theme} · mise à jour`, `message attendu absent : « ${texte} »`, []); } };
   const ouvrirTousLesGroupes = async () => { const fermes = page.locator('.groupe__bouton[aria-expanded="false"]'); while (await fermes.count()) await fermes.first().click(); };
   // Le bloc « Affichage » est replié par défaut (et son état mémorisé) : ses quatre boutons n'existent à l'écran que déplié.
   // Trouvé par ce qu'il contrôle : à 206 px l'étiquette « Affichage : » saute et le nom du bouton ne commence plus par ce mot.
@@ -325,6 +326,24 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['Sortis', vue('Sortis')],
     ['Réglages', vue('Réglages')],
     ['Réglages · tout déplié', async () => { await vue('Réglages')(); await ouvrirTousLesGroupes(); }],
+    // Mise à jour de la PWA (Réglages › À propos) : page déployée identique, puis page déployée avec un fichier haché différent, puis réseau coupé.
+    // Chaque état attendu doit s'afficher, sinon c'est un constat (le bouton est aussi mesuré comme toutes les cibles de l'étape).
+    ['Mise à jour · à jour', async () => { await vue('Réglages')(); await ouvrirGroupe('À propos'); await page.getByRole('button', { name: 'Vérifier les mises à jour' }).click(); await attendreMessage('Tu as la dernière version.'); }],
+    ['Mise à jour · nouvelle version', async () => {
+      const motif = /\/Game_Timer\/\?verif=/;
+      await page.route(motif, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><script type="module" src="/Game_Timer/assets/index-NOUVEAU.js"></script>' }));
+      await page.getByRole('button', { name: 'Vérifier les mises à jour' }).click();
+      await attendreMessage('Une nouvelle version est disponible.');
+      if (!(await page.getByRole('button', { name: 'Recharger', exact: true }).isVisible())) signaler(`${taille} ${theme} · mise à jour`, 'pas de bouton « Recharger » pour une nouvelle version', []);
+      await page.unroute(motif);
+    }],
+    ['Mise à jour · hors ligne', async () => {
+      const motif = /\/Game_Timer\/\?verif=/;
+      await page.route(motif, (r) => r.abort());
+      await page.getByRole('button', { name: 'Vérifier les mises à jour' }).click();
+      await attendreMessage('Impossible de vérifier : vérifie ta connexion, puis réessaie.');
+      await page.unroute(motif);
+    }],
     // Sauvegarde : l'aperçu avec un jeu en plus, puis le parcours « liste vide → Restaurer → Appliquer », qui remet la liste de départ.
     ['Sauvegarde · aperçu', async () => { await vue('Réglages')(); await ouvrirGroupe('Sauvegarde'); await choisirSauvegarde(true); }],
     ['À venir · liste vide', async () => { await page.evaluate(() => localStorage.setItem('gt_v1', '[]')); await page.reload(); await navBouton('À venir').click(); await page.waitForSelector('.vide'); }],
