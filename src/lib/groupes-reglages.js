@@ -7,7 +7,15 @@ const jourFr = (jour) => jour.split('-').reverse().join('/');
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
 
 // `etat` : 'ok' (rien à faire), 'neutre' (pas encore configuré) ou 'alerte' (à traiter).
-export function resumerGroupes({ libelleTheme, region, machines, relais, code, synchro, cleRawg, nbJeux, derniere, avertirSauvegarde, abimee, version }) {
+// Les clés sont facultatives : jamais une alerte, le résumé dit seulement lesquelles sont là.
+function texteCles(rawg, sgdb) {
+  if (rawg && sgdb) return { etat: 'ok', texte: 'Clés RAWG et SteamGridDB enregistrées' };
+  if (rawg) return { etat: 'ok', texte: 'Clé RAWG enregistrée' };
+  if (sgdb) return { etat: 'ok', texte: 'Clé SteamGridDB enregistrée' };
+  return { etat: 'neutre', texte: 'Aucune clé (facultatif)' };
+}
+
+export function resumerGroupes({ libelleTheme, region, machines, relais, code, synchro, cleRawg, cleSgdb, nbJeux, derniere, avertirSauvegarde, abimee, version }) {
   let discord;
   if (!relais) discord = { etat: 'neutre', texte: 'Relais non configuré' };
   else if (synchro === 'webhook') discord = { etat: 'alerte', texte: 'Webhook Discord refusé' };
@@ -25,7 +33,7 @@ export function resumerGroupes({ libelleTheme, region, machines, relais, code, s
     apparence: { etat: 'ok', texte: `${libelleTheme} · ${region === 'monde' ? 'Monde' : 'Europe'}` },
     machines: { etat: 'ok', texte: machines.join(', ') },
     discord,
-    donnees: cleRawg ? { etat: 'ok', texte: 'Clé RAWG enregistrée' } : { etat: 'neutre', texte: 'Aucune clé (facultatif)' },
+    donnees: texteCles(cleRawg, cleSgdb),
     sauvegarde,
     apropos: { etat: 'ok', texte: version || 'Version inconnue' },
   };

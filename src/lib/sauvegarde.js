@@ -1,6 +1,6 @@
 // Sauvegarde de la liste et des réglages dans un fichier JSON, et restauration par fusion. Logique pure : le fichier est une
 // entrée non fiable (il peut venir d'ailleurs ou être abîmé), chaque jeu repasse donc par `validerEntree`.
-// Ne sortent jamais du fichier : la clé RAWG, le code de liste et l'adresse du relais (ils se ressaisissent dans l'appli).
+// Ne sortent jamais du fichier : les clés RAWG et SteamGridDB, le code de liste et l'adresse du relais (ils se ressaisissent dans l'appli).
 import { aujourdhuiParis, joursRestants, jourValide } from './dates.js';
 import { validerEntree, cleJeu, horsMachines, ALERTE_ABIMEE } from './liste.js';
 import { machinesValides } from './plateformes.js';

@@ -30,8 +30,11 @@ test('sauvegarde : abîmée, vide, jamais, ancienne, récente (jour affiché en 
   assert.equal(resumerGroupes({ ...base, derniere: 'hier' }).sauvegarde.texte, 'Jamais sauvegardé');
 });
 
-test('clé RAWG : facultative, jamais une alerte', () => {
+test('clés RAWG et SteamGridDB : facultatives, jamais une alerte, le résumé dit lesquelles sont là', () => {
   assert.deepEqual(resumerGroupes({ ...base, cleRawg: '' }).donnees, { etat: 'neutre', texte: 'Aucune clé (facultatif)' });
+  assert.deepEqual(resumerGroupes({ ...base, cleRawg: 'a', cleSgdb: '' }).donnees, { etat: 'ok', texte: 'Clé RAWG enregistrée' });
+  assert.deepEqual(resumerGroupes({ ...base, cleRawg: '', cleSgdb: 'b' }).donnees, { etat: 'ok', texte: 'Clé SteamGridDB enregistrée' });
+  assert.deepEqual(resumerGroupes({ ...base, cleRawg: 'a', cleSgdb: 'b' }).donnees, { etat: 'ok', texte: 'Clés RAWG et SteamGridDB enregistrées' });
 });
 
 test('ouverture d\'office : alertes, et Discord tant qu\'il n\'est pas configuré ; le reste replié', () => {

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rechercherJeux, chargerJeux, rechercherRawg, testerCleRawg, lireRawg, chercherWikipedia, lireWikipedia, chercherJaquettes, lireJaquettes, ErreurApi } from './api.js';
+import { rechercherJeux, chargerJeux, rechercherRawg, testerCleRawg, lireRawg, chercherWikipedia, lireWikipedia, chercherJaquettes, lireJaquettes, testerCleSgdb, ErreurApi } from './api.js';
 
 const reponse = (corps, statut = 200) => async () => new Response(JSON.stringify(corps), { status: statut });
 
@@ -149,4 +149,27 @@ test('jaquettes SteamGridDB : sans relais, id invalide ou erreur du relais, une 
   await assert.rejects(chercherJaquettes('', 'x'), /ajoute son adresse/);
   for (const id of ['5', 0, -1, 1.5, NaN, undefined]) await assert.rejects(lireJaquettes('https://relais.test', id, { fetchFn: reponse({}) }), (e) => e instanceof ErreurApi && /Jeu invalide/.test(e.message), String(id));
   await assert.rejects(chercherJaquettes('https://relais.test', 'x', { fetchFn: reponse({ erreur: "Clé SteamGridDB absente : ajoute SGDB_API_KEY au Worker." }, 500) }), /SGDB_API_KEY/);
+});
+
+test("SteamGridDB : la clé de l'appli part dans l'en-tête X-Cle-Sgdb, jamais dans l'URL ni le corps ; sans clé, pas d'en-tête", async () => {
+  const CLE = 'cle-appli-abcdef123456';
+  const vus = [];
+  const fetchFn = async (url, init) => { vus.push({ url, init }); return new Response('{"data":[]}'); };
+  await chercherJaquettes('https://relais.test', 'zelda', { fetchFn, cleSgdb: CLE });
+  await lireJaquettes('https://relais.test', 5, { fetchFn, cleSgdb: CLE });
+  await chercherJaquettes('https://relais.test', 'zelda', { fetchFn });
+  for (const v of vus.slice(0, 2)) {
+    assert.equal(v.init.headers['X-Cle-Sgdb'], CLE);
+    assert.equal(v.url.includes(CLE), false);
+    assert.equal(String(v.init.body).includes(CLE), false);
+  }
+  assert.equal('X-Cle-Sgdb' in vus[2].init.headers, false);
+});
+
+test('SteamGridDB : « Tester » dit si la clé est acceptée, ou la phrase du relais', async () => {
+  const ok = async () => new Response('{"data":[{"id":5,"name":"Zelda"}]}');
+  assert.equal(await testerCleSgdb('https://relais.test', 'cle-appli-abcdef123456', { fetchFn: ok }), true);
+  const refus = async () => new Response('{"erreur":"SteamGridDB refuse la clé : vérifie-la dans Réglages."}', { status: 502 });
+  await assert.rejects(testerCleSgdb('https://relais.test', 'mauvaise-cle-123456', { fetchFn: refus }), /refuse la clé/);
+  await assert.rejects(testerCleSgdb('', 'cle-appli-abcdef123456', { fetchFn: ok }), /ajoute son adresse/);
 });

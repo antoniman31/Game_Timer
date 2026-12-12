@@ -9,11 +9,11 @@ const MESSAGE_ABSENT = "Pas de relais : ajoute son adresse dans Réglages.";
 
 export class ErreurApi extends Error {}
 
-async function appeler(relais, chemin, corps, { signal, fetchFn = globalThis.fetch } = {}) {
+async function appeler(relais, chemin, corps, { signal, fetchFn = globalThis.fetch, cleSgdb = '' } = {}) {
   if (!relais) throw new ErreurApi(MESSAGE_ABSENT);
   let rep;
   try {
-    rep = await fetchFn(`${relais}${chemin}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps), signal });
+    rep = await fetchFn(`${relais}${chemin}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(cleSgdb ? { 'X-Cle-Sgdb': cleSgdb } : {}) }, body: JSON.stringify(corps), signal });
   } catch (e) {
     if (e?.name === 'AbortError') throw e; // une recherche remplacée par la suivante n'est pas une erreur
     throw new ErreurApi(MESSAGE_INJOIGNABLE);
@@ -31,7 +31,8 @@ export async function chargerJeux(relais, ids, options) {
   return normaliserReponse(await appeler(relais, '/igdb/jeux', { ids }, options));
 }
 
-// --- Jaquettes SteamGridDB : via le relais, qui garde la clé (secret SGDB_API_KEY). ---
+// --- Jaquettes SteamGridDB : via le relais. La clé saisie dans Réglages part dans un en-tête (`cleSgdb`, jamais dans l'URL ni le corps) ;
+// sans elle, le relais se sert de son secret SGDB_API_KEY. ---
 export async function chercherJaquettes(relais, q, options) {
   return jeuxSgdb((await appeler(relais, '/sgdb/recherche', { q }, options))?.data).map((j) => ({ titre: j.name, id: j.id }));
 }
@@ -39,6 +40,12 @@ export async function chercherJaquettes(relais, q, options) {
 export async function lireJaquettes(relais, id, options) {
   if (!Number.isSafeInteger(id) || id <= 0) throw new ErreurApi("Jeu invalide : relance la recherche.");
   return grillesSgdb((await appeler(relais, '/sgdb/grilles', { id }, options))?.data);
+}
+
+// « Tester » de Réglages : une vraie recherche, qui dit si la clé est acceptée (la phrase vient du relais).
+export async function testerCleSgdb(relais, cleSgdb, options) {
+  await chercherJaquettes(relais, 'Zelda', { ...options, cleSgdb });
+  return true;
 }
 
 // --- RAWG (repli) : appelé directement depuis le navigateur avec la clé d'Antoni, saisie dans Réglages (jamais dans le dépôt). ---

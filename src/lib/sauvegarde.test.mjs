@@ -17,9 +17,9 @@ test('export : format, version, jour de Paris et liste complète avec la fiche',
   assert.deepEqual(s.jeux[0].fiche, fiche);
 });
 
-test('export : ni clé RAWG, ni code de liste, ni adresse du relais, même si on les passe par erreur', () => {
-  const texte = fichier([jeu(1)], { ...REGLAGES, cleRawg: 'CLE-SECRETE-RAWG', code: '0123456789ABCDEFGHJKMNPQRS', relais: 'https://relais.exemple', gt_keys: 'x' });
-  for (const interdit of ['CLE-SECRETE-RAWG', '0123456789ABCDEFGHJKMNPQRS', 'relais.exemple', 'gt_keys']) assert.ok(!texte.includes(interdit), interdit);
+test('export : ni clé RAWG ni SteamGridDB, ni code de liste, ni adresse du relais, même si on les passe par erreur', () => {
+  const texte = fichier([jeu(1)], { ...REGLAGES, cleRawg: 'CLE-SECRETE-RAWG', cleSgdb: 'CLE-SECRETE-SGDB', code: '0123456789ABCDEFGHJKMNPQRS', relais: 'https://relais.exemple', gt_keys: 'x' });
+  for (const interdit of ['CLE-SECRETE-RAWG', 'CLE-SECRETE-SGDB', '0123456789ABCDEFGHJKMNPQRS', 'relais.exemple', 'gt_keys']) assert.ok(!texte.includes(interdit), interdit);
   assert.deepEqual(Object.keys(JSON.parse(texte).reglages).sort(), ['affichage', 'machines', 'region', 'theme', 'tri']);
 });
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lireAffichage, ecrireAffichage, lireAffichageOuvert, ecrireAffichageOuvert, lireDerniereSauvegarde, ecrireDerniereSauvegarde, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, ecrireCleRawg, lireMachines, ecrireMachines, adresseRelaisValide, ecrireRelais, lireRelais, CLE_MACHINES } from './reglages.js';
+import { lireAffichage, ecrireAffichage, lireAffichageOuvert, ecrireAffichageOuvert, lireDerniereSauvegarde, ecrireDerniereSauvegarde, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, ecrireCleRawg, lireCleSgdb, ecrireCleSgdb, lireMachines, ecrireMachines, adresseRelaisValide, ecrireRelais, lireRelais, CLE_MACHINES } from './reglages.js';
 import { MACHINES_DEFAUT } from './plateformes.js';
 
 const faux = (init = {}) => { const m = new Map(Object.entries(init)); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -99,4 +99,23 @@ test('dernière sauvegarde : un jour valide est mémorisé, tout le reste compte
   for (const v of ['hier', '2026-02-30', '2026-12-10T08:00:00Z', 12]) assert.equal(lireDerniereSauvegarde(faux({ gt_derniere_sauvegarde: v })), '', String(v));
   ecrireDerniereSauvegarde('n\'importe quoi', s); assert.equal(s.getItem('gt_derniere_sauvegarde'), null, 'une valeur invalide n\'est jamais écrite');
   assert.equal(ecrireDerniereSauvegarde('2026-12-10', { setItem() { throw new Error('x'); } }).ok, false);
+});
+
+test("clés RAWG et SteamGridDB : chacune s'écrit sans toucher à l'autre ; un enregistrement ancien (RAWG seul) reste lisible", () => {
+  const s = faux({ gt_keys: JSON.stringify({ rawg: 'abc123' }) });
+  assert.equal(lireCleSgdb(s), '');
+  assert.equal(ecrireCleSgdb('  sgdb-KEY_42  ', s).ok, true);
+  assert.equal(lireCleSgdb(s), 'sgdb-KEY_42');
+  assert.equal(lireCleRawg(s), 'abc123', 'écrire SteamGridDB ne touche pas RAWG');
+  assert.equal(ecrireCleRawg('nouvelle', s).ok, true);
+  assert.equal(lireCleSgdb(s), 'sgdb-KEY_42', 'écrire RAWG ne touche pas SteamGridDB');
+  assert.match(ecrireCleSgdb('abc 12"', s).raison, /Clé invalide/);
+  assert.equal(lireCleSgdb(s), 'sgdb-KEY_42', 'une clé refusée n\'écrase rien');
+  assert.equal(ecrireCleSgdb('', s).ok, true);
+  assert.equal(lireCleSgdb(s), '');
+  assert.equal(lireCleRawg(s), 'nouvelle', 'effacer SteamGridDB garde RAWG');
+  assert.equal(ecrireCleRawg('', s).ok, true);
+  assert.equal(s.getItem('gt_keys'), null, 'plus aucune clé : l\'enregistrement disparaît');
+  assert.equal(lireCleSgdb(faux({ gt_keys: '{abc' })), '');
+  assert.equal(lireCleSgdb(faux({ gt_keys: '[1]' })), '');
 });
