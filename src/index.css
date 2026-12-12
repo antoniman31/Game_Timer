@@ -94,7 +94,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .bouton {
   max-width: 100%; overflow-wrap: anywhere; /* un libellé long retourne à la ligne, même mot compris, au lieu de déborder à 200 % */
   min-height: var(--tap); min-width: var(--tap); padding: 0 var(--e-4); font: inherit; color: var(--text);
-  background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-pilule); cursor: pointer;
+  background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-l); cursor: pointer;
 }
 /* Sélection tonale : fond teinté et contour d'accent, au lieu d'un aplat plein. */
 .bouton[aria-pressed='true'] { background: var(--accent-conteneur); border-color: var(--accent); color: var(--sur-accent-conteneur); font-weight: 700; }
@@ -397,6 +397,13 @@ input[type='file'] { font-size: 1rem; }
 .segment:first-child { border-left: 0; }
 .segment:focus-visible { outline-offset: -3px; }
 .segment[aria-checked='true'] { background: var(--accent-conteneur); color: var(--sur-accent-conteneur); font-weight: 700; }
+.segments[hidden] { display: none; }
+/* Avec une icône par option (affichage, façon d'ajouter) : l'icône passe au-dessus du libellé, et la barre passe à la ligne en grille quand quatre segments
+   ne tiennent plus (206 px, texte à 200 %). Les segments se touchent (une seule commande découpée, comme le thème) : le filet est la bordure haute et
+   gauche de chaque segment, décalée de 1 px sous le bord de la barre, qui la rogne (overflow: hidden). */
+.segments--icones { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr)); }
+.segments--icones .segment { flex-direction: column; gap: 2px; padding: var(--e-1); margin: -1px 0 0 -1px; border-top: 1px solid var(--bordure-champ); border-left: 1px solid var(--bordure-champ); line-height: 1.2; font-size: 0.875rem; }
+.segments--icones .segment:first-child { border-left: 1px solid var(--bordure-champ); }
 .interrupteurs { display: grid; gap: var(--e-1); }
 .interrupteur-ligne { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); width: 100%; min-height: 56px; padding: var(--e-1) var(--e-2); font: inherit; color: var(--text); text-align: left; background: none; border: 0; border-radius: var(--r-m); cursor: pointer; }
 .interrupteur { flex: none; position: relative; width: 52px; height: 32px; background: var(--elevated); border: 2px solid var(--bordure-champ); border-radius: var(--r-pilule); transition: background 160ms; }
