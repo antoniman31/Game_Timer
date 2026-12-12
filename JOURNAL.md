@@ -334,3 +334,14 @@ image (jeu à la main, hors source), pas de bouton. Description coupée à trois
 caractères (estimation, pas une mesure). `verif:ui` ouvre chaque onglet et l'image en grand, et compte les onglets dans le contrôle du
 contraste élevé. Aucune logique changée : les lignes de sorties, la frise et les actions sont celles d'avant.
 
+
+### Direction D de « À venir » et « Sortis » — 12/12/2026
+
+Maquette D validée par Antoni (« les deux écrans sont jumeaux de design ») : le héros devient un bandeau (jaquette de 48 px,
+pastilles de console, titre, date et compte à rebours sur une ligne, barre fine, prochain message Discord) ; les tuiles « jours,
+heures, minutes » disparaissent de l'interface (`decomposer` reste dans `src/lib/dates.js` avec son test, sans usage pour l'instant).
+Le jour J, le bandeau dit « Sort aujourd'hui » sans barre. Les lignes (liste, agenda, console, Sortis) ont une jaquette de 40 px et la
+carte de la liste montre la barre de progression de la sortie la plus proche ; la grille passe à deux colonnes, trois dès 600 px.
+`verif:ui` a trouvé deux débordements, corrigés : la jaquette mange la largeur à 206 px (masquée sous 20 rem dans les lignes) et le
+titre de « Sortis » débordait de 6,5 px à 360 px (le compte à rebours de la ligne peut maintenant passer à la ligne). Aucune logique
+changée.

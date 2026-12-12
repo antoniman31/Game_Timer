@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Pastille from './Pastille.jsx'
-import { Compteur, Tuiles } from './Compteur.jsx'
+import { Compteur } from './Compteur.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
 import { aujourdhuiParis, progression, texteDate } from '../lib/dates.js'
 import { prochainMessage, texteMessage } from '../lib/agenda.js'
@@ -14,19 +14,18 @@ function Carte({ entree, maintenant, onOuvrir }) {
   return (
     <li className="hero__carte">
       <div className="hero__tete">
-        <div className="jaquette">{url ? <img src={url} alt="" /> : null}</div>
+        <div className="jaquette jaquette--petite">{url ? <img src={url} alt="" /> : null}</div>
         <div className="hero__texte">
           <span className="ligne__pastilles">{ligne.cles.map((cle) => <Pastille key={cle} cle={cle} />)}</span>
           <button type="button" className="lien-fiche hero__titre" onClick={() => onOuvrir(jeu)} aria-label={`Ouvrir la fiche de ${jeu.titre}`}>{jeu.titre}</button>
-          <span className="dim">{texteDate(ligne)}</span>
+          <span className="hero__date">
+            <span className="dim">{texteDate(ligne)}</span>
+            {/* Le jour J, plus de compte à rebours ni de barre : « Sort aujourd'hui » à leur place. */}
+            {jourJ ? <b className="hero__jour">Sort aujourd'hui</b> : <Compteur iso={ligne.date} maintenant={maintenant} />}
+          </span>
         </div>
       </div>
-      {jourJ
-        ? <p className="hero__jour">Sort aujourd'hui</p>
-        : <>
-          <Tuiles iso={ligne.date} maintenant={maintenant} />
-          <span className="barre" role="progressbar" aria-label="Avancement vers la sortie" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct}><span className="barre__rempli" style={{ width: `${pct}%` }} /></span>
-        </>}
+      {!jourJ && <span className="barre" role="progressbar" aria-label="Avancement vers la sortie" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct}><span className="barre__rempli" style={{ width: `${pct}%` }} /></span>}
       {message && <p className="dim hero__note">Prochain message Discord : {message}</p>}
     </li>
   )
