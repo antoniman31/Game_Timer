@@ -85,7 +85,7 @@ export default function Sauvegarde({ jeux, machines, derniere, maintenant, prepa
         <button type="button" className="bouton bouton--tonal bouton--avec-icone" onClick={() => champ.current?.click()}><Icone nom="televerser" taille={20} />Restaurer…</button>
         <input ref={champ} type="file" accept="application/json,.json" hidden onChange={choisir} />
       </div>
-      <p className="dim">Le fichier contient ta liste, tes fiches et tes réglages, jamais ta clé RAWG ni ton code. Restaurer ajoute les jeux qui manquent et ne remplace rien.</p>
+      <p className="dim">Le fichier contient ta liste, tes fiches et tes réglages, jamais tes clés (RAWG, SteamGridDB) ni ton code. Restaurer ajoute les jeux qui manquent et ne remplace rien.</p>
       {apercu && (
         <div className="apercu" role="group" aria-label="Aperçu de la restauration" ref={apercuRef} tabIndex={-1}>
           <p><strong>{pluriel(fusion.ajoutes, 'jeu à ajouter', 'jeux à ajouter')}</strong> · {pluriel(fusion.presents, 'déjà présent (gardé tel quel)', 'déjà présents (gardés tels quels)')}{lecture.ignores > 0 && ` · ${pluriel(lecture.ignores, 'ignoré (illisible)', 'ignorés (illisibles)')}`}</p>

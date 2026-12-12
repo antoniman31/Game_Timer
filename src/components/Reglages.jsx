@@ -10,17 +10,19 @@ import { etatSauvegarde } from '../lib/sauvegarde.js'
 import { versionTexte } from '../lib/mention.js'
 import { CHOIX } from '../lib/theme.js'
 import { CLES } from '../lib/plateformes.js'
-import { ecrireRelais, ecrireCleRawg } from '../lib/reglages.js'
-import { testerCleRawg } from '../lib/api.js'
+import { ecrireRelais, ecrireCleRawg, ecrireCleSgdb } from '../lib/reglages.js'
+import { testerCleRawg, testerCleSgdb } from '../lib/api.js'
 import { genererCode, normaliserCode } from '../lib/synchro.js'
 
 const LIBELLE = { systeme: 'Système', clair: 'Clair', sombre: 'Sombre' }
 
-export default function Reglages({ groupeAOuvrir, choixTheme, onTheme, machines, onMachines, region, onRegion, relais, onRelais, code, onCode, synchro, onEssai, cleRawg, onCleRawg, jeux, derniereSauvegarde, maintenant, preparerExport, onExporte, onAppliquerSauvegarde, abimee, onOublierAbimee }) {
+export default function Reglages({ groupeAOuvrir, choixTheme, onTheme, machines, onMachines, region, onRegion, relais, onRelais, code, onCode, synchro, onEssai, cleRawg, onCleRawg, cleSgdb, onCleSgdb, jeux, derniereSauvegarde, maintenant, preparerExport, onExporte, onAppliquerSauvegarde, abimee, onOublierAbimee }) {
   const [adresse, setAdresse] = useState(relais)
   const [retourRelais, setRetourRelais] = useState('')
   const [cle, setCle] = useState(cleRawg)
   const [retourCle, setRetourCle] = useState('')
+  const [cleJaquettes, setCleJaquettes] = useState(cleSgdb)
+  const [retourSgdb, setRetourSgdb] = useState('')
   const [codeVisible, setCodeVisible] = useState(false)
   const [saisie, setSaisie] = useState('')
   const [retourCode, setRetourCode] = useState('')
@@ -30,7 +32,7 @@ export default function Reglages({ groupeAOuvrir, choixTheme, onTheme, machines,
   const commit = typeof __COMMIT__ === 'string' ? __COMMIT__ : ''
   const version = versionTexte(commit, typeof __BUILD_DATE__ === 'string' ? __BUILD_DATE__ : '')
   const resumes = resumerGroupes({
-    libelleTheme: LIBELLE[choixTheme], region, machines, relais, code, synchro, cleRawg, nbJeux: jeux.length, derniere: derniereSauvegarde,
+    libelleTheme: LIBELLE[choixTheme], region, machines, relais, code, synchro, cleRawg, cleSgdb, nbJeux: jeux.length, derniere: derniereSauvegarde,
     avertirSauvegarde: etatSauvegarde({ derniere: derniereSauvegarde, nbJeux: jeux.length, maintenantMs: maintenant }).avertir, abimee, version,
   })
   const [ouverts, setOuverts] = useState(() => ({ ...ouverturesInitiales(resumes), ...(groupeAOuvrir ? { [groupeAOuvrir]: true } : {}) }))
@@ -69,6 +71,16 @@ export default function Reglages({ groupeAOuvrir, choixTheme, onTheme, machines,
   const tester = async () => {
     setRetourCle('Test en cours…')
     try { await testerCleRawg(cle.trim()); setRetourCle('RAWG accepte cette clé.') } catch (e) { setRetourCle(e.message) }
+  }
+
+  const enregistrerSgdb = (e) => {
+    e.preventDefault()
+    const r = ecrireCleSgdb(cleJaquettes)
+    if (r.ok) { onCleSgdb(cleJaquettes.trim()); setRetourSgdb(cleJaquettes.trim() ? 'Clé enregistrée.' : 'Clé effacée.') } else setRetourSgdb(r.raison)
+  }
+  const testerSgdb = async () => {
+    setRetourSgdb('Test en cours…')
+    try { await testerCleSgdb(relais, cleJaquettes.trim()); setRetourSgdb('SteamGridDB accepte cette clé.') } catch (e) { setRetourSgdb(e.message) }
   }
 
   const groupe = (g, contenu) => <Groupe key={g} id={g} nom={NOMS[g]} resume={resumes[g]} ouvert={!!ouverts[g]} onBasculer={() => basculer(g)}>{contenu}</Groupe>
@@ -152,6 +164,18 @@ export default function Reglages({ groupeAOuvrir, choixTheme, onTheme, machines,
         </div>
       </form>
       {retourCle && <p role="status" className="dim">{retourCle}</p>}
+        <h4 id="t-sgdb">Clé SteamGridDB (jaquettes, facultative)</h4>
+        <form onSubmit={enregistrerSgdb} className="relais">
+          <label className="champ">
+            <span className="champ__libelle">Clé SteamGridDB</span>
+            <input type="password" value={cleJaquettes} onChange={(e) => setCleJaquettes(e.target.value)} autoComplete="off" spellCheck="false" />
+          </label>
+          <div className="choix">
+            <button type="submit" className="bouton bouton--plein">Enregistrer</button>
+            <button type="button" className="bouton bouton--tonal" onClick={testerSgdb} disabled={!cleJaquettes.trim()}>Tester</button>
+          </div>
+        </form>
+        {retourSgdb && <p role="status" className="dim">{retourSgdb}</p>}
       </>
     ),
     sauvegarde: <Sauvegarde jeux={jeux} machines={machines} derniere={derniereSauvegarde} maintenant={maintenant} preparerExport={preparerExport} onExporte={onExporte} onAppliquer={onAppliquerSauvegarde} abimee={abimee} onOublierAbimee={onOublierAbimee} />,

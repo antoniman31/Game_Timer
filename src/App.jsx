@@ -20,7 +20,7 @@ import { lireListe, ecrireListe, ajouter, retirer, reinserer, modifierJeu, cleJe
 import { brouillonVide, brouillonDepuisJeu, nouveauJeuManuel } from './lib/edition.js'
 import { lireCode, ecrireCode, statutDepot } from './lib/synchro.js'
 import { deposerListe, envoyerEssai } from './lib/api.js'
-import { lireMachines, ecrireMachines, lireRelais, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, lireAffichage, ecrireAffichage, lireAffichageOuvert, ecrireAffichageOuvert, lireDerniereSauvegarde, ecrireDerniereSauvegarde } from './lib/reglages.js'
+import { lireMachines, ecrireMachines, lireRelais, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, lireCleSgdb, lireAffichage, ecrireAffichage, lireAffichageOuvert, ecrireAffichageOuvert, lireDerniereSauvegarde, ecrireDerniereSauvegarde } from './lib/reglages.js'
 import { trier, filtrer } from './lib/tri.js'
 import { lignesJeu } from './lib/lignes.js'
 import { aCompteARebours, aujourdhuiParis } from './lib/dates.js'
@@ -48,6 +48,7 @@ export default function App() {
   const [machines, setMachines] = useState(lireMachines)
   const [relais, setRelais] = useState(lireRelais)
   const [cleRawg, setCleRawg] = useState(lireCleRawg)
+  const [cleSgdb, setCleSgdb] = useState(lireCleSgdb)
   const [tri, setTri] = useState(lireTri)
   const [filtre, setFiltre] = useState(lireFiltre)
   const [region, setRegion] = useState(lireRegion)
@@ -254,7 +255,7 @@ export default function App() {
 
       {vue === 'reglages' ? (
         <Reglages groupeAOuvrir={groupeAOuvrir} choixTheme={choix} onTheme={choisirTheme} machines={machines} onMachines={choisirMachines} region={region} onRegion={choisirRegion}
-          relais={relais} onRelais={setRelais} code={code} onCode={changerCode} synchro={synchro} onEssai={essai} cleRawg={cleRawg} onCleRawg={setCleRawg}
+          relais={relais} onRelais={setRelais} code={code} onCode={changerCode} synchro={synchro} onEssai={essai} cleRawg={cleRawg} onCleRawg={setCleRawg} cleSgdb={cleSgdb} onCleSgdb={setCleSgdb}
           jeux={jeux} derniereSauvegarde={derniereSauvegarde} maintenant={maintenant} preparerExport={preparerExport} onExporte={marquerExport} onAppliquerSauvegarde={appliquerSauvegarde} abimee={abimee} onOublierAbimee={oublierCopieAbimee} />
       ) : (
         <>
@@ -311,12 +312,12 @@ export default function App() {
         </Feuille>
       )}
       {feuille === 'manuel' && (
-        <EditionJeu libelle="Ajouter à la main" initial={brouillonVide(machines, titreManuel)} machines={machines} cleRawg={cleRawg} relais={relais}
+        <EditionJeu libelle="Ajouter à la main" initial={brouillonVide(machines, titreManuel)} machines={machines} cleRawg={cleRawg} cleSgdb={cleSgdb} relais={relais}
           etiquette="Pour un jeu introuvable, ou sans relais. Discord le suit d'après tes dates."
           onEnregistrer={ajouterManuel} onFermer={() => setFeuille(null)} />
       )}
       {edition && (
-        <EditionJeu key={cleJeu(edition)} libelle="Modifier la fiche" initial={brouillonDepuisJeu(edition)} machines={machines} cleRawg={cleRawg} relais={relais} aideJaquette={edition.source === 'manuel' ? '' : "facultatif, en https ; vide = la jaquette d'origine"}
+        <EditionJeu key={cleJeu(edition)} libelle="Modifier la fiche" initial={brouillonDepuisJeu(edition)} machines={machines} cleRawg={cleRawg} cleSgdb={cleSgdb} relais={relais} aideJaquette={edition.source === 'manuel' ? '' : "facultatif, en https ; vide = la jaquette d'origine"}
           etiquette={edition.source === 'igdb' ? "Changer les dates fige le jeu : IGDB ne les écrase plus." : ''}
           onEnregistrer={enregistrerEdition} onFermer={() => setEdition(null)} />
       )}

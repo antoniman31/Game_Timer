@@ -26,7 +26,7 @@ const json = (donnees, statut, entetes) => new Response(JSON.stringify(donnees),
 const erreur = (statut, message, entetes) => json({ erreur: message }, statut, entetes);
 
 function entetesCors(origine) {
-  return { 'Access-Control-Allow-Origin': origine, 'Access-Control-Allow-Methods': 'GET, PUT, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Code-Liste', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
+  return { 'Access-Control-Allow-Origin': origine, 'Access-Control-Allow-Methods': 'GET, PUT, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Code-Liste, X-Cle-Sgdb', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
 }
 
 // Jeton Twitch (« client credentials »), gardé en KV jusqu'à son expiration. `renouveler` force un nouveau jeton après un 401.
@@ -73,12 +73,18 @@ export async function appelIgdb(env, corps) {
 // --- SteamGridDB (jaquettes) : le chemin est fixe, seul un terme borné ou un identifiant entier y entre, jamais une adresse du client. ---
 const SGDB = 'https://www.steamgriddb.com/api/v2';
 
+// Clé envoyée par l'appli (Réglages › Sources de données) dans X-Cle-Sgdb : elle passe avant le secret SGDB_API_KEY du Worker, qui reste le
+// repli. Une valeur qui n'a pas la forme d'une clé (lettres, chiffres, tiret, soulignement, 8 à 100 caractères) est ignorée, jamais transmise.
+const CLE_SGDB_FORME = /^[\w-]{8,100}$/;
+export const cleSgdbDe = (request) => { const c = request.headers.get('X-Cle-Sgdb') ?? ''; return CLE_SGDB_FORME.test(c) ? c : ''; };
+
 // La clé part dans l'en-tête Authorization de CET appel seulement : aucune réponse, aucun message d'erreur ni journal ne la contient.
-export async function appelSgdb(env, chemin) {
-  if (!env.SGDB_API_KEY) throw new ErreurRelais(500, "Clé SteamGridDB absente : ajoute SGDB_API_KEY au Worker.");
+export async function appelSgdb(env, chemin, cleAppli = '') {
+  const cle = cleAppli || env.SGDB_API_KEY;
+  if (!cle) throw new ErreurRelais(500, "Clé SteamGridDB absente : ajoute-la dans Réglages › Sources de données, ou SGDB_API_KEY au Worker.");
   let rep;
-  try { rep = await fetch(`${SGDB}${chemin}`, { headers: { Authorization: `Bearer ${env.SGDB_API_KEY}`, Accept: 'application/json' } }); } catch { throw new ErreurRelais(502, 'SteamGridDB est injoignable : réessaie dans un instant.'); }
-  if (rep.status === 401 || rep.status === 403) throw new ErreurRelais(502, 'SteamGridDB refuse la clé : vérifie SGDB_API_KEY.');
+  try { rep = await fetch(`${SGDB}${chemin}`, { headers: { Authorization: `Bearer ${cle}`, Accept: 'application/json' } }); } catch { throw new ErreurRelais(502, 'SteamGridDB est injoignable : réessaie dans un instant.'); }
+  if (rep.status === 401 || rep.status === 403) throw new ErreurRelais(502, 'SteamGridDB refuse la clé : vérifie-la dans Réglages (ou SGDB_API_KEY au Worker).');
   if (rep.status === 429) throw new ErreurRelais(429, 'SteamGridDB limite les requêtes : réessaie dans un instant.');
   if (!rep.ok) throw new ErreurRelais(502, 'Erreur SteamGridDB : réessaie plus tard.');
   const donnees = await rep.json().catch(() => null);
@@ -195,12 +201,12 @@ export async function traiter(request, env) {
       const { q } = (await lireCorps(request)) ?? {};
       const terme = termeSgdb(q);
       if (!terme) return erreur(400, 'La recherche est vide : tape au moins une lettre.', cors);
-      return json({ data: jeuxSgdb(await appelSgdb(env, `/search/autocomplete/${encodeURIComponent(terme)}`)) }, 200, cors);
+      return json({ data: jeuxSgdb(await appelSgdb(env, `/search/autocomplete/${encodeURIComponent(terme)}`, cleSgdbDe(request))) }, 200, cors);
     }
     if (pathname === '/sgdb/grilles') {
       const { id } = (await lireCorps(request)) ?? {};
       if (!Number.isSafeInteger(id) || id <= 0) return erreur(400, "Jeu invalide : choisis un résultat.", cors);
-      return json({ data: grillesSgdb(await appelSgdb(env, `/grids/game/${id}?dimensions=600x900`)) }, 200, cors);
+      return json({ data: grillesSgdb(await appelSgdb(env, `/grids/game/${id}?dimensions=600x900`, cleSgdbDe(request))) }, 200, cors);
     }
     return erreur(404, 'Adresse inconnue.', cors);
   } catch (e) {

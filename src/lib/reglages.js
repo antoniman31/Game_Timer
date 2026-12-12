@@ -74,11 +74,21 @@ export const lireDerniereSauvegarde = (stockage = globalThis.localStorage) => { 
 export const ecrireDerniereSauvegarde = (jour, stockage = globalThis.localStorage) => ecrire(CLE_SAUVEGARDE, jourValide(jour) ? jour : '', stockage);
 
 // Clé RAWG, saisie par Antoni dans l'appli (règle « Secrets ») : jamais dans le dépôt, jamais renvoyée par un journal.
-export function lireCleRawg(stockage = globalThis.localStorage) {
-  try { const v = JSON.parse(lire(CLE_CLES, stockage)); return typeof v?.rawg === 'string' ? v.rawg.trim().slice(0, 100) : ''; } catch { return ''; }
+// Les clés (RAWG, SteamGridDB) vivent dans un seul enregistrement { rawg, sgdb } : écrire l'une garde l'autre, et un ancien enregistrement
+// avec RAWG seul reste lisible. Une donnée du stockage n'est jamais de confiance : tout ce qui n'est pas un objet est ignoré.
+function lireCles(stockage) {
+  try { const v = JSON.parse(lire(CLE_CLES, stockage)); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; }
 }
-export function ecrireCleRawg(cle, stockage = globalThis.localStorage) {
-  const propre = typeof cle === 'string' ? cle.trim().slice(0, 100) : '';
+const propreCle = (v) => (typeof v === 'string' ? v.trim().slice(0, 100) : '');
+function ecrireCle(nom, cle, stockage) {
+  const propre = propreCle(cle);
   if (/[^\w-]/.test(propre)) return { ok: false, raison: "Clé invalide : recopie-la telle quelle, sans espace ni guillemet." };
-  return ecrire(CLE_CLES, propre ? JSON.stringify({ rawg: propre }) : '', stockage);
+  const cles = { ...lireCles(stockage) };
+  if (propre) cles[nom] = propre; else delete cles[nom];
+  return ecrire(CLE_CLES, Object.keys(cles).length ? JSON.stringify(cles) : '', stockage);
 }
+export const lireCleRawg = (stockage = globalThis.localStorage) => propreCle(lireCles(stockage).rawg);
+export const ecrireCleRawg = (cle, stockage = globalThis.localStorage) => ecrireCle('rawg', cle, stockage);
+// Clé SteamGridDB (jaquettes) : envoyée au relais dans un en-tête, qui la préfère à son secret SGDB_API_KEY.
+export const lireCleSgdb = (stockage = globalThis.localStorage) => propreCle(lireCles(stockage).sgdb);
+export const ecrireCleSgdb = (cle, stockage = globalThis.localStorage) => ecrireCle('sgdb', cle, stockage);

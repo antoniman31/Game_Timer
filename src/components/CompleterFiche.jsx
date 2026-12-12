@@ -6,7 +6,7 @@ const NOMS = { wikipedia: 'Wikipédia', rawg: 'RAWG', sgdb: 'SteamGridDB' }
 // « Compléter la fiche » : cherche le jeu sur Wikipédia (sans clé) ou sur RAWG (avec ta clé de Réglages), t'en montre les résultats, puis
 // rend la fiche choisie à `onChoisir({ fiche, image, nom })`. Rien n'est enregistré ici : le formulaire remplit son brouillon, tu relis,
 // tu corriges, puis « Enregistrer ». Une réponse d'une recherche remplacée par la suivante est ignorée (AbortController).
-export default function CompleterFiche({ titre, cleRawg, relais, onChoisir }) {
+export default function CompleterFiche({ titre, cleRawg, cleSgdb, relais, onChoisir }) {
   const [source, setSource] = useState('')
   const [resultats, setResultats] = useState([])
   const [etat, setEtat] = useState('')
@@ -31,7 +31,7 @@ export default function CompleterFiche({ titre, cleRawg, relais, onChoisir }) {
     const signal = demarrer()
     try {
       const liste = nom === 'wikipedia' ? await chercherWikipedia(q, { signal })
-        : nom === 'sgdb' ? await chercherJaquettes(relais, q, { signal })
+        : nom === 'sgdb' ? await chercherJaquettes(relais, q, { signal, cleSgdb })
           : (await rechercherRawg(cleRawg, q, { signal })).map((j) => ({ titre: j.titre, id: j.igdbId }))
       setResultats(liste.slice(0, 5)); setEtat('')
       if (!liste.length) setErreur(`Rien sur ${NOMS[nom]} pour « ${q} » : change de titre ou remplis à la main.`)
@@ -43,7 +43,7 @@ export default function CompleterFiche({ titre, cleRawg, relais, onChoisir }) {
     const signal = demarrer()
     try {
       if (source === 'sgdb') {
-        const liste = await lireJaquettes(relais, r.id, { signal })
+        const liste = await lireJaquettes(relais, r.id, { signal, cleSgdb })
         setEtat(''); setResultats([])
         if (!liste.length) setErreur(`SteamGridDB n'a pas de jaquette pour « ${r.titre} » : choisis un autre résultat.`)
         else { setGrilles(liste); setFait('Touche la jaquette à utiliser.') }
