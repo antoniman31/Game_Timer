@@ -313,3 +313,14 @@ saisie » et « Suivre quand même » en plein ; Supprimer, Retirer et Abandonne
 donne le texte sur l'accent plein (5,0:1 en sombre, 5,7:1 en clair, calculés). Rien d'autre ne change : ni structure, ni
 logique. Un texte volontairement trop clair sur le bouton plein fait échouer `verif:ui` (1,14:1), le contrôle mesure donc bien ce texte.
 
+### Réglages en groupes repliables (R2, S1, M1) — 12/12/2026
+
+Maquettes validées par Antoni : six groupes repliables (Apparence, Mes machines, Discord et relais, Sources de données,
+Sauvegarde, À propos), thème et région en contrôle segmenté (`role="radiogroup"`, flèches du clavier), machines en
+interrupteurs (`role="switch"`, la dernière reste activée). Chaque en-tête est un vrai bouton avec un point d'état décoratif
+et un résumé qui dit lui-même le problème, plus « Alerte : » pour les lecteurs d'écran. `groupes-reglages.js` calcule résumés,
+états et ouverture d'office (une alerte, ou « Discord et relais » tant qu'il n'est pas configuré) ; cinq tests. « Restaurer une
+sauvegarde » de l'écran vide déplie le groupe Sauvegarde (sinon le bouton aurait été caché). `verif:ui` ouvre les groupes avant
+de mesurer, ajoute l'étape « tout déplié », compte radios et interrupteurs dans le contrôle du contraste élevé de Windows et
+ignore le texte réservé aux lecteurs d'écran dans le contrôle « libellé tronqué ». Pas de changement de logique des réglages.
+

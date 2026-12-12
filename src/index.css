@@ -30,6 +30,7 @@
   --appui: rgb(228 236 232 / 0.14);
   --danger: #ff6b6b;
   --sur-accent-plein: #04122b; /* texte sur l'accent plein : 5,0:1 */
+  --ok: #3fb950; --avert: #e3a008; /* points d'état de Réglages, décoratifs : l'état est aussi dit en texte */
   --logo-contour: #2464c0;
   --logo-remplissage: #4aabff;
 }
@@ -51,6 +52,7 @@
   --appui: rgb(16 34 47 / 0.12);
   --danger: #b91c1c;
   --sur-accent-plein: #ffffff; /* texte sur l'accent plein : 5,7:1 */
+  --ok: #1a7f37; --avert: #b45309;
 }
 :root {
   --r-s: 4px; --r-m: 8px; --r-l: 12px; --r-pilule: 999px;
@@ -213,6 +215,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 /* Contraste élevé (Windows) : le système remplace les fonds et les couleurs de contour, donc l'état sélectionné, qui ne tenait qu'à un fond
    teinté, disparaît. Un trait de couleur système (Highlight, jamais écrasée) le rend de nouveau visible. */
 @media (forced-colors: active) {
+  .segment[aria-checked='true'], .interrupteur-ligne[aria-checked='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
   .bouton[aria-pressed='true'], .nav__item[aria-current='page'] .nav__icone { outline: 2px solid Highlight; outline-offset: -2px; }
   .hero__point[aria-current='true'] { outline: 2px solid Highlight; }
 }
@@ -340,3 +343,38 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 @container (max-width: 11rem) { .vide .bouton--avec-icone { flex-direction: column; gap: var(--e-1); } }
 /* Le champ fichier est masqué (un vrai bouton l'ouvre), mais il garde la taille de texte de l'appli : un champ sous 16 px fait zoomer Safari iOS. */
 input[type='file'] { font-size: 1rem; }
+
+/* Réglages : groupes repliables, choix exclusif en barre découpée (S1), machines en interrupteurs (M1). */
+.cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.groupe { margin-bottom: var(--e-2); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); }
+.groupe__titre { margin: 0; font: inherit; }
+.groupe__bouton { display: flex; align-items: center; gap: var(--e-3); width: 100%; min-height: 64px; padding: var(--e-2) var(--e-4); font: inherit; color: var(--text); text-align: left; background: none; border: 0; border-radius: var(--r-l); cursor: pointer; }
+.groupe__texte { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.groupe__nom { font-weight: 700; }
+.groupe__resume { color: var(--dim); font-size: 0.875rem; overflow-wrap: anywhere; }
+.groupe[data-etat='alerte'] .groupe__resume { color: var(--text); font-weight: 700; }
+.groupe__point { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--bordure-champ); }
+.groupe[data-etat='ok'] .groupe__point { background: var(--ok); }
+.groupe[data-etat='alerte'] .groupe__point { background: var(--avert); }
+.groupe__chevron { flex: none; display: grid; transition: transform 160ms; }
+.groupe__bouton[aria-expanded='true'] .groupe__chevron { transform: rotate(180deg); }
+.groupe__corps { padding: 0 var(--e-4) var(--e-4); }
+.groupe__corps[hidden] { display: none; }
+.groupe__corps h4 { margin: var(--e-4) 0 var(--e-2); font-size: 1rem; }
+.groupe__corps h4:first-child { margin-top: 0; }
+.reglage__nom { margin: var(--e-3) 0 var(--e-1); color: var(--dim); font-size: 0.875rem; }
+.reglage:first-child .reglage__nom { margin-top: 0; }
+.segments { display: flex; background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-l); overflow: hidden; }
+.segment { flex: 1 1 0; min-width: 0; min-height: var(--tap); display: inline-flex; align-items: center; justify-content: center; gap: var(--e-1); padding: 0 var(--e-2); font: inherit; color: var(--text); background: transparent; border: 0; border-left: 1px solid var(--bordure-champ); cursor: pointer; overflow-wrap: anywhere; }
+.segment:first-child { border-left: 0; }
+.segment:focus-visible { outline-offset: -3px; }
+.segment[aria-checked='true'] { background: var(--accent-conteneur); color: var(--sur-accent-conteneur); font-weight: 700; }
+.interrupteurs { display: grid; gap: var(--e-1); }
+.interrupteur-ligne { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); width: 100%; min-height: 56px; padding: var(--e-1) var(--e-2); font: inherit; color: var(--text); text-align: left; background: none; border: 0; border-radius: var(--r-m); cursor: pointer; }
+.interrupteur { flex: none; position: relative; width: 52px; height: 32px; background: var(--elevated); border: 2px solid var(--bordure-champ); border-radius: var(--r-pilule); transition: background 160ms; }
+.interrupteur::after { content: ''; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--bordure-champ); transition: transform 160ms; }
+.interrupteur-ligne[aria-checked='true'] .interrupteur { background: var(--accent-fond); border-color: var(--accent-fond); }
+.interrupteur-ligne[aria-checked='true'] .interrupteur::after { background: var(--sur-accent-plein); transform: translateX(20px); }
+.interrupteur-ligne[aria-disabled='true'] { opacity: 0.6; cursor: not-allowed; }
+@media (hover: hover) { .groupe__bouton:hover, .segment:hover, .interrupteur-ligne:hover { box-shadow: inset 0 0 0 999px var(--survol); } }
+.groupe__bouton:active, .segment:active, .interrupteur-ligne:active { box-shadow: inset 0 0 0 999px var(--appui); }

@@ -54,7 +54,7 @@ export default function App() {
   const [affichageOuvert, setAffichageOuvert] = useState(lireAffichageOuvert) // le bloc « Affichage » est replié par défaut
   const [code, setCode] = useState(lireCode)
   const [derniereSauvegarde, setDerniereSauvegarde] = useState(lireDerniereSauvegarde) // jour (Paris) du dernier export
-  const versSauvegarde = useRef(false) // « Restaurer » de l'écran vide : Réglages s'ouvre sur la carte Sauvegarde
+  const [groupeAOuvrir, setGroupeAOuvrir] = useState('') // « Restaurer » de l'écran vide : Réglages s'ouvre sur le groupe Sauvegarde, déplié
   const [synchro, setSynchro] = useState('') // '', 'ok', 'webhook' (refusé par Discord) ou 'echec' : le dernier dépôt de la liste chez le relais
   // 'avenir', 'sortis' ou 'reglages' ; après un rechargement, la vue de l'entrée d'historique est reprise.
   const [vue, setVue] = useState(() => vueDepuisEtat(window.history.state))
@@ -213,7 +213,8 @@ export default function App() {
 
   // Chaque sortie de « À venir » ajoute une entrée d'historique : le geste Retour d'Android y revient au lieu de
   // fermer l'appli (voir lib/navigation.js). Le retour par le bouton passe par history.back() pour rester cohérent.
-  const choisirVue = (v) => {
+  const choisirVue = (v, groupe = '') => {
+    setGroupeAOuvrir(groupe) // le groupe à déplier à l'arrivée sur Réglages, vidé à chaque autre navigation
     const action = actionHistorique(vue, v)
     if (action === 'ajouter') window.history.pushState({ gtVue: v }, '')
     else if (action === 'remplacer') window.history.replaceState({ gtVue: v }, '')
@@ -229,10 +230,10 @@ export default function App() {
     return () => window.removeEventListener('popstate', auRetour)
   }, [])
   useEffect(() => { document.title = titreVue(vue) }, [vue])
-  const ouvrirSauvegarde = () => { versSauvegarde.current = true; choisirVue('reglages') }
+  const ouvrirSauvegarde = () => { choisirVue('reglages', 'sauvegarde') }
   useEffect(() => {
-    if (vue === 'reglages' && versSauvegarde.current) { versSauvegarde.current = false; document.getElementById('t-sauvegarde')?.scrollIntoView() }
-  }, [vue])
+    if (vue === 'reglages' && groupeAOuvrir) document.getElementById(`groupe-${groupeAOuvrir}`)?.parentElement?.scrollIntoView()
+  }, [vue, groupeAOuvrir])
 
   return (
     <>
@@ -249,7 +250,7 @@ export default function App() {
       {initiale.ecartees > 0 && <p className="alerte" role="status">{initiale.ecartees} entrée{initiale.ecartees > 1 ? 's' : ''} illisible{initiale.ecartees > 1 ? 's' : ''} de ta liste {initiale.ecartees > 1 ? 'ont été écartées' : 'a été écartée'}.</p>}
 
       {vue === 'reglages' ? (
-        <Reglages choixTheme={choix} onTheme={choisirTheme} machines={machines} onMachines={choisirMachines} region={region} onRegion={choisirRegion}
+        <Reglages groupeAOuvrir={groupeAOuvrir} choixTheme={choix} onTheme={choisirTheme} machines={machines} onMachines={choisirMachines} region={region} onRegion={choisirRegion}
           relais={relais} onRelais={setRelais} code={code} onCode={changerCode} synchro={synchro} onEssai={essai} cleRawg={cleRawg} onCleRawg={setCleRawg}
           jeux={jeux} derniereSauvegarde={derniereSauvegarde} maintenant={maintenant} preparerExport={preparerExport} onExporte={marquerExport} onAppliquerSauvegarde={appliquerSauvegarde} abimee={abimee} onOublierAbimee={oublierCopieAbimee} />
       ) : (

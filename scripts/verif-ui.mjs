@@ -182,7 +182,7 @@ const mesurer = ({ hauteur, largeur, texte, champ, ecart, contraste, barre }) =>
       .filter(([el]) => { const regle = (n) => n && (/safe-bottom|safe-area-inset-bottom/.test(n.getAttribute('style') || '') || (n !== document.body && regle(n.parentElement))); return !regle(el); })
       .map(([el, r]) => `${nom(el)} — bas à ${Math.round(innerHeight - r.bottom)} px, sans zone sûre`))],
     // Un libellé coupé par `text-overflow` fait passer l'écran pour cassé (mesuré par un Range : scrollWidth ment sur une ellipse).
-    tronques: [...new Set([...document.querySelectorAll('button, a, span, div, p, b')].filter((el) => !el.children.length && el.textContent.trim() && el.clientWidth).map((el) => {
+    tronques: [...new Set([...document.querySelectorAll('button, a, span, div, p, b')].filter((el) => !el.children.length && el.textContent.trim() && el.clientWidth && !el.classList.contains('cache')).map((el) => {
       const noeud = [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
       if (!noeud) return null;
       const r = document.createRange(); r.selectNodeContents(noeud);
@@ -255,6 +255,10 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
   // Le libellé de la navigation porte un compteur (« À venir (7) ») : on cherche par début de nom, dans la barre de navigation seulement.
   const navBouton = (nomVue) => page.locator('nav[aria-label="Sections"]').getByRole('button', { name: new RegExp(`^${nomVue}`) });
   const vue = (nomVue) => async () => { await fermerTout(); await navBouton(nomVue).click(); };
+  // Réglages est en groupes repliables : un contrôle caché n'est ni mesuré ni cliquable. On ouvre ce dont l'étape a besoin.
+  const groupeReglages = (nom) => page.locator('.groupe__bouton').filter({ hasText: nom });
+  const ouvrirGroupe = async (nom) => { const b = groupeReglages(nom).first(); if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click(); };
+  const ouvrirTousLesGroupes = async () => { const fermes = page.locator('.groupe__bouton[aria-expanded="false"]'); while (await fermes.count()) await fermes.first().click(); };
   // Le bloc « Affichage » est replié par défaut (et son état mémorisé) : ses quatre boutons n'existent à l'écran que déplié.
   // Trouvé par ce qu'il contrôle : à 206 px l'étiquette « Affichage : » saute et le nom du bouton ne commence plus par ce mot.
   const basculeAffichage = () => page.locator('button[aria-controls="choix-affichage"]');
@@ -285,13 +289,14 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['Compléter · jaquettes', async () => { await page.getByRole('button', { name: 'Chercher une jaquette' }).click(); await page.waitForSelector('.completer__resultats li'); await page.locator('.completer__resultats li button').first().click(); await page.waitForSelector('.completer__grille'); }],
     ['Sortis', vue('Sortis')],
     ['Réglages', vue('Réglages')],
+    ['Réglages · tout déplié', async () => { await vue('Réglages')(); await ouvrirTousLesGroupes(); }],
     // Sauvegarde : l'aperçu avec un jeu en plus, puis le parcours « liste vide → Restaurer → Appliquer », qui remet la liste de départ.
-    ['Sauvegarde · aperçu', async () => { await vue('Réglages')(); await choisirSauvegarde(true); }],
+    ['Sauvegarde · aperçu', async () => { await vue('Réglages')(); await ouvrirGroupe('Sauvegarde'); await choisirSauvegarde(true); }],
     ['À venir · liste vide', async () => { await page.evaluate(() => localStorage.setItem('gt_v1', '[]')); await page.reload(); await navBouton('À venir').click(); await page.waitForSelector('.vide'); }],
     ['Sauvegarde · liste vide, aperçu', async () => { await page.getByRole('button', { name: 'Restaurer une sauvegarde' }).click(); await choisirSauvegarde(false); }],
     ['Sauvegarde · restaurée', async () => { await page.getByRole('button', { name: 'Appliquer', exact: true }).click(); await page.getByText(/jeux ajoutés/).waitFor(); }],
     // Liste abîmée : l'appli démarre sur un `gt_v1` illisible, garde le texte à côté, puis la liste de départ est remise pour la suite.
-    ['Liste abîmée · copie gardée', async () => { await page.evaluate(() => { localStorage.setItem('gt_v1', '{pas du json'); localStorage.removeItem('gt_v1_abimee'); }); await page.reload(); await vue('Réglages')(); await page.getByText(/mise de côté/).waitFor(); }],
+    ['Liste abîmée · copie gardée', async () => { await page.evaluate(() => { localStorage.setItem('gt_v1', '{pas du json'); localStorage.removeItem('gt_v1_abimee'); }); await page.reload(); await vue('Réglages')(); await ouvrirGroupe('Sauvegarde'); await page.getByText(/a été mise de côté/).waitFor(); }],
     ['Liste abîmée · suppression à confirmer', async () => { await page.getByRole('button', { name: 'Supprimer la copie' }).click(); await page.getByRole('button', { name: 'Oui, supprimer' }).waitFor(); }],
     ['Liste remise', async () => { await page.evaluate((liste) => { localStorage.setItem('gt_v1', JSON.stringify(liste)); localStorage.removeItem('gt_v1_abimee'); }, LISTE); await page.reload(); await vue('Réglages')(); }],
   ];
@@ -396,8 +401,8 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
   const ecarts = [];
   const trait = () => page.evaluate(() => {
     const vu = (el) => { const st = getComputedStyle(el); return st.outlineStyle !== 'none' && parseFloat(st.outlineWidth) >= 2; };
-    const actifs = [...document.querySelectorAll('[aria-pressed="true"]')];
-    const inactifs = [...document.querySelectorAll('[aria-pressed="false"]')];
+    const actifs = [...document.querySelectorAll('[aria-pressed="true"], [role="radio"][aria-checked="true"], [role="switch"][aria-checked="true"]')];
+    const inactifs = [...document.querySelectorAll('[aria-pressed="false"], [role="radio"][aria-checked="false"], [role="switch"][aria-checked="false"]')];
     const icone = document.querySelector('.nav__item[aria-current="page"] .nav__icone');
     return { nActifs: actifs.length, sansTrait: actifs.filter((e) => !vu(e)).length, inactifsAvecTrait: inactifs.filter(vu).length, navSansTrait: icone ? !vu(icone) : true };
   });

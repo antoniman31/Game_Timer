@@ -1,6 +1,12 @@
 import { useState } from 'react'
 import Signature from './Signature.jsx'
 import Sauvegarde from './Sauvegarde.jsx'
+import Segments from './Segments.jsx'
+import Groupe from './Groupe.jsx'
+import Pastille from './Pastille.jsx'
+import { GROUPES, NOMS, resumerGroupes, ouverturesInitiales } from '../lib/groupes-reglages.js'
+import { etatSauvegarde } from '../lib/sauvegarde.js'
+import { versionTexte } from '../lib/mention.js'
 import { CHOIX } from '../lib/theme.js'
 import { CLES } from '../lib/plateformes.js'
 import { ecrireRelais, ecrireCleRawg } from '../lib/reglages.js'
@@ -9,7 +15,7 @@ import { genererCode, normaliserCode } from '../lib/synchro.js'
 
 const LIBELLE = { systeme: 'Système', clair: 'Clair', sombre: 'Sombre' }
 
-export default function Reglages({ choixTheme, onTheme, machines, onMachines, region, onRegion, relais, onRelais, code, onCode, synchro, onEssai, cleRawg, onCleRawg, jeux, derniereSauvegarde, maintenant, preparerExport, onExporte, onAppliquerSauvegarde, abimee, onOublierAbimee }) {
+export default function Reglages({ groupeAOuvrir, choixTheme, onTheme, machines, onMachines, region, onRegion, relais, onRelais, code, onCode, synchro, onEssai, cleRawg, onCleRawg, jeux, derniereSauvegarde, maintenant, preparerExport, onExporte, onAppliquerSauvegarde, abimee, onOublierAbimee }) {
   const [adresse, setAdresse] = useState(relais)
   const [retourRelais, setRetourRelais] = useState('')
   const [cle, setCle] = useState(cleRawg)
@@ -18,6 +24,16 @@ export default function Reglages({ choixTheme, onTheme, machines, onMachines, re
   const [saisie, setSaisie] = useState('')
   const [retourCode, setRetourCode] = useState('')
   const [enCours, setEnCours] = useState(false)
+
+  // Résumés et ouverture d'office calculés une fois à l'affichage : un groupe que tu replies ne se rouvre pas tout seul.
+  const commit = typeof __COMMIT__ === 'string' ? __COMMIT__ : ''
+  const version = versionTexte(commit, typeof __BUILD_DATE__ === 'string' ? __BUILD_DATE__ : '')
+  const resumes = resumerGroupes({
+    libelleTheme: LIBELLE[choixTheme], region, machines, relais, code, synchro, cleRawg, nbJeux: jeux.length, derniere: derniereSauvegarde,
+    avertirSauvegarde: etatSauvegarde({ derniere: derniereSauvegarde, nbJeux: jeux.length, maintenantMs: maintenant }).avertir, abimee, version,
+  })
+  const [ouverts, setOuverts] = useState(() => ({ ...ouverturesInitiales(resumes), ...(groupeAOuvrir ? { [groupeAOuvrir]: true } : {}) }))
+  const basculer = (g) => setOuverts((o) => ({ ...o, [g]: !o[g] }))
 
   const generer = () => {
     const r = onCode(genererCode())
@@ -54,56 +70,53 @@ export default function Reglages({ choixTheme, onTheme, machines, onMachines, re
     try { await testerCleRawg(cle.trim()); setRetourCle('RAWG accepte cette clé.') } catch (e) { setRetourCle(e.message) }
   }
 
-  return (
-    <section className="reglages" aria-labelledby="t-reglages">
-      <h2 id="t-reglages">Réglages</h2>
+  const groupe = (g, contenu) => <Groupe key={g} id={g} nom={NOMS[g]} resume={resumes[g]} ouvert={!!ouverts[g]} onBasculer={() => basculer(g)}>{contenu}</Groupe>
+  const unique = machines.length === 1 // une machine reste toujours active : sans machine, plus aucun jeu ne serait suivi
 
-      <section className="carte">
-      <h3 id="t-theme">Thème</h3>
-      <div className="choix" role="group" aria-labelledby="t-theme">
-        {CHOIX.map((c) => (
-          <button key={c} type="button" className="bouton" aria-pressed={choixTheme === c} onClick={() => onTheme(c)}>{LIBELLE[c]}</button>
-        ))}
-      </div>
-      </section>
-
-      <section className="carte">
-      <h3 id="t-machines">Mes machines</h3>
-      <div className="choix" role="group" aria-labelledby="t-machines">
-        {CLES.map((cle) => {
-          const cochee = machines.includes(cle)
-          // Une machine reste toujours cochée : sans machine, plus aucun jeu ne serait suivi.
-          const derniere = cochee && machines.length === 1
-          return (
-            <button key={cle} type="button" className="bouton" aria-pressed={cochee} aria-disabled={derniere} onClick={() => !derniere && onMachines(cochee ? machines.filter((m) => m !== cle) : [...machines, cle])}>{cle}</button>
-          )
-        })}
-      </div>
-      </section>
-
-      <section className="carte">
-      <h3 id="t-region">Région prioritaire</h3>
-      <div className="choix" role="group" aria-labelledby="t-region">
-        <button type="button" className="bouton" aria-pressed={region === 'europe'} onClick={() => onRegion('europe')}>Europe</button>
-        <button type="button" className="bouton" aria-pressed={region === 'monde'} onClick={() => onRegion('monde')}>Monde</button>
-      </div>
-      </section>
-
-      <section className="carte">
-      <h3 id="t-relais">Relais</h3>
-      <form onSubmit={enregistrer} className="relais">
-        <label className="champ">
-          <span className="champ__libelle">Adresse du relais (https)</span>
-          <input type="url" value={adresse} onChange={(e) => setAdresse(e.target.value)} autoComplete="off" spellCheck="false" placeholder="https://game-timer-proxy.….workers.dev" />
-        </label>
-        <button type="submit" className="bouton bouton--plein">Enregistrer</button>
-      </form>
-      {retourRelais && <p role="status" className="dim">{retourRelais}</p>}
-      </section>
-
-      <section className="carte">
-      <h3 id="t-code">Liste et Discord</h3>
-      <p className="dim">Copie de ta liste pour le message de 5 h 30, lisible avec ton code seul.</p>
+  const contenus = {
+    apparence: (
+      <>
+        <div className="reglage">
+          <p className="reglage__nom" id="t-theme">Thème</p>
+          <Segments nom="Thème" valeur={choixTheme} options={CHOIX.map((c) => ({ valeur: c, libelle: LIBELLE[c] }))} onChoisir={onTheme} />
+        </div>
+        <div className="reglage">
+          <p className="reglage__nom" id="t-region">Région prioritaire</p>
+          <Segments nom="Région prioritaire" valeur={region} options={[{ valeur: 'europe', libelle: 'Europe' }, { valeur: 'monde', libelle: 'Monde' }]} onChoisir={onRegion} />
+        </div>
+      </>
+    ),
+    machines: (
+      <>
+        <p className="dim" id="t-machines">Les consoles dont tu suis les sorties (au moins une).</p>
+        <div className="interrupteurs">
+          {CLES.map((cle) => {
+            const active = machines.includes(cle)
+            const derniere = active && unique
+            return (
+              <button key={cle} type="button" role="switch" className="interrupteur-ligne" aria-checked={active} aria-disabled={derniere} aria-label={cle} onClick={() => !derniere && onMachines(active ? machines.filter((m) => m !== cle) : [...machines, cle])}>
+                <Pastille cle={cle} />
+                <span className="interrupteur" aria-hidden="true" />
+              </button>
+            )
+          })}
+        </div>
+        {unique && <p className="dim" role="status">Au moins une machine : la dernière reste activée.</p>}
+      </>
+    ),
+    discord: (
+      <>
+        <h4 id="t-relais">Relais</h4>
+        <form onSubmit={enregistrer} className="relais">
+          <label className="champ">
+            <span className="champ__libelle">Adresse du relais (https)</span>
+            <input type="url" value={adresse} onChange={(e) => setAdresse(e.target.value)} autoComplete="off" spellCheck="false" placeholder="https://game-timer-proxy.….workers.dev" />
+          </label>
+          <button type="submit" className="bouton bouton--plein">Enregistrer</button>
+        </form>
+        {retourRelais && <p role="status" className="dim">{retourRelais}</p>}
+        <h4 id="t-code">Liste et Discord</h4>
+        <p className="dim">Copie de ta liste pour le message de 5 h 30, lisible avec ton code seul.</p>
       {code ? (
         <div className="choix">
           <button type="button" className="bouton" aria-pressed={codeVisible} onClick={() => setCodeVisible(!codeVisible)}>{codeVisible ? 'Masquer le code' : 'Afficher le code'}</button>
@@ -119,16 +132,15 @@ export default function Reglages({ choixTheme, onTheme, machines, onMachines, re
           <span className="champ__libelle">Reprendre un code existant</span>
           <input type="text" value={saisie} onChange={(e) => setSaisie(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck="false" />
         </label>
-        <button type="submit" className="bouton bouton--plein" disabled={!saisie.trim()}>Utiliser ce code</button>
+        <button type="submit" className="bouton bouton--tonal" disabled={!saisie.trim()}>Utiliser ce code</button>
       </form>
       {retourCode && <p role="status" className="dim">{retourCode}</p>}
-      </section>
-
-      <Sauvegarde jeux={jeux} machines={machines} derniere={derniereSauvegarde} maintenant={maintenant} preparerExport={preparerExport} onExporte={onExporte} onAppliquer={onAppliquerSauvegarde} abimee={abimee} onOublierAbimee={onOublierAbimee} />
-
-      <section className="carte">
-      <h3 id="t-rawg">Clé RAWG (repli, facultative)</h3>
-      <form onSubmit={enregistrerCle} className="relais">
+      </>
+    ),
+    donnees: (
+      <>
+        <h4 id="t-rawg">Clé RAWG (repli, facultative)</h4>
+        <form onSubmit={enregistrerCle} className="relais">
         <label className="champ">
           <span className="champ__libelle">Clé RAWG</span>
           <input type="password" value={cle} onChange={(e) => setCle(e.target.value)} autoComplete="off" spellCheck="false" />
@@ -139,12 +151,16 @@ export default function Reglages({ choixTheme, onTheme, machines, onMachines, re
         </div>
       </form>
       {retourCle && <p role="status" className="dim">{retourCle}</p>}
-      </section>
+      </>
+    ),
+    sauvegarde: <Sauvegarde jeux={jeux} machines={machines} derniere={derniereSauvegarde} maintenant={maintenant} preparerExport={preparerExport} onExporte={onExporte} onAppliquer={onAppliquerSauvegarde} abimee={abimee} onOublierAbimee={onOublierAbimee} />,
+    apropos: <Signature />,
+  }
 
-      <section className="carte">
-      <h3>À propos</h3>
-      <Signature />
-      </section>
+  return (
+    <section className="reglages" aria-labelledby="t-reglages">
+      <h2 id="t-reglages">Réglages</h2>
+      {GROUPES.map((g) => groupe(g, contenus[g]))}
     </section>
   )
 }
