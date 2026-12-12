@@ -137,7 +137,9 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .jeux { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); }
 .jeu { display: flex; gap: var(--e-3); align-items: flex-start; }
 /* Base de 6 rem : une colonne de texte plus étroite passe sous la jaquette au lieu de rétrécir et de laisser déborder le compteur (zoom 200 %). */
-.jeu__texte { flex: 1 1 6rem; }
+.jeu__texte { flex: 1 1 6rem; min-width: 0; }
+/* Avec la jaquette de 40 px, le compte à rebours (sans retour à la ligne) dépassait le texte de 6 px et collait « Retirer » : dans une carte il peut revenir à la ligne. */
+.jeu .compteur { white-space: normal; }
 .sorties { display: grid; gap: var(--e-1); }
 .sorties li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
 .pastille { display: inline-block; padding: 0 var(--e-2); border-radius: var(--r-s); background: var(--console); color: #ffffff; font-size: 0.75rem; font-weight: 700; line-height: 1.5rem; }
@@ -155,13 +157,13 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .compteur { font-family: var(--police-marque); white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; text-shadow: var(--halo); }
 .compteur--mois { color: var(--p-mois); } .compteur--semaine { color: var(--p-semaine); } .compteur--jours { color: var(--p-jours); }
 .compteur--heures { color: var(--p-heures); } .compteur--minutes { color: var(--p-minutes); } .compteur--sorti { color: var(--p-sorti); }
-.tuiles { flex-basis: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-2); margin-top: var(--e-2); }
-.tuile { display: grid; justify-items: center; padding: var(--e-2); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); }
-.tuile__chiffre { font-family: var(--police-marque); font-size: 1.5rem; font-variant-numeric: tabular-nums; text-shadow: var(--halo); }
-.tuile__libelle { font-size: 0.75rem; color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; }
 
 /* Carte de jeu : jaquette à cadre réservé (264 × 374, rapport d'IGDB), liseré de console, lignes de sortie. */
 .jaquette { flex: none; width: 64px; aspect-ratio: 264 / 374; border-radius: var(--r-s); background: var(--line); overflow: hidden; }
+.jaquette--petite { width: 40px; }
+/* À 200 % de texte sur un petit écran (≈ 20 rem), la jaquette des lignes ne laisse plus la place au compte à rebours : elle est décorative, on la retire. */
+@media (max-width: 20rem) { .rangee > .jaquette--petite, .jeu > .jaquette--petite { display: none; } }
+.hero__tete .jaquette--petite { width: 48px; }
 .jaquette img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .jeu { flex-wrap: wrap; padding: var(--e-2); border: 1px solid var(--line); border-left: 4px solid var(--console, var(--line)); border-radius: var(--r-m); background: var(--elevated); }
 .jeu__titre { overflow-wrap: anywhere; }
@@ -178,7 +180,8 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 /* minmax(0, 1fr) : sans lui la colonne prend la largeur du contenu et pousse la page hors de l'écran (texte à 200 % ou zoom). */
 .barre-vue { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); margin-bottom: var(--e-3); }
 .lien-fiche { min-height: var(--tap); padding: 0; text-align: left; font: inherit; font-weight: 700; color: var(--text); background: none; border: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
-.grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--e-3); }
+.grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-3); }
+@media (min-width: 600px) { .grille { grid-template-columns: repeat(3, minmax(0, 1fr)); } } /* le rail est là : trois colonnes, comme la maquette */
 .grille__bouton { display: grid; gap: var(--e-1); align-content: start; width: 100%; height: 100%; padding: var(--e-2); text-align: left; font: inherit; color: var(--text); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-l); cursor: pointer; }
 .grille__jaquette { position: relative; display: block; aspect-ratio: 264 / 374; border-radius: var(--r-m); background: var(--line); overflow: hidden; }
 .grille__jaquette img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -273,12 +276,12 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .hero { margin-top: var(--e-4); }
 .hero__piste { list-style: none; margin: 0; padding: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: var(--r-l); }
 .hero__piste::-webkit-scrollbar { display: none; }
-.hero__carte { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; display: grid; gap: var(--e-3); padding: var(--e-4); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); }
+.hero__carte { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; display: grid; gap: var(--e-2); padding: var(--e-3); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); }
 .hero__tete { display: flex; gap: var(--e-3); align-items: flex-start; }
 .hero__texte { display: grid; gap: var(--e-1); align-content: start; min-width: 0; }
 .hero__titre { font-family: var(--police-marque); font-size: 1.125rem; overflow-wrap: anywhere; }
-.hero__carte .tuiles { margin-top: 0; }
-.hero__jour { margin: 0; padding: var(--e-4); text-align: center; font-family: var(--police-marque); font-size: 1.25rem; font-weight: 700; color: var(--p-sorti); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); }
+.hero__date { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-2); align-items: baseline; font-size: 1.0625rem; }
+.hero__jour { font-family: var(--police-marque); color: var(--p-sorti); }
 .hero__note { margin: 0; }
 .hero__points { display: flex; justify-content: center; }
 .hero__point { position: relative; width: var(--tap); height: var(--tap); padding: 0; background: none; border: 0; cursor: pointer; }
@@ -301,7 +304,8 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .agenda__groupe + .agenda__groupe { margin-top: var(--e-4); }
 .agenda__titre { position: sticky; top: var(--entete-hauteur); z-index: 1; margin: 0 0 var(--e-2); padding: var(--e-1) 0; background: var(--panel); }
 .agenda__bascule { min-height: var(--tap); padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; background: none; border: 0; cursor: pointer; }
-.rangee { display: grid; gap: var(--e-1); padding: var(--e-2) var(--e-3); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); }
+.rangee { display: flex; gap: var(--e-3); align-items: flex-start; padding: var(--e-2) var(--e-3); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); }
+.rangee__corps { display: grid; gap: var(--e-1); flex: 1; min-width: 0; }
 .rangee__titre { overflow-wrap: anywhere; justify-self: start; }
 .rangee__note { font-size: 0.8125rem; }
 .par-console { display: grid; gap: var(--e-3); }
