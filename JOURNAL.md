@@ -415,3 +415,11 @@ Deux points de `verif:ui` à connaître. Ajouter un jeu dont la sortie est le jo
 
 Au passage : la maquette annonçait « J-46 » pour le 28 janvier 2027 depuis le 12 décembre 2026, c'est J-47 (1 mois et 16 jours).
 
+### Repères pour les jeux sortis, à date vague et à annoncer — 12/12/2026
+
+Choisis par Antoni sur maquette (S1, V1, et le style hachuré de V2 avec « TBD » écrit) : une languette (lignes) ou un bandeau (grille) pour chacun des trois cas qui n'ont pas de compte à rebours, au même gabarit que « J-47 ».
+- **Sortis** : « SORTI » en vert, plus « 10 mai · il y a 22 j » sous le titre ; le compte à rebours « Sorti le … » disparaît des lignes et de la grille. L'ancienneté est une fonction pure, `ilYa` (`src/lib/dates.js`) : jours civils de Paris jusqu'à un mois civil plein (même découpage que le compteur, `ajouterMois`), puis mois, puis années ; rien le jour même, pour une date à venir ou une entrée invalide.
+- **Date vague** : languette pointillée « MARS / 2027 », « T2 / 2027 » ou « 2028 », bandeau pointillé avec le texte de la date ; le mot « estimée » de la maquette est retiré (Antoni). `repereVague` fait le découpage ; une date impossible ou une précision inconnue retombe sur TBD au lieu d'écrire « NaN ».
+- **À annoncer** : languette et bandeau hachurés « TBD ».
+- Les languettes sont décoratives (`aria-hidden`) : la date reste lisible pour un lecteur d'écran, par le texte de la ligne (« Sorti le … ») ou par un texte masqué `.cache` pour une date vague.
+- Vérifié : tests de `ilYa` et `repereVague` vus échouer avant le code, puis quatre versions cassées (division en millisecondes, seuil du mois, absence de validation, « il y a 0 j ») qui les font échouer ; les nouveaux contrôles de contenu de `verif:ui` vus échouer sur l'ancien code (douze constats), puis « Rien à signaler » sur le nouveau, après avoir remonté l'année de la languette pointillée de 11 à 12 px (seuil de lisibilité du dépôt). Aucun essai sur l'appareil réel.

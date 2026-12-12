@@ -2,11 +2,12 @@ import Pastille from './Pastille.jsx'
 import { Compteur } from './Compteur.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
 import { lignesJeu } from '../lib/lignes.js'
-import { aCompteARebours, aujourdhuiParis, compteur, dateCourte, jalon, texteDate } from '../lib/dates.js'
+import { aCompteARebours, aujourdhuiParis, compteur, dateCourte, jalon, repereVague, texteDate } from '../lib/dates.js'
 
-// Carte de la grille : jaquette avec les pastilles de console en haut à gauche et, pour une sortie à venir, un bandeau plein « J-46 » + date
-// courte en bas ; puis le titre et le compte à rebours exact, avec « +N consoles ». Sans bandeau (sortie passée, date vague), la date
-// complète reste sous le titre. Toute la carte est UN bouton qui ouvre la fiche.
+// Carte de la grille : jaquette avec les pastilles de console en haut à gauche et un bandeau en bas qui dit où en est la sortie : plein
+// « J-46 » + date courte pour une sortie à venir, plein vert « SORTI » + date courte pour une sortie passée, pointillé « Mars 2027 » pour
+// une date vague, hachuré « TBD » sans date ; puis le titre, avec « +N consoles » et, pour une sortie à venir seulement, le compte à
+// rebours exact. Toute la carte est UN bouton qui ouvre la fiche (son nom accessible est celui de l'`aria-label`).
 export default function CarteGrille({ jeu, machines, region, filtre, maintenant, onOuvrir }) {
   const lignes = lignesJeu(jeu, machines, { preferMonde: region === 'monde', filtre })
   const aujourdhui = aujourdhuiParis(maintenant)
@@ -16,6 +17,8 @@ export default function CarteGrille({ jeu, machines, region, filtre, maintenant,
   const url = jaquetteDe(jeu, 'cover_big')
   const exacte = proche && aCompteARebours(proche)
   const repere = exacte ? jalon(proche.date, maintenant) : null
+  const passee = exacte && repere === null
+  const vague = proche && !exacte ? repereVague(proche) : null
   const suite = autres > 0 ? `+${autres} console${autres > 1 ? 's' : ''}` : ''
   return (
     <li className="grille__carte">
@@ -24,12 +27,14 @@ export default function CarteGrille({ jeu, machines, region, filtre, maintenant,
           {url ? <img src={url} alt="" loading="lazy" /> : null}
           <span className="grille__pastilles">{cles.map((cle) => <Pastille key={cle} cle={cle} />)}</span>
           {repere && <span className={`grille__bandeau palier--${compteur(proche.date, maintenant).palier}`} aria-hidden="true"><b>{repere}</b><span>{dateCourte(proche.date, maintenant)}</span></span>}
+          {passee && <span className="grille__bandeau palier--sorti" aria-hidden="true"><b>SORTI</b><span>{dateCourte(proche.date, maintenant)}</span></span>}
+          {vague && <span className={`grille__bandeau ${vague.tbd ? 'grille__bandeau--tbd' : 'grille__bandeau--vague'}`} aria-hidden="true"><b>{texteDate(proche)}</b></span>}
         </span>
         <b className="grille__titre">{jeu.titre}</b>
         {proche ? (
           <span className="grille__sortie">
-            {repere ? (suite && <span>{suite}</span>) : <span>{texteDate(proche)}{suite ? ` · ${suite}` : ''}</span>}
-            {exacte && <Compteur iso={proche.date} maintenant={maintenant} />}
+            {suite && <span>{suite}</span>}
+            {repere && <Compteur iso={proche.date} maintenant={maintenant} />}
           </span>
         ) : <span className="dim">Aucune sortie sur tes machines</span>}
       </button>

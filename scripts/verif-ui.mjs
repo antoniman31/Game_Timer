@@ -342,13 +342,13 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['À venir · replié', async () => { await fermerTout(); await navBouton('À venir').click(); await regler(false); }],
     ['À venir · liste', async () => {
       await mode('Liste')();
-      await exigerTextes('À venir · liste', '.liste .ligne-jeu__jalon', ['J-1', 'J-27', 'J-72', 'JOUR J']);
+      await exigerTextes('À venir · liste', '.liste .ligne-jeu__jalon', ['J-1', 'J-27', 'J-72', 'JOUR J', 'SEPT.', 'T4', '2028', 'TBD']);
       await exigerAucun('À venir · liste', '.liste .ligne-jeu .compteur');
       await exigerAuMoins('À venir · liste', '.hero .billet__reste');
     }],
     ['À venir · grille', async () => {
       await mode('Grille')();
-      await exigerTextes('À venir · grille', '.grille__bandeau b', ['J-1', 'J-27', 'J-72', 'JOUR J']);
+      await exigerTextes('À venir · grille', '.grille__bandeau b', ['J-1', 'J-27', 'J-72', 'JOUR J', 'Septembre 2027', 'T4 2027', '2028', 'TBD']);
       await exigerAuMoins('À venir · grille', '.grille__sortie .compteur');
     }],
     ['À venir · console', async () => { await mode('Console')(); const proposes = await choixAffichage().getByRole('radio').allInnerTexts();
@@ -400,9 +400,14 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await page.evaluate(([l]) => localStorage.setItem('gt_v1', JSON.stringify(l)), [LISTE]);
       await page.reload();
     }],
-    // « Sortis » ne change pas : ni languette ni bandeau, le compte à rebours « Sorti le … » reste.
-    ['Sortis · grille', async () => { await modeSortis('Grille', ['Liste', 'Grille'])(); await exigerAucun('Sortis · grille', '.grille__bandeau'); await exigerAuMoins('Sortis · grille', '.grille__sortie .compteur'); }],
-    ['Sortis · liste', async () => { await modeSortis('Liste', ['Liste', 'Grille'])(); await exigerAucun('Sortis · liste', '.ligne-jeu__jalon'); await exigerAuMoins('Sortis · liste', '.ligne-jeu .compteur'); }],
+    // « Sortis » : languette ou bandeau vert « SORTI », la date courte et l'ancienneté (jeu sorti le 10 mai, horloge fixée au 1er juin), plus de compte à rebours.
+    ['Sortis · grille', async () => { await modeSortis('Grille', ['Liste', 'Grille'])(); await exigerTextes('Sortis · grille', '.grille__bandeau b', ['SORTI']); await exigerAucun('Sortis · grille', '.grille__sortie .compteur'); }],
+    ['Sortis · liste', async () => {
+      await modeSortis('Liste', ['Liste', 'Grille'])();
+      await exigerTextes('Sortis · liste', '.ligne-jeu__jalon', ['SORTI']);
+      await exigerAucun('Sortis · liste', '.ligne-jeu .compteur');
+      await exigerAuMoins('Sortis · liste', '.ligne-jeu .dim:has-text("10 mai · il y a 22 j")');
+    }],
     ['Réglages', vue('Réglages')],
     ['Réglages · tout déplié', async () => { await vue('Réglages')(); await ouvrirTousLesGroupes(); }],
     // Mise à jour de la PWA (Réglages › À propos) : page déployée identique, puis page déployée avec un fichier haché différent, puis réseau coupé.

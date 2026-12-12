@@ -153,6 +153,11 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 /* Languette : couleur pleine du palier sur toute la hauteur de la ligne (elle prend la place du chevron), texte foncé ou blanc de l'accent plein (≥ 5,0:1). */
 .ligne-jeu__jalon { align-self: stretch; flex: none; display: grid; place-items: center; margin: calc(-1 * var(--e-2)) calc(-1 * var(--e-3)) calc(-1 * var(--e-2)) 0; padding: 0 var(--e-2); width: 4.5rem; background: var(--c); color: var(--sur-accent-plein); font-family: var(--police-marque); font-weight: 700; font-size: 0.95rem; text-align: center; }
 @media (max-width: 20rem) { .ligne-jeu__jalon { width: auto; min-width: 0; font-size: 0.8rem; } } /* sous 20 rem la languette ne doit pas prendre la moitié de la ligne */
+/* Date vague et TBD : la languette reprend le gabarit de « J-46 » mais sans plein de couleur, pour qu'on ne la prenne pas pour un compte à rebours. */
+.ligne-jeu__jalon--vague { gap: 0; background: transparent; color: var(--text); border-left: 2px dashed var(--bordure-champ); line-height: 1.1; }
+.ligne-jeu__jalon--vague b { font-size: 0.82rem; letter-spacing: 0.04em; }
+.ligne-jeu__jalon--vague small { font-size: 0.75rem; font-weight: 700; color: var(--dim); }
+.ligne-jeu__jalon--tbd { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--text) 13%, transparent) 0 6px, transparent 6px 12px); color: var(--text); }
 .palier--mois { --c: var(--p-mois); } .palier--semaine { --c: var(--p-semaine); } .palier--jours { --c: var(--p-jours); }
 .palier--heures { --c: var(--p-heures); } .palier--minutes { --c: var(--p-minutes); } .palier--sorti { --c: var(--p-sorti); }
 .jeux { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); }
@@ -207,6 +212,8 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .grille__bandeau { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--e-2); padding: var(--e-1) var(--e-2); background: var(--c); color: var(--sur-accent-plein); font-family: var(--police-marque); font-weight: 700; }
 .grille__bandeau b { font-size: 0.95rem; }
 .grille__bandeau span { font-size: 0.75rem; }
+.grille__bandeau--vague { background: color-mix(in srgb, var(--panel) 94%, transparent); color: var(--text); border-top: 2px dashed var(--bordure-champ); }
+.grille__bandeau--tbd { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--text) 16%, var(--panel)) 0 6px, var(--panel) 6px 12px); color: var(--text); }
 .grille__titre { overflow-wrap: anywhere; }
 .grille__sortie { display: grid; gap: 0; font-size: 0.8125rem; }
 .fiche { width: min(32rem, calc(100% - var(--e-4))); max-height: calc(100dvh - var(--e-4)); padding: 0; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); }

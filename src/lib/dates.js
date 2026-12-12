@@ -110,6 +110,36 @@ export function jalon(iso, maintenantMs) {
   return n < 0 ? null : n === 0 ? 'JOUR J' : `J-${n}`;
 }
 
+// Ancienneté d'une sortie passée : « il y a 8 j », puis « il y a 2 mois », puis « il y a 1 an ». Jours civils de Paris jusqu'à un mois
+// civil plein (le même découpage que le compteur, via `ajouterMois`), jamais des millisecondes divisées par 24 h : les nuits de
+// changement d'heure feraient glisser d'un jour. null le jour même, pour une date à venir ou une entrée invalide.
+export function ilYa(iso, maintenantMs) {
+  if (!jourValide(iso)) return null;
+  const aujourdhui = aujourdhuiParis(maintenantMs);
+  const n = -joursRestants(iso, maintenantMs);
+  if (n < 1) return null;
+  if (ajouterMois(iso, 1) > aujourdhui) return `il y a ${n} j`;
+  const { mois } = moisEtJours(iso, aujourdhui);
+  if (mois < 12) return `il y a ${mois} mois`;
+  const ans = Math.floor(mois / 12);
+  return `il y a ${ans} an${ans > 1 ? 's' : ''}`;
+}
+
+// Repère d'une sortie sans jour précis, pour la languette et le bandeau : { gros: 'MARS', an: '2027' } pour un mois, 'T2' pour un
+// trimestre, { gros: '2028', an: '' } pour une année, et TBD sans date. Une entrée abîmée (date impossible, précision inconnue) retombe sur
+// TBD plutôt que d'écrire « NaN » : la date vient du réseau ou du stockage, donc elle n'est pas fiable.
+export function repereVague(sortie) {
+  const tbd = { gros: 'TBD', an: '', tbd: true };
+  if (!sortie || !jourValide(sortie.date)) return tbd;
+  const { a, m } = civil(sortie.date);
+  switch (sortie.precision) {
+    case 'mois': return { gros: MOIS_COURT[m - 1].toUpperCase(), an: String(a), tbd: false };
+    case 'trimestre': return { gros: `T${Math.ceil(m / 3)}`, an: String(a), tbd: false };
+    case 'annee': return { gros: String(a), an: '', tbd: false };
+    default: return tbd;
+  }
+}
+
 // Seule une date exacte au jour a un compte à rebours (convention du dépôt).
 export const aCompteARebours = (sortie) => !!sortie && sortie.precision === 'jour' && jourValide(sortie.date);
 
