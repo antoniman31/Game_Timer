@@ -35,6 +35,12 @@ export function normaliserSortie(rd) {
   if (format === 'trimestre') return { ...base, date: versISO(a, TRIMESTRE_MOIS[idDe(rd.date_format) ?? rd.category], 1), precision: 'trimestre' };
   if (!m) return null;
   if (format === 'mois') return { ...base, date: versISO(a, m, 1), precision: 'mois' };
+  // IGDB ne renvoie jamais `d` (vu sur une vraie réponse le 12/12/2026) : seuls y, m et `date` (minuit UTC) arrivent. Le jour se
+  // lit donc dans l'horodatage, en jour civil UTC, et seulement s'il confirme y et m : sinon la sortie est écartée, pas devinée.
+  if (!j && Number.isFinite(rd.date)) {
+    const d = new Date(rd.date * 1000);
+    if (d.getUTCFullYear() === a && d.getUTCMonth() + 1 === m) j = d.getUTCDate();
+  }
   const iso = j ? versISO(a, m, j) : '';
   return jourValide(iso) ? { ...base, date: iso, precision: 'jour' } : null;
 }

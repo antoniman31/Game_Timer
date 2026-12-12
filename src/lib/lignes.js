@@ -17,3 +17,9 @@ export function lignesJeu(jeu, machines, { preferMonde = false, filtre = '' } = 
   const rang = (l) => (aCompteARebours(l) ? 0 : l.date ? 1 : 2);
   return [...parDate.values()].sort((x, y) => rang(x) - rang(y) || String(x.date).localeCompare(String(y.date)));
 }
+
+// Phrase sous les sorties d'un jeu quand IGDB en a renvoyé dont la date est illisible : sans elle, « aucune sortie » trompe.
+export function texteEcartees(n) {
+  const k = Number.isInteger(n) && n > 0 ? n : 0;
+  return k ? `${k} sortie${k > 1 ? 's' : ''} écartée${k > 1 ? 's' : ''} : date illisible.` : '';
+}

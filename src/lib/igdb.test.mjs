@@ -82,3 +82,29 @@ test('l\'image choisie à la main (https) passe avant celle d\'IGDB ou de RAWG ;
   assert.equal(jaquetteDe({ source: 'igdb', jaquette: 'co4jni', jaquetteUrl: 'http://x.test/c.jpg' }, 'cover_small'), 'https://images.igdb.com/igdb/image/upload/t_cover_small/co4jni.jpg');
   assert.equal(jaquetteDe({ source: 'igdb', jaquette: '', jaquetteUrl: 'javascript:alert(1)' }), '');
 });
+
+// Réponse RÉELLE du relais (POST /igdb/recherche, « Tomb Raider: Legacy of Atlantis », relevée le 12/12/2026) : pas de champ `d`.
+// C'est ce qui manquait aux réponses fabriquées plus haut, et l'appli écartait alors les quatre sorties.
+const reel = {
+  id: 381235, name: 'Tomb Raider: Legacy of Atlantis',
+  release_dates: [
+    { id: 920818, date: 1802390400, m: 2, platform: { id: 6, name: 'PC (Microsoft Windows)', slug: 'win' }, y: 2027, date_format: 0, release_region: 8 },
+    { id: 920819, date: 1802390400, m: 2, platform: { id: 167, name: 'PlayStation 5', slug: 'ps5' }, y: 2027, date_format: 0, release_region: 8 },
+    { id: 920820, date: 1802390400, m: 2, platform: { id: 169, name: 'Xbox Series X|S', slug: 'series-x-s' }, y: 2027, date_format: 0, release_region: 8 },
+    { id: 921265, date: 1802390400, m: 2, platform: { id: 508, name: 'Nintendo Switch 2', slug: 'switch-2' }, y: 2027, date_format: 0, release_region: 8 },
+  ],
+};
+
+test('une vraie réponse IGDB sans champ d garde ses quatre sorties, au 12/02/2027', () => {
+  const r = normaliserJeu(reel);
+  assert.equal(r.ecartees, 0);
+  assert.deepEqual(r.sorties.map((x) => x.plateforme), ['PC', 'PS5', 'Xbox Series', 'Switch 2']);
+  assert.ok(r.sorties.every((x) => x.date === '2027-02-12' && x.precision === 'jour' && x.region === 'monde'));
+});
+
+test('sans d, un horodatage qui contredit y et m écarte la sortie au lieu d\'inventer un jour', () => {
+  const base = { platform: { name: 'PC (Microsoft Windows)' }, date_format: 0, y: 2027, m: 2, release_region: 8 };
+  assert.equal(normaliserSortie({ ...base, date: 1802390400 }).date, '2027-02-12');
+  assert.equal(normaliserSortie({ ...base, date: 1710201600 }), null, 'horodatage de mars 2024 : incohérent');
+  assert.equal(normaliserSortie(base), null, 'ni d ni date : rien à lire');
+});

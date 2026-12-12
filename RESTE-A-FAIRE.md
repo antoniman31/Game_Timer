@@ -12,9 +12,11 @@
    `socle-pr1`.
 3. **Discord** : créer un webhook dans un salon à part (c'est son URL qu'on met dans `DISCORD_WEBHOOK_URL`), générer ton code
    dans Réglages, puis appuyer toi-même sur « Message TEST » (je n'envoie rien dans le salon sans ton accord).
-4. **Première vraie recherche** : relever les noms et slugs de plateformes renvoyés (Switch 2, Xbox Series X|S, PC) et corriger
-   `plateformes.js` si besoin ; remplacer les réponses fabriquées de `igdb.test.mjs` par des réponses enregistrées ; vérifier
-   trois jeux à la main contre leur page IGDB.
+4. **Première vraie recherche** (faite le 12/12/2026 : le Worker répond, les trois noms de plateformes sont reconnus, mais IGDB ne
+   renvoie pas `d` ; corrigé, voir JOURNAL). Reste : les slugs de `plateformes.js` pour Switch 2 et Xbox Series sont faux
+   (`switch-2` et `series-x-s` en vrai, `nintendo-switch-2` et `xbox-series-x-s` dans le code), sans effet puisque le nom est
+   reconnu ; remplacer les autres réponses fabriquées de `igdb.test.mjs` par des réponses enregistrées ; vérifier trois jeux à
+   la main contre leur page IGDB.
 5. **Vérifier le cron** : le lendemain d'un déploiement, le message part-il à 5 h 30 ? Simuler un report en changeant une date
    dans la liste copiée. Vérifier la sonnerie du S26 à 5 h 30 en mode Ne pas déranger.
 7. **Icônes Material Symbols** : la navigation, « + », « Filtres », les quatre affichages, « Chercher » / « À la main », « Fermer », « Modifier », « Supprimer » et « Enregistrer » en ont (`Icone.jsx`, 17 tracés) ; les autres boutons (Abandonner, Ignorer, Générer mon code, Message TEST, Monde / Europe, Toutes, les « Chercher sur… » de la fiche) restent en texte, leur libellé suffit. Sur le S26 : les quatre affichages tiennent sur une ligne à 360 px, icône au-dessus du libellé.

@@ -290,3 +290,16 @@ Deuxième lot de l'audit UI/UX (points 2, 3 et 6), choisi par Antoni. Mesuré av
 
 Dernier point de l'audit UI/UX retenu pour le manifeste (point 5, que j'ai découpé des deux autres lots : une PR, un sujet). Le manifeste verrouillait `orientation: portrait` alors que l'appli a un rail latéral dès 600 px, que `verif:ui` mesure à 900 px, et que verrouiller l'orientation prive de paysage ceux qui en ont besoin (WCAG 1.3.4) ; MDN dit qu'une `orientation` absente laisse l'appareil et ses réglages décider, il est donc retiré. `html` a `overscroll-behavior-y: contain`, que MDN présente comme le moyen de retirer le « pull to refresh » (la page ne dit pas quelle valeur le fait dans Chrome : à essayer sur le S26). Je n'ai pas touché aux couleurs : MDN ne documente aucun moyen de donner deux couleurs au manifeste, `background_color` (splash) reste donc sombre en thème clair, et la barre d'état suit déjà le thème par la balise `theme-color` de `index.html`. `src/lib/manifeste.test.mjs` vérifie l'absence d'`orientation` (vu échouer en la remettant) et que le manifeste reste celui d'une PWA installable. Non vérifié sur un appareil réel : ni la rotation, ni le glissement vers le bas, ni le moment où Chrome relit le manifeste.
 
+### Dates IGDB sans champ `d` — 12/12/2026
+
+Premier essai réel sur le S26 : « Tomb Raider: Legacy of Atlantis » affichait « Aucune sortie annoncée sur tes machines » alors qu'IGDB
+donne quatre sorties au 12/02/2027. Cause, relevée en appelant le Worker déployé avec les vrais secrets Twitch : IGDB ne renvoie
+jamais le jour `d` (seulement `y`, `m` et `date`, à minuit UTC). `normaliserSortie` exigeait `d` pour une date au jour et écartait donc
+toute sortie exacte. Mes tests passaient parce que j'y avais fabriqué ce champ d'après la doc. Le cron de 5 h 30 relit IGDB avec le
+même code : aucun message de jalon n'aurait pu partir.
+
+Correction : sans `d`, le jour est lu dans `date` en jour civil UTC, et seulement si l'année et le mois de l'horodatage confirment `y` et
+`m` ; sinon la sortie reste écartée. La carte dit maintenant « N sorties écartées : date illisible » quand IGDB en a renvoyé dont la date
+est inutilisable. Le champ `release_dates.d` est encore demandé par `worker/requete.js` : inoffensif, laissé tel quel pour ne pas
+toucher au Worker dans cette PR. Deux tests, dont une vraie réponse enregistrée, vus échouer sur l'ancien code.
+
