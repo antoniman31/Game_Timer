@@ -329,6 +329,16 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     const attendu = m.rem >= 16 ? 56 : 40;
     if (m.largeur !== attendu) signaler(`${taille} ${theme} · ${etape}`, `jaquette de ligne de ${m.largeur} px pour une liste de ${m.rem.toFixed(1)} rem (attendu : ${attendu} px)`, []);
   };
+  // Jaquette du héros : 96 px (image cover_big_2x, nette sur un écran dense) quand le héros mesure au moins 20 rem de large, 66 px sinon
+  // (texte à 200 %), absente sous 20 rem d'écran (la règle d'avant). Elle doit rester plus grande que celle des lignes (56 px).
+  const jaquetteDuHero = async (etape) => {
+    const m = await page.evaluate(() => { const j = document.querySelector('.hero .hero__carte .jaquette'); const h = document.querySelector('.hero');
+      return { largeur: Math.round(j.getBoundingClientRect().width), affichee: getComputedStyle(j).display !== 'none', src: j.querySelector('img')?.getAttribute('src') || '', rem: h.getBoundingClientRect().width / parseFloat(getComputedStyle(document.documentElement).fontSize) }; });
+    if (!m.affichee) return;
+    const attendu = m.rem >= 20 ? 96 : 66;
+    if (m.largeur !== attendu) signaler(`${taille} ${theme} · ${etape}`, `jaquette du héros de ${m.largeur} px pour un héros de ${m.rem.toFixed(1)} rem (attendu : ${attendu} px)`, []);
+    if (m.src && !m.src.includes('cover_big_2x')) signaler(`${taille} ${theme} · ${etape}`, `image du héros ${m.src} (attendu : cover_big_2x)`, []);
+  };
   const exigerAucun = async (etape, sel) => { const n = await page.locator(sel).count(); if (n) signaler(`${taille} ${theme} · ${etape}`, `${n} élément(s) ${sel} alors qu'il ne devrait y en avoir aucun`, []); };
   const exigerAuMoins = async (etape, sel) => { if (!(await page.locator(sel).count())) signaler(`${taille} ${theme} · ${etape}`, `aucun élément ${sel}`, []); };
   const modeSortis = (m, attendus) => async () => {
@@ -353,6 +363,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await exigerTextes('À venir · liste', '.liste .ligne-jeu__jalon', ['J-1', 'J-27', 'J-72', 'JOUR J', 'SEPT.', 'T4', '2028', 'TBD']);
       await exigerAucun('À venir · liste', '.liste .ligne-jeu .compteur');
       await jaquetteDeLigne('À venir · liste');
+      await jaquetteDuHero('À venir · liste');
       // Héros : feuille d'éphéméride (mois, jour de la semaine, jour du mois ; l'année est absente puisque la sortie est dans l'année en cours)
       // et tuiles du compte à rebours, trois au plus, secondes comprises seulement sous 24 h (Alpha Quest sort dans 12 h).
       await exigerTextes('À venir · héros', '.hero .eph__mois', ['JUIN']);

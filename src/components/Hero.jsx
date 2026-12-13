@@ -9,7 +9,7 @@ import { aujourdhuiParis, texteDate } from '../lib/dates.js'
 function Carte({ entree, maintenant, onOuvrir }) {
   const { jeu, ligne } = entree
   const jourJ = ligne.date === aujourdhuiParis(maintenant)
-  const url = jaquetteDe(jeu, 'cover_big')
+  const url = jaquetteDe(jeu, 'cover_big_2x')
   // Trait du bas : la couleur de la console quand la sortie n'en a qu'une, un trait neutre quand plusieurs consoles se la partagent.
   const seule = ligne.cles.length === 1
   const trait = seule ? couleurDe(ligne.cles[0]) : 'var(--bordure-champ)'
