@@ -237,10 +237,3 @@ export function decomposer(iso, maintenantMs) {
 export function periodeHorloge(isos, maintenantMs) {
   return isos.some((iso) => { const r = minuitParis(iso) - maintenantMs; return r > 0 && r < MS_J; }) ? 1000 : 60000;
 }
-
-// Frise de 14 jours de la fiche : une case par jour à partir d'aujourd'hui, le jour de sortie marqué. Au-delà, null (du texte).
-export function frise14(iso, maintenantMs) {
-  const reste = joursRestants(iso, maintenantMs);
-  if (reste < 0 || reste > 13) return null;
-  return Array.from({ length: 14 }, (_, i) => ({ decalage: i, sortie: i === reste }));
-}

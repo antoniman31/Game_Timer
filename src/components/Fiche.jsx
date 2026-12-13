@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import LigneSortie from './LigneSortie.jsx'
 import Icone from './Icone.jsx'
-import Frise from './Frise.jsx'
 import ImageGrande from './ImageGrande.jsx'
 import { Compteur } from './Compteur.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
@@ -11,7 +10,6 @@ import { consoleRetenue } from '../lib/plateformes.js'
 import { chargerJeux } from '../lib/api.js'
 import { texteReport } from '../lib/actualiser.js'
 import { aCompteARebours, aujourdhuiParis, libelleDate, nomRegion } from '../lib/dates.js'
-import { prochainMessage, texteMessage } from '../lib/agenda.js'
 
 const LIENS = { wikipedia: (t) => `https://fr.wikipedia.org/wiki/${encodeURIComponent(t.replace(/ /g, '_'))}` }
 const INFOS = [['developpeurs', 'Développeur'], ['editeurs', 'Éditeur'], ['modes', 'Modes de jeu']]
@@ -43,9 +41,9 @@ function FicheInfos({ fiche }) {
 // À propos d'abord (ordre voulu par Antoni) ; la fiche s'ouvre dessus quand le jeu a une description, sinon sur les sorties.
 const ONGLETS = [['apropos', 'À propos'], ['sorties', 'Sorties'], ['gerer', 'Gérer']]
 
-// Fiche d'un jeu en trois onglets (Sorties, À propos, Gérer) sous un en-tête fixe : jaquette (un bouton qui l'ouvre en grand), titre et
-// compte à rebours de la sortie la plus proche. Sorties : une ligne par console avec sa date et son compteur, puis la frise des 14
-// prochains jours (du texte au-delà). C'est un <dialog> natif : le focus y reste, Échap le ferme.
+// Fiche d'un jeu en trois onglets (À propos, Sorties, Gérer) sous un en-tête fixe : jaquette (un bouton qui l'ouvre en grand), titre et
+// compte à rebours de la sortie la plus proche. Sorties : le choix de la console prévue, puis une ligne par console avec sa date et son
+// compteur. C'est un <dialog> natif : le focus y reste, Échap le ferme.
 // Jeu dont les dates ont été corrigées à la main : IGDB ne les écrase plus. La fiche relit IGDB pour montrer ce qu'il annonce
 // aujourd'hui, et propose de reprendre ses dates (le jeu est alors relu de nouveau chaque jour).
 function DatesFigees({ jeu, relais, maintenant, onReprendre }) {
@@ -93,7 +91,7 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
   }, [])
 
   // La fiche montre les dates de TOUTES les consoles (`toutes`) ; les cartes, seulement celle de la console prévue. Le compte à rebours
-  // de l'en-tête et la frise suivent la console prévue quand il y en a une.
+  // de l'en-tête suit la console prévue quand il y en a une.
   const options = { preferMonde: region === 'monde', toutes: true }
   const cles = [...new Set(lignesJeu(jeu, machines, options).flatMap((l) => l.cles))]
   const parConsole = cles.map((cle) => lignesJeu(jeu, machines, { ...options, filtre: cle })[0])
@@ -103,7 +101,6 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
   const proche = candidates.sort((a, b) => a.date.localeCompare(b.date))[0]
   const autres = prevue ? parConsole.filter((l) => l.cles[0] !== prevue).map((l) => `${l.cles[0]} ${libelleDate(l, maintenant)}`) : []
   const report = texteReport(jeu, maintenant)
-  const message = proche ? texteMessage(prochainMessage(proche.date, maintenant), maintenant) : ''
   const url = jaquetteDe(jeu, 'cover_big')
   // IGDB propose une taille « 1080p » (1920 × 1080, doc « Images ») : la jaquette y est rendue à 1080 px de haut. Les autres sources n'ont qu'une image.
   const urlGrande = jaquetteDe(jeu, '1080p')
@@ -156,13 +153,6 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
             {parConsole.map((l) => <LigneSortie key={l.cles[0]} ligne={l} maintenant={maintenant} />)}
           </ul>
           {jeu.modifie && jeu.source === 'igdb' && <DatesFigees jeu={jeu} relais={relais} maintenant={maintenant} onReprendre={onReprendre} />}
-          {proche && (
-            <div className="fiche__frise">
-              <h3>Prochaine sortie : {libelleDate(proche, maintenant)}</h3>
-              <Frise iso={proche.date} maintenant={maintenant} />
-              {message && <p className="dim">Prochain message Discord : {message}</p>}
-            </div>
-          )}
         </div>
         <div role="tabpanel" id="panneau-gerer" aria-labelledby="onglet-gerer" className="fiche__panneau" hidden={onglet !== 'gerer'}>
           <div className="choix">

@@ -1,8 +1,7 @@
 // L'écran « À venir » : sorties du héros, vue par console et prochain message Discord. Logique pure, l'heure est passée en
 // argument. Toutes les distances sont en jours civils de Paris (jamais en millisecondes : les nuits de changement d'heure).
 import { lignesJeu } from './lignes.js';
-import { aCompteARebours, aujourdhuiParis, ajouterJours, partiesParis } from './dates.js';
-import { JALONS } from '../../worker/discord.js';
+import { aCompteARebours, aujourdhuiParis } from './dates.js';
 
 // La ligne qui représente le jeu dans la vue par console : la prochaine date exacte (aujourd'hui compris) ; à défaut, une date
 // vague ou TBD encore à venir. Une date exacte déjà passée ne représente plus rien : une autre machine attend.
@@ -25,29 +24,6 @@ export function sortiesHeros(jeux, machines, maintenantMs, options) {
     .sort(parDateEtTitre);
   if (exactes.length === 0) return [];
   return exactes.slice(0, 3);
-}
-
-// Le message de 5 h 30 est envoyé à J-30, J-7, J-1 et le jour J (même liste que le Worker). Prochain message pour une sortie :
-// { jalon, jour } ; le message d'aujourd'hui compte seulement s'il n'est pas encore parti (avant 5 h 30 Paris). null s'il n'y en a plus.
-export const HEURE_MESSAGE_MIN = 5 * 60 + 30;
-export function prochainMessage(iso, maintenantMs) {
-  const aujourdhui = aujourdhuiParis(maintenantMs);
-  const p = partiesParis(maintenantMs);
-  const minutes = p.h * 60 + p.min;
-  for (const jalon of [...JALONS].sort((a, b) => b - a)) {
-    const jour = ajouterJours(iso, -jalon);
-    if (jour > aujourdhui || (jour === aujourdhui && minutes < HEURE_MESSAGE_MIN)) return { jalon, jour };
-  }
-  return null;
-}
-
-export function texteMessage(message, maintenantMs) {
-  if (!message) return '';
-  const aujourdhui = aujourdhuiParis(maintenantMs);
-  const [, m, j] = message.jour.split('-');
-  const quand = message.jour === aujourdhui ? "aujourd'hui" : message.jour === ajouterJours(aujourdhui, 1) ? 'demain' : `le ${j}/${m}`;
-  // Espaces insécables dans « 5 h 30 » : à 360 px le « h 30 » ne doit pas passer seul à la ligne.
-  return `${message.jalon === 0 ? 'Jour J' : `J-${message.jalon}`}, ${quand} à 5\u00a0h\u00a030`;
 }
 
 // Onglet « Par console » : les jeux qui sortent sur cette console, chacun avec sa ligne la plus proche pour elle et la liste des
