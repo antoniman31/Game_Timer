@@ -457,8 +457,8 @@ Demandé par Antoni (maquettes D3, K2, S4 puis éphéméride, vieux papier, coin
 - Fiche : à l'ouverture sur À propos quand le jeu a une description, sur Sorties sinon (un message d'aide avant la date serait un clic perdu). Segments passe à la grille au-delà de quatre options.
 - Vérifié : tests écrits avant le code et vus échouer (lignes, liste, Sortis, héros, Discord) ; `verif:ui` complet avec trois étapes de plus. Rien n'a été regardé sur le S26 ni le PC.
 
-### Fiche : frise des 14 jours et ligne « Prochain message Discord » retirées — 13/12/2026
+### Fiche : frise des 14 jours retirée — 13/12/2026
 
-- Demande d'Antoni (capture S26, zone entourée) : la grille des 14 prochains jours de la fiche, avec son titre « Prochaine sortie : … » et la ligne « Prochain message Discord : … » qui la suivait, ne servent à rien.
-- Retiré avec elles, car plus rien ne les appelait : le composant `Frise`, `frise14` (`dates.js`), `prochainMessage`, `texteMessage` et `HEURE_MESSAGE_MIN` (`agenda.js`), leurs règles CSS et leurs tests. Le message Discord de 5 h 30 lui-même est inchangé (Worker intact).
-- Vérifié : lint, tests (274 : les cinq tests des fonctions retirées en moins), `verif:ui`. Rien n'a été regardé sur le S26 ni le PC.
+- Demande d'Antoni (capture S26, zone entourée) : la grille des 14 prochains jours de la fiche, avec son titre « Prochaine sortie : … », ne sert à rien. Il a ensuite précisé de garder la ligne « Prochain message Discord : … » : elle reste dans l'onglet Sorties, sous les lignes de dates.
+- Retirés faute d'appelant : le composant `Frise`, `frise14` (`dates.js`), les règles CSS de la grille et son test. `prochainMessage` et `texteMessage` restent.
+- Vérifié : lint, tests (278 : celui de `frise14` en moins), `verif:ui`. Rien n'a été regardé sur le S26 ni le PC.

@@ -7,6 +7,7 @@ import { jaquetteDe } from '../lib/igdb.js'
 import Segments from './Segments.jsx'
 import { lignesJeu } from '../lib/lignes.js'
 import { consoleRetenue } from '../lib/plateformes.js'
+import { prochainMessage, texteMessage } from '../lib/agenda.js'
 import { chargerJeux } from '../lib/api.js'
 import { texteReport } from '../lib/actualiser.js'
 import { aCompteARebours, aujourdhuiParis, libelleDate, nomRegion } from '../lib/dates.js'
@@ -43,7 +44,7 @@ const ONGLETS = [['apropos', 'À propos'], ['sorties', 'Sorties'], ['gerer', 'G�
 
 // Fiche d'un jeu en trois onglets (À propos, Sorties, Gérer) sous un en-tête fixe : jaquette (un bouton qui l'ouvre en grand), titre et
 // compte à rebours de la sortie la plus proche. Sorties : le choix de la console prévue, puis une ligne par console avec sa date et son
-// compteur. C'est un <dialog> natif : le focus y reste, Échap le ferme.
+// compteur, puis le prochain message Discord. C'est un <dialog> natif : le focus y reste, Échap le ferme.
 // Jeu dont les dates ont été corrigées à la main : IGDB ne les écrase plus. La fiche relit IGDB pour montrer ce qu'il annonce
 // aujourd'hui, et propose de reprendre ses dates (le jeu est alors relu de nouveau chaque jour).
 function DatesFigees({ jeu, relais, maintenant, onReprendre }) {
@@ -99,6 +100,7 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
   const aujourdhui = aujourdhuiParis(maintenant)
   const candidates = parConsole.filter((l) => aCompteARebours(l) && l.date >= aujourdhui && (!prevue || l.cles[0] === prevue))
   const proche = candidates.sort((a, b) => a.date.localeCompare(b.date))[0]
+  const message = proche ? texteMessage(prochainMessage(proche.date, maintenant), maintenant) : ''
   const autres = prevue ? parConsole.filter((l) => l.cles[0] !== prevue).map((l) => `${l.cles[0]} ${libelleDate(l, maintenant)}`) : []
   const report = texteReport(jeu, maintenant)
   const url = jaquetteDe(jeu, 'cover_big')
@@ -152,6 +154,7 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
           <ul className="sorties">
             {parConsole.map((l) => <LigneSortie key={l.cles[0]} ligne={l} maintenant={maintenant} />)}
           </ul>
+          {message && <p className="dim">Prochain message Discord : {message}</p>}
           {jeu.modifie && jeu.source === 'igdb' && <DatesFigees jeu={jeu} relais={relais} maintenant={maintenant} onReprendre={onReprendre} />}
         </div>
         <div role="tabpanel" id="panneau-gerer" aria-labelledby="onglet-gerer" className="fiche__panneau" hidden={onglet !== 'gerer'}>

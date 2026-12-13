@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ligneProche, sortiesHeros, entreesParConsole } from './agenda.js';
+import { ligneProche, sortiesHeros, prochainMessage, texteMessage, entreesParConsole } from './agenda.js';
 import { minuitParis, ajouterJours } from './dates.js';
 
 const M = ['Switch 2', 'Xbox Series', 'PC'];
@@ -35,6 +35,33 @@ test('héros : aucune sortie à date exacte à venir = liste vide ; une date pas
 test('héros : un jeu sorti sur une machine passe au suivant et garde sa machine qui attend', () => {
   const j = jeu(1, [s('PC', '2026-12-01'), s('Switch 2', '2027-01-20')]);
   assert.equal(sortiesHeros([j], M, t(), {})[0].ligne.date, '2027-01-20');
+});
+
+test('prochain message : le palier suivant, avec la date du message', () => {
+  assert.deepEqual(prochainMessage('2026-12-21', t(12)), { jalon: 7, jour: '2026-12-14' }, 'à 12 jours : J-7 le 14/12');
+  assert.deepEqual(prochainMessage('2027-01-15', t(12)), { jalon: 30, jour: '2026-12-16' });
+  assert.deepEqual(prochainMessage('2027-03-12', t(12)), { jalon: 30, jour: '2027-02-10' });
+  assert.deepEqual(prochainMessage('2026-12-10', t(12)), { jalon: 0, jour: '2026-12-10' }, 'sortie demain : il reste le jour J (J-1 est parti aujourd\'hui à 5 h 30)');
+});
+
+test('prochain message : celui d\'aujourd\'hui compte avant 5 h 30 Paris, plus après', () => {
+  assert.deepEqual(prochainMessage('2026-12-16', t(5)), { jalon: 7, jour: '2026-12-09' }, '05:00 : J-7 est pour 5 h 30 aujourd\'hui');
+  assert.deepEqual(prochainMessage('2026-12-16', t(5, AUJ) + 29 * 60000), { jalon: 7, jour: '2026-12-09' }, '05:29 : pas encore parti');
+  assert.deepEqual(prochainMessage('2026-12-16', t(5, AUJ) + 30 * 60000), { jalon: 1, jour: '2026-12-15' }, '05:30 : parti');
+});
+
+test('prochain message : null quand la sortie est passée ou que le jour J est déjà parti', () => {
+  assert.equal(prochainMessage('2026-12-09', t(12)), null);
+  assert.equal(prochainMessage('2026-12-01', t(12)), null);
+  assert.deepEqual(prochainMessage('2026-12-09', t(4)), { jalon: 0, jour: '2026-12-09' });
+});
+
+test('texte du message : J-N, Jour J, aujourd\'hui, demain, ou la date', () => {
+  assert.equal(texteMessage({ jalon: 7, jour: '2026-12-14' }, t()), 'J-7, le 14/12 à 5\u00a0h\u00a030');
+  assert.equal(texteMessage({ jalon: 0, jour: '2026-12-21' }, t()), 'Jour J, le 21/12 à 5\u00a0h\u00a030');
+  assert.equal(texteMessage({ jalon: 1, jour: '2026-12-10' }, t()), 'J-1, demain à 5\u00a0h\u00a030');
+  assert.equal(texteMessage({ jalon: 0, jour: AUJ }, t(4)), "Jour J, aujourd'hui à 5\u00a0h\u00a030");
+  assert.equal(texteMessage(null, t()), '');
 });
 
 test('par console : seulement les jeux de cette console, triés par date, avec les autres consoles où ils sortent', () => {
