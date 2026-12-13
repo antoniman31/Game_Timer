@@ -339,6 +339,17 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     if (m.largeur !== attendu) signaler(`${taille} ${theme} · ${etape}`, `jaquette du héros de ${m.largeur} px pour un héros de ${m.rem.toFixed(1)} rem (attendu : ${attendu} px)`, []);
     if (m.src && !m.src.includes('cover_big_2x')) signaler(`${taille} ${theme} · ${etape}`, `image du héros ${m.src} (attendu : cover_big_2x)`, []);
   };
+  // Logo d'en-tête : une seule image visible, celle du thème (chronomètre blanc en sombre, noir en clair), et elle est bien chargée.
+  // Sous 20 rem d'écran le logo disparaît (règle d'avant) : rien à vérifier.
+  const logoEntete = async (etape) => {
+    const m = await page.evaluate(() => { const r = document.querySelector('.entete__logo');
+      return { affiche: !!r && r.getBoundingClientRect().width > 0,
+        images: [...document.querySelectorAll('.entete__logo img')].filter((i) => i.getBoundingClientRect().width > 0).map((i) => ({ src: i.getAttribute('src') || '', charge: i.complete && i.naturalWidth > 0, largeur: Math.round(i.getBoundingClientRect().width) })) }; });
+    if (!m.affiche) return;
+    const attendu = theme === 'dark' ? 'entete-sombre.png' : 'entete-clair.png';
+    if (m.images.length !== 1 || !m.images[0].src.endsWith(attendu)) signaler(`${taille} ${theme} · ${etape}`, `logo d'en-tête : ${m.images.map((i) => i.src).join(', ') || 'aucune image visible'} (attendu : une seule image, ${attendu})`, []);
+    else if (!m.images[0].charge || m.images[0].largeur !== 36) signaler(`${taille} ${theme} · ${etape}`, `logo d'en-tête ${attendu} : chargé ${m.images[0].charge}, ${m.images[0].largeur} px de large (attendu : chargé, 36 px)`, []);
+  };
   const exigerAucun = async (etape, sel) => { const n = await page.locator(sel).count(); if (n) signaler(`${taille} ${theme} · ${etape}`, `${n} élément(s) ${sel} alors qu'il ne devrait y en avoir aucun`, []); };
   const exigerAuMoins = async (etape, sel) => { if (!(await page.locator(sel).count())) signaler(`${taille} ${theme} · ${etape}`, `aucun élément ${sel}`, []); };
   const modeSortis = (m, attendus) => async () => {
@@ -364,6 +375,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await exigerAucun('À venir · liste', '.liste .ligne-jeu .compteur');
       await jaquetteDeLigne('À venir · liste');
       await jaquetteDuHero('À venir · liste');
+      await logoEntete('À venir · liste');
       // Héros : feuille d'éphéméride (mois, jour de la semaine, jour du mois ; l'année est absente puisque la sortie est dans l'année en cours)
       // et tuiles du compte à rebours, trois au plus, secondes comprises seulement sous 24 h (Alpha Quest sort dans 12 h).
       await exigerTextes('À venir · héros', '.hero .eph__mois', ['JUIN']);
