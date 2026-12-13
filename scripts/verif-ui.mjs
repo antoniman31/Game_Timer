@@ -396,8 +396,8 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['Actualiser · fiche reportée', async () => {
       await page.getByRole('button', { name: 'OK', exact: true }).click();
       await page.locator('.jeux').getByRole('button', { name: /Alpha Quest/ }).first().click();
-      await page.getByRole('tab', { name: 'Sorties' }).click(); // la fiche s'ouvre sur « À propos » (description) ; le report est dans « Sorties »
-      if (!(await page.locator('.fiche__report', { hasText: 'Reporté du 2/6 au 15/7' }).count())) signaler(`${taille} ${theme} · actualiser`, 'la fiche ne dit pas « Reporté du 2/6 au 15/7 »', []);
+      // Le report est dans l'en-tête de la fiche : visible dès l'ouverture, quel que soit l'onglet (la fiche s'ouvre sur « À propos »).
+      try { await page.locator('.fiche__report', { hasText: 'Reporté du 2/6 au 15/7' }).waitFor({ timeout: 4000 }); } catch { signaler(`${taille} ${theme} · actualiser`, 'la fiche ne dit pas « Reporté du 2/6 au 15/7 »', []); }
     }],
     ['Actualiser · jeu figé', async () => {
       await fermerTout();
