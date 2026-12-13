@@ -6,7 +6,7 @@ import { jaquetteDe } from '../lib/igdb.js'
 import { couleurDe } from '../lib/plateformes.js'
 import { aujourdhuiParis, texteDate } from '../lib/dates.js'
 
-function Carte({ entree, maintenant, onOuvrir, indice }) {
+function Carte({ entree, maintenant, onOuvrir }) {
   const { jeu, ligne } = entree
   const jourJ = ligne.date === aujourdhuiParis(maintenant)
   const url = jaquetteDe(jeu, 'cover_big')
@@ -27,7 +27,7 @@ function Carte({ entree, maintenant, onOuvrir, indice }) {
         {/* Billet : la feuille d'éphéméride à gauche (décorative, la date complète en lettres est lue en texte masqué), le compte à rebours
             en tuiles à droite ; sous un écran étroit ou à texte agrandi, les tuiles passent sous la feuille. */}
         <span className="billet">
-          <Ephemeride iso={ligne.date} maintenant={maintenant} bandeau={bandeau} variante={indice} />
+          <Ephemeride iso={ligne.date} maintenant={maintenant} bandeau={bandeau} />
           <span className="cache">{texteDate(ligne)}</span>
           <span className="billet__reste">
             {/* Le jour J, plus de compte à rebours : « Sort aujourd'hui » à sa place. */}
@@ -78,7 +78,7 @@ export default function Hero({ sorties, maintenant, onOuvrir, onHorsEcran }) {
   return (
     <section ref={racine} className={`hero${sorties.length > 1 ? ' hero--plusieurs' : ''}`} aria-label="Prochaines sorties">
       <ul ref={piste} className="hero__piste" tabIndex={0} onScroll={surDefilement}>
-        {sorties.map((e, i) => <Carte key={`${e.jeu.source}:${e.jeu.igdbId}`} entree={e} maintenant={maintenant} onOuvrir={onOuvrir} indice={i} />)}
+        {sorties.map((e) => <Carte key={`${e.jeu.source}:${e.jeu.igdbId}`} entree={e} maintenant={maintenant} onOuvrir={onOuvrir} />)}
       </ul>
       {sorties.length > 1 && (
         <button type="button" className="hero__compteur" aria-label={`Sortie suivante : ${indice + 1}/${sorties.length}`} onClick={() => aller((indice + 1) % sorties.length)}>

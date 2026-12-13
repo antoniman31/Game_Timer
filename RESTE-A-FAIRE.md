@@ -99,5 +99,5 @@
 - Flux calendrier `.ics` des sorties suivies.
 - Import de la liste de souhaits Steam.
 
-8duodecies. **Héros : feuille d'éphéméride et tuiles** (12/12/2026) : à regarder sur le S26 et le PC, en sombre et en clair, avec le texte au maximum : la feuille et les tuiles passent-elles sous le titre sans déborder (360 et 206 px) ? Le coin déchiré se lit-il ? Les couleurs chaudes (ardoise, ambre, orange, rouge-orangé, rouge) se distinguent-elles ? Palette mesurée (4,5:1 au moins) mais jamais vue sur l'appareil réel. Le bandeau neutre (plusieurs consoles) est un gris sombre `--feuille-neutre`.
+8duodecies. **Héros : feuille d'éphéméride et tuiles** (12/12/2026) : à regarder sur le S26 et le PC, en sombre et en clair, avec le texte au maximum : la feuille et les tuiles passent-elles sous le titre sans déborder (360 et 206 px) ? La feuille réduite reste-t-elle lisible, avec et sans l'année ? Les couleurs chaudes (ardoise, ambre, orange, rouge-orangé, rouge) se distinguent-elles ? Palette mesurée (4,5:1 au moins) mais jamais vue sur l'appareil réel. Le bandeau neutre (plusieurs consoles) est un gris sombre `--feuille-neutre`.
 8undecies. **Fait le 12/12/2026** (voir le journal) : le compte à rebours coupé à 206 px dans le héros et les lignes passe maintenant à la ligne ; reste à le regarder sur le S26 avec le texte au maximum.
