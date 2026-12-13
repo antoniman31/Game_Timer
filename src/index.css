@@ -7,6 +7,15 @@
   src: url('/fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
 }
 
+/* Pixelify Sans (graisse 700), embarquée de la même façon : le titre de l'en-tête est la seule chose qui s'en sert. Licence : public/fonts/OFL.txt. */
+@font-face {
+  font-family: 'Pixelify Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/pixelify-sans-latin-700-normal.woff2') format('woff2');
+}
+
 /* Jetons : aucune couleur, taille ni espacement en dur plus bas. Le sombre est le thème de départ, le clair le remplace. */
 :root, :root[data-theme='sombre'] {
   color-scheme: dark;
@@ -87,7 +96,9 @@ body {
 .entete__logo-img--clair { display: none; }
 :root[data-theme='clair'] .entete__logo-img--sombre { display: none; }
 :root[data-theme='clair'] .entete__logo-img--clair { display: block; }
-.entete h1 { margin: 0; min-width: 0; font-family: var(--police-marque); font-size: 1.5rem; letter-spacing: 0.04em; text-transform: uppercase; }
+/* Titre en police rétro (choix d'Antoni, maquette D du 13/12/2026) : « Game_Timer » tel quel, sans capitales forcées. Le « _ » prend l'accent. */
+.entete h1 { margin: 0; min-width: 0; font-family: 'Pixelify Sans', var(--police-marque); font-weight: 700; font-size: 1.625rem; letter-spacing: 0.01em; }
+.entete__us { color: var(--accent); }
 /* Titre-bouton : même aspect qu'un titre, zone tactile de 48 px. Quand titre et boutons ne tiennent plus côte à côte (zoom ou texte à 200 %),
    les boutons passent sous le titre, à droite, au lieu d'écraser les lettres. */
 .entete__marque { display: flex; align-items: center; gap: var(--e-3); min-height: var(--tap); max-width: 100%; padding: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; color: inherit; background: none; border: 0; border-radius: var(--r-m); cursor: pointer; }

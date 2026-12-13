@@ -321,7 +321,7 @@ export default function App() {
               <img className="entete__logo-img entete__logo-img--sombre" src={`${import.meta.env.BASE_URL}entete-sombre.png`} alt="" width="36" height="36" />
               <img className="entete__logo-img entete__logo-img--clair" src={`${import.meta.env.BASE_URL}entete-clair.png`} alt="" width="36" height="36" />
             </span>
-            <span>Game Timer</span>
+            <span>Game<span className="entete__us">_</span>Timer</span>
           </button>
         </h1>
         {/* Actualiser est dans l'en-tête, à gauche de « Ajouter un jeu » ; sur Sortis il n'y a que lui. */}

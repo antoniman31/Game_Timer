@@ -350,6 +350,15 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     if (m.images.length !== 1 || !m.images[0].src.endsWith(attendu)) signaler(`${taille} ${theme} · ${etape}`, `logo d'en-tête : ${m.images.map((i) => i.src).join(', ') || 'aucune image visible'} (attendu : une seule image, ${attendu})`, []);
     else if (!m.images[0].charge || m.images[0].largeur !== 36) signaler(`${taille} ${theme} · ${etape}`, `logo d'en-tête ${attendu} : chargé ${m.images[0].charge}, ${m.images[0].largeur} px de large (attendu : chargé, 36 px)`, []);
   };
+  // Titre de l'en-tête : « Game_Timer » écrit tel quel (pas de capitales forcées), en Pixelify Sans, et la police est vraiment chargée
+  // (sinon le navigateur retomberait en silence sur la police de secours).
+  const titreEntete = async (etape) => {
+    const m = await page.evaluate(async () => { await document.fonts.ready; const t = document.querySelector('.entete__marque > span:not(.entete__logo)');
+      return { texte: t ? t.innerText : '', famille: t ? getComputedStyle(t).fontFamily : '', chargee: document.fonts.check('700 26px "Pixelify Sans"') }; });
+    if (m.texte !== 'Game_Timer') signaler(`${taille} ${theme} · ${etape}`, `titre d'en-tête « ${m.texte} » (attendu : « Game_Timer »)`, []);
+    else if (!m.famille.includes('Pixelify Sans')) signaler(`${taille} ${theme} · ${etape}`, `titre d'en-tête en ${m.famille} (attendu : Pixelify Sans)`, []);
+    else if (!m.chargee) signaler(`${taille} ${theme} · ${etape}`, 'police Pixelify Sans non chargée', []);
+  };
   const exigerAucun = async (etape, sel) => { const n = await page.locator(sel).count(); if (n) signaler(`${taille} ${theme} · ${etape}`, `${n} élément(s) ${sel} alors qu'il ne devrait y en avoir aucun`, []); };
   const exigerAuMoins = async (etape, sel) => { if (!(await page.locator(sel).count())) signaler(`${taille} ${theme} · ${etape}`, `aucun élément ${sel}`, []); };
   const modeSortis = (m, attendus) => async () => {
@@ -376,6 +385,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await jaquetteDeLigne('À venir · liste');
       await jaquetteDuHero('À venir · liste');
       await logoEntete('À venir · liste');
+      await titreEntete('À venir · liste');
       // Héros : feuille d'éphéméride (mois, jour de la semaine, jour du mois ; l'année est absente puisque la sortie est dans l'année en cours)
       // et tuiles du compte à rebours, trois au plus, secondes comprises seulement sous 24 h (Alpha Quest sort dans 12 h).
       await exigerTextes('À venir · héros', '.hero .eph__mois', ['JUIN']);
