@@ -259,6 +259,28 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
   .fiche__titre { order: 3; flex: 1 1 100%; }
   .fiche__tete > .bouton--icone { margin-left: auto; }
 }
+/* Affiche (demande d'Antoni, 13/12/2026) : avec une jaquette, l'en-tête devient une affiche centrée de 168 px sur un fond tiré de la même
+   image, floutée. Elle ne s'applique que s'il y a la place : fiche d'au moins 16 rem de large (requête de conteneur, qui suit le texte
+   agrandi) et écran d'au moins 650 px de haut, faute de quoi l'en-tête compact d'avant reste (jaquette de 64 px) et le contenu garde la place.
+   Seuil : l'affiche mesure 340 px, les onglets 49 px, plus 2 × 12 px d'écart et 16 px de marge basse, soit 429 px avant le contenu ; la
+   fiche mesure la hauteur de l'écran moins 16 px. Pour garder au moins 200 px de contenu (mon choix : environ quatre lignes de texte et
+   un bouton), il faut 429 + 200 + 16 = 645 px, arrondis à 650 px. Elle ne rétrécit jamais (`flex: none`) : mesurée à 700 px d'écran
+   sans cela, elle tombait à 311 px et rognait son titre. */
+.fiche__fond { display: none; }
+@container (min-width: 16rem) {
+  @media (min-height: 650px) {
+    .fiche__tete.fiche__tete--affiche { position: relative; flex: none; flex-direction: column; flex-wrap: nowrap; align-items: center; text-align: center; overflow: hidden;
+      margin: calc(-1 * var(--e-4)) calc(-1 * var(--e-4)) 0; padding: var(--e-5) var(--e-4) var(--e-3); }
+    /* Ordre d'empilement : fond flou (0), fondu vers la couleur du panneau (1), contenu (2). Sans `z-index`, l'image, venue après le `::before`
+       dans le DOM, passait par-dessus le fondu et le titre se lisait mal en thème clair. */
+    .fiche__tete--affiche::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(rgb(0 0 0 / 0.35), var(--panel) 75%); }
+    .fiche__tete--affiche > * { position: relative; z-index: 2; }
+    .fiche__tete--affiche .fiche__fond { display: block; position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(22px); transform: scale(1.3); }
+    .fiche__tete--affiche .jaquette { width: 168px; box-shadow: 0 10px 28px rgb(0 0 0 / 0.55); }
+    .fiche__tete--affiche > .bouton--icone { position: absolute; top: var(--e-2); right: var(--e-2); margin: 0; }
+    .fiche__tete--affiche .fiche__titre { order: 0; flex: none; width: 100%; }
+  }
+}
 
 /* Navigation : barre du bas sur téléphone, rail à gauche dès 600 px (même schéma que Bricks_List). */
 .nav { position: fixed; z-index: 10; inset: auto 0 0 0; display: flex; padding-bottom: env(safe-area-inset-bottom); background: var(--panel); border-top: 1px solid var(--line); }

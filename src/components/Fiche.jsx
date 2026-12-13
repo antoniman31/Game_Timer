@@ -103,7 +103,9 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
   const message = proche ? texteMessage(prochainMessage(proche.date, maintenant), maintenant) : ''
   const autres = prevue ? parConsole.filter((l) => l.cles[0] !== prevue).map((l) => `${l.cles[0]} ${libelleDate(l, maintenant)}`) : []
   const report = texteReport(jeu, maintenant)
-  const url = jaquetteDe(jeu, 'cover_big')
+  // `cover_big_2x` (528 px de large, mesuré) et non `cover_big` (264 px) : la jaquette de l'en-tête s'affiche à 168 px CSS, soit 500 px et plus
+  // sur un écran dense, où la petite taille serait floue. Le zoom garde la taille 1080p.
+  const url = jaquetteDe(jeu, 'cover_big_2x')
   // IGDB propose une taille « 1080p » (1920 × 1080, doc « Images ») : la jaquette y est rendue à 1080 px de haut. Les autres sources n'ont qu'une image.
   const urlGrande = jaquetteDe(jeu, '1080p')
 
@@ -119,7 +121,10 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
   return (
     <dialog ref={ref} className="fiche" aria-labelledby="t-fiche" onClose={onFermer} onClick={(e) => { if (e.target === ref.current) onFermer() }}>
       <div className="fiche__contenu">
-        <div className="fiche__tete">
+        <div className={`fiche__tete${url ? ' fiche__tete--affiche' : ''}`}>
+          {/* Fond de l'affiche : la même image, floutée par le CSS. Une <img> et non un `url()` dans une variable CSS : l'adresse vient du
+              stockage ou du réseau, elle ne doit jamais être recopiée dans du CSS. Masquée tant que la mise en page compacte s'applique. */}
+          {url && <img className="fiche__fond" src={url} alt="" aria-hidden="true" />}
           {url ? (
             <button type="button" className="jaquette jaquette--bouton" aria-label="Agrandir la jaquette" onClick={() => setZoom(true)}><img src={url} alt="" /></button>
           ) : <div className="jaquette" />}
