@@ -126,6 +126,7 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
           <div className="fiche__titre">
             <h2 id="t-fiche">{jeu.titre}</h2>
             {proche && <p className="fiche__compte">{libelleDate(proche, maintenant)} · <Compteur iso={proche.date} maintenant={maintenant} /></p>}
+            {report && <p className="fiche__report">{report}</p>}
             {jeu.horsMachines && <p className="dim">Hors de tes machines</p>}
             {jeu.source === 'manuel' && <p className="dim">Ajouté à la main</p>}
             {jeu.modifie && <p className="dim">Dates figées : IGDB ne les écrase plus.</p>}
@@ -141,7 +142,6 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
           {jeu.fiche ? <FicheInfos fiche={jeu.fiche} /> : <p className="dim">Pas de description pour ce jeu. Ajoute-en une depuis Gérer › Modifier › Compléter la fiche.</p>}
         </div>
         <div role="tabpanel" id="panneau-sorties" aria-labelledby="onglet-sorties" className="fiche__panneau" hidden={onglet !== 'sorties'}>
-          {report && <p className="fiche__report">{report}</p>}
           {cles.length > 1 && (
             <div className="fiche__prevue">
               <h3 id="t-prevue">Console prévue</h3>

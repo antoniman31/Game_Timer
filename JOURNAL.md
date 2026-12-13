@@ -462,3 +462,11 @@ Demandé par Antoni (maquettes D3, K2, S4 puis éphéméride, vieux papier, coin
 - Demande d'Antoni (capture S26, zone entourée) : la grille des 14 prochains jours de la fiche, avec son titre « Prochaine sortie : … », ne sert à rien. Il a ensuite précisé de garder la ligne « Prochain message Discord : … » : elle reste dans l'onglet Sorties, sous les lignes de dates.
 - Retirés faute d'appelant : le composant `Frise`, `frise14` (`dates.js`), les règles CSS de la grille et son test. `prochainMessage` et `texteMessage` restent.
 - Vérifié : lint, tests (278 : celui de `frise14` en moins), `verif:ui`. Rien n'a été regardé sur le S26 ni le PC.
+
+### Fiche : la phrase de report passe dans l'en-tête — 13/12/2026
+
+- Constat : depuis l'ordre À propos, Sorties, Gérer, la fiche s'ouvre sur À propos, et la phrase « Reporté du 2/6 au 15/7 » (dans Sorties) n'était plus visible à l'ouverture. Antoni a choisi de la remonter sous le titre.
+- Elle s'affiche maintenant dans l'en-tête fixe, quel que soit l'onglet. Le bloc « Dates figées » et son bouton « Reprendre les dates d'IGDB » restent dans Sorties ; l'en-tête garde sa note « Dates figées : IGDB ne les écrase plus ».
+- `verif:ui` vérifie que la phrase est visible à l'ouverture (et non plus seulement présente dans la page).
+- Défaut révélé à 206 px (zoom 200 %) en vérifiant cette visibilité : la colonne du titre tombait à 0 px de large entre la jaquette et la croix (une lettre par ligne, texte coupé par le bord de la fiche). Sous 20 rem, le titre passe maintenant sous la jaquette et la croix, sur toute la largeur. Ce défaut existait déjà pour le titre et la date, la phrase de report l'a rendu visible.
+- Vérifié : lint, tests, `verif:ui`. Rien n'a été regardé sur le S26 ni le PC.

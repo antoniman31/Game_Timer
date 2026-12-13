@@ -238,6 +238,13 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .image-grande__fermer { position: absolute; top: max(var(--e-3), env(safe-area-inset-top, 0px)); right: max(var(--e-3), env(safe-area-inset-right, 0px)); }
 .fiche__tete { display: flex; gap: var(--e-3); align-items: flex-start; }
 .fiche__tete h2 { margin: 0; overflow-wrap: anywhere; }
+/* Zoom ou texte à 200 % : la colonne du titre tombait à 0 px de large entre la jaquette et la croix (une lettre par ligne, texte coupé par
+   le bord). Étroit, le titre passe sous la jaquette et la croix, sur toute la largeur. */
+@media (max-width: 20rem) {
+  .fiche__tete { flex-wrap: wrap; }
+  .fiche__titre { order: 3; flex: 1 1 100%; }
+  .fiche__tete > .bouton--icone { margin-left: auto; }
+}
 
 /* Navigation : barre du bas sur téléphone, rail à gauche dès 600 px (même schéma que Bricks_List). */
 .nav { position: fixed; z-index: 10; inset: auto 0 0 0; display: flex; padding-bottom: env(safe-area-inset-bottom); background: var(--panel); border-top: 1px solid var(--line); }
