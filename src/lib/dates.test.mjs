@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ajouterJours, decomposer, minuitParis, joursRestants, aujourdhuiParis, ajouterMois, moisEtJours, texteDate, aCompteARebours, dateRetenue, compteur, periodeHorloge, frise14, jourValide, jalon, dateNumerique, libelleDate, ilYa, repereVague, feuille, unites } from './dates.js';
+import { ajouterJours, decomposer, minuitParis, joursRestants, aujourdhuiParis, ajouterMois, moisEtJours, texteDate, aCompteARebours, dateRetenue, compteur, periodeHorloge, jourValide, jalon, dateNumerique, libelleDate, ilYa, repereVague, feuille, unites } from './dates.js';
 
 const iso = (s) => Date.parse(s);
 
@@ -114,16 +114,6 @@ test('horloge : une seconde seulement si une carte est à moins de 24 h', () => 
   assert.equal(periodeHorloge([cible], maintenant), 1000);
   assert.equal(periodeHorloge([cible], minuitParis(cible) - 2 * J), 60000);
   assert.equal(periodeHorloge([], maintenant), 60000);
-});
-
-test('frise : 14 cases, jour de sortie marqué, rien au-delà', () => {
-  const maintenant = minuitParis('2027-06-10') + H;
-  const f = frise14('2027-06-15', maintenant);
-  assert.equal(f.length, 14);
-  assert.deepEqual(f.filter((c) => c.sortie).map((c) => c.decalage), [5]);
-  assert.equal(frise14('2027-06-23', maintenant)[13].sortie, true, '13 jours : dernière case');
-  assert.equal(frise14('2027-06-24', maintenant), null);
-  assert.equal(frise14('2027-06-09', maintenant), null);
 });
 
 test('tuiles : décomposition du temps restant, null une fois la sortie passée', () => {

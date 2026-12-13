@@ -456,3 +456,9 @@ Demandé par Antoni (maquettes D3, K2, S4 puis éphéméride, vieux papier, coin
 - Worker : `lignesCourantes` (message de 5 h 30) ne suit que la console prévue. Aucune route ajoutée ; la copie de liste garde le champ (`pourRelais` ne le retire pas). Un client plus ancien qui réécrit la copie sans le champ le fait simplement disparaître côté Discord.
 - Fiche : à l'ouverture sur À propos quand le jeu a une description, sur Sorties sinon (un message d'aide avant la date serait un clic perdu). Segments passe à la grille au-delà de quatre options.
 - Vérifié : tests écrits avant le code et vus échouer (lignes, liste, Sortis, héros, Discord) ; `verif:ui` complet avec trois étapes de plus. Rien n'a été regardé sur le S26 ni le PC.
+
+### Fiche : frise des 14 jours retirée — 13/12/2026
+
+- Demande d'Antoni (capture S26, zone entourée) : la grille des 14 prochains jours de la fiche, avec son titre « Prochaine sortie : … », ne sert à rien. Il a ensuite précisé de garder la ligne « Prochain message Discord : … » : elle reste dans l'onglet Sorties, sous les lignes de dates.
+- Retirés faute d'appelant : le composant `Frise`, `frise14` (`dates.js`), les règles CSS de la grille et son test. `prochainMessage` et `texteMessage` restent.
+- Vérifié : lint, tests (278 : celui de `frise14` en moins), `verif:ui`. Rien n'a été regardé sur le S26 ni le PC.

@@ -201,7 +201,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .annulation { position: sticky; bottom: calc(var(--barre-basse) + var(--e-4) + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); margin-top: var(--e-4); padding: var(--e-2) var(--e-3); background: var(--panel); border: 1px solid var(--accent); border-radius: var(--r-m); }
 .bouton:disabled { opacity: 0.5; cursor: not-allowed; }
 
-/* Onglets, grille, fiche, frise. */
+/* Onglets, grille, fiche. */
 /* minmax(0, 1fr) : sans lui la colonne prend la largeur du contenu et pousse la page hors de l'écran (texte à 200 % ou zoom). */
 .barre-vue { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); margin-bottom: var(--e-3); }
 .grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-3); }
@@ -238,10 +238,6 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .image-grande__fermer { position: absolute; top: max(var(--e-3), env(safe-area-inset-top, 0px)); right: max(var(--e-3), env(safe-area-inset-right, 0px)); }
 .fiche__tete { display: flex; gap: var(--e-3); align-items: flex-start; }
 .fiche__tete h2 { margin: 0; overflow-wrap: anywhere; }
-.fiche__frise h3 { margin-top: 0; }
-.frise { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--e-1); }
-.frise__jour { display: grid; place-items: center; min-height: 2rem; font-size: 0.8125rem; font-variant-numeric: tabular-nums; background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-s); }
-.frise__jour--sortie { border: 2px solid var(--p-minutes); color: var(--p-minutes); font-weight: 700; }
 
 /* Navigation : barre du bas sur téléphone, rail à gauche dès 600 px (même schéma que Bricks_List). */
 .nav { position: fixed; z-index: 10; inset: auto 0 0 0; display: flex; padding-bottom: env(safe-area-inset-bottom); background: var(--panel); border-top: 1px solid var(--line); }
