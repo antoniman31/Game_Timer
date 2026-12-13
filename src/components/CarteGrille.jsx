@@ -3,6 +3,7 @@ import { Compteur } from './Compteur.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
 import { lignesJeu } from '../lib/lignes.js'
 import { aCompteARebours, aujourdhuiParis, compteur, dateNumerique, jalon, repereVague, texteDate } from '../lib/dates.js'
+import { detailReport, signeReport } from '../lib/actualiser.js'
 
 // Carte de la grille : jaquette avec les pastilles de console en haut à gauche et un bandeau en bas qui dit où en est la sortie : plein
 // « J-46 » + date courte pour une sortie à venir, plein vert « SORTI » + date courte pour une sortie passée, pointillé « Mars 2027 » pour
@@ -19,13 +20,17 @@ export default function CarteGrille({ jeu, machines, region, filtre, maintenant,
   const repere = exacte ? jalon(proche.date, maintenant) : null
   const passee = exacte && repere === null
   const vague = proche && !exacte ? repereVague(proche) : null
+  const signe = proche ? signeReport(jeu, proche, maintenant) : null
+  // La pastille est décorative : le changement de date est dit dans le nom accessible de la carte.
+  const dit = signe ? `, ${detailReport(jeu, maintenant).titre.toLowerCase()}` : ''
   const suite = autres > 0 ? `+${autres} console${autres > 1 ? 's' : ''}` : ''
   return (
     <li className="grille__carte">
-      <button type="button" className="grille__bouton" onClick={() => onOuvrir(jeu)} aria-label={`Ouvrir la fiche de ${jeu.titre}`}>
+      <button type="button" className="grille__bouton" onClick={() => onOuvrir(jeu)} aria-label={`Ouvrir la fiche de ${jeu.titre}${dit}`}>
         <span className="grille__jaquette">
           {url ? <img src={url} alt="" loading="lazy" /> : null}
           <span className="grille__pastilles">{cles.map((cle) => <Pastille key={cle} cle={cle} />)}</span>
+          {signe && <span className={`signe signe--${signe.sorte} grille__signe`} aria-hidden="true">{signe.court}</span>}
           {repere && <span className={`grille__bandeau palier--${compteur(proche.date, maintenant).palier}`} aria-hidden="true"><b>{repere}</b><span>{dateNumerique(proche.date, maintenant)}</span></span>}
           {passee && <span className="grille__bandeau palier--sorti" aria-hidden="true"><b>SORTI</b><span>{dateNumerique(proche.date, maintenant)}</span></span>}
           {vague && <span className={`grille__bandeau ${vague.tbd ? 'grille__bandeau--tbd' : 'grille__bandeau--vague'}`} aria-hidden="true"><b>{texteDate(proche)}</b></span>}

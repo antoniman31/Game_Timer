@@ -63,9 +63,11 @@ const jeu = (id, titre, sorties, extra = {}) => ({ igdbId: id, titre, jaquette: 
 const s = (plateforme, date, precision = 'jour', region = 'europe') => ({ plateforme, date, precision, region });
 const LISTE = [
   jeu(1, 'Alpha Quest', [s('PC', '2027-06-02'), s('Switch 2', '2027-06-02')], { fiche: { description: 'Un jeu d\'aventure long à décrire. '.repeat(8), developpeurs: ['Studio Alpha'], editeurs: ['Éditeur Beta'], modes: ['solo', 'coopératif'], serie: 'Alpha Saga', source: { nom: 'wikipedia', titre: 'Alpha Quest' } } }),
-  jeu(2, 'Bravo Racing', [s('Xbox Series X|S', '2027-06-20')]),
+  // Reporté du 5/6 au 20/6 (15 jours), constaté le 25/5 : 7 jours avant l'horloge de la vérification, donc encore signalé sur les cartes.
+  jeu(2, 'Bravo Racing', [s('PC', '2027-06-20')], { report: { plateforme: 'PC', region: 'europe', de: { date: '2027-06-05', precision: 'jour' }, vers: { date: '2027-06-20', precision: 'jour' }, le: '2027-05-25' } }),
   jeu(3, 'Charlie Tactics avec un titre vraiment très long pour vérifier le retour à la ligne', [s('PC', '2027-06-28'), s('Xbox Series X|S', '2027-07-15')]),
-  jeu(4, 'Delta Dungeon', [s('Switch 2', '2027-09-01', 'mois')]),
+  // Date redevenue vague (elle était le 20/8).
+  jeu(4, 'Delta Dungeon', [s('Switch 2', '2027-09-01', 'mois')], { report: { plateforme: 'Switch 2', region: 'europe', de: { date: '2027-08-20', precision: 'jour' }, vers: { date: '2027-09-01', precision: 'mois' }, le: '2027-05-25' } }),
   jeu(5, 'Echo Odyssey', [s('PC', '2027-10-01', 'trimestre')]),
   jeu(6, 'Foxtrot Legacy', [s('PC', '2028-01-01', 'annee')]),
   jeu(7, 'Golf Unknown', [s('Switch 2', null, 'tbd')]),
@@ -392,6 +394,9 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await exigerTextes('À venir · héros', '.hero .eph__semaine', ['MAR.', 'MER.']);
       await exigerTextes('À venir · héros', '.hero .eph__jour', ['1', '2']);
       await exigerAucun('À venir · héros', '.hero .eph__an');
+      await exigerTextes('À venir · liste', '.liste .ligne-jeu .signe', ['REPORTÉ +15 j', 'DATE VAGUE']);
+      await exigerTextes('À venir · héros', '.hero .signe', ['REPORTÉ +15 j']);
+      await exigerTextes('À venir · héros', '.hero .hero__signe s', ['5/6']);
       await exigerAucun('À venir · héros', '.hero .tuiles__liste > :nth-child(4)');
       await exigerTextes('À venir · héros', '.hero .tuile b', ['11']);
       await exigerTextes('À venir · héros', '.hero .tuile i', ['heures', 'min', 'sec']);
@@ -412,7 +417,16 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await mode('Grille')();
       await exigerTextes('À venir · grille', '.grille__bandeau b', ['J-1', 'J-27', 'J-72', 'JOUR J', 'Septembre 2027', 'T4 2027', '2028', 'TBD']);
       await exigerAuMoins('À venir · grille', '.grille__sortie .compteur');
+      await exigerTextes('À venir · grille', '.grille__signe', ['+15 j', 'vague']);
     }],
+    // Fiche d'un jeu reporté : le bandeau dit tout, la ligne de la console concernée montre l'ancienne date barrée et l'écart.
+    ['Fiche · report', async () => { await fermerTout(); await mode('Liste')(); await page.locator('.jeux').getByRole('button', { name: /Bravo Racing/ }).first().click(); await page.getByRole('tab', { name: 'Sorties' }).click();
+      await exigerTextes('Fiche · report', '.fiche .bandeau-report b', ['Reporté de 15 jours']);
+      await exigerTextes('Fiche · report', '.fiche .sorties .signe', ['+15 j']);
+      // textContent et non innerText : le mot « ancienne date » est masqué à l'œil (classe .cache), innerText le met sur une autre ligne.
+      const barrees = (await page.locator('.fiche .sorties s').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim());
+      if (!barrees.includes('ancienne date 5/6')) signaler(`${taille} ${theme} · Fiche · report`, `« ancienne date 5/6 » absent de .fiche .sorties s (trouvé : ${barrees.join(', ') || 'rien'})`, []);
+      await fermerTout(); }],
     ['À venir · console', async () => { await mode('Console')(); const proposes = await choixAffichage().getByRole('radio').allInnerTexts();
       if (proposes.join('|') !== 'Liste|Grille|Console') signaler(`${taille} ${theme} · affichage`, `boutons proposés : ${proposes.join(', ')} (attendus : Liste, Grille, Console)`, []); }],
     // Troisième carte du héros : sa hauteur diffère de la première, la piste doit la suivre.
@@ -462,7 +476,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await page.getByRole('button', { name: 'OK', exact: true }).click();
       await page.locator('.jeux').getByRole('button', { name: /Alpha Quest/ }).first().click();
       // Le report est dans l'en-tête de la fiche : visible dès l'ouverture, quel que soit l'onglet (la fiche s'ouvre sur « À propos »).
-      try { await page.locator('.fiche__report', { hasText: 'Reporté du 2/6 au 15/7' }).waitFor({ timeout: 4000 }); } catch { signaler(`${taille} ${theme} · actualiser`, 'la fiche ne dit pas « Reporté du 2/6 au 15/7 »', []); }
+      try { await page.locator('.fiche .bandeau-report', { hasText: '2/6 → 15/7' }).waitFor({ timeout: 4000 }); } catch { signaler(`${taille} ${theme} · actualiser`, 'le bandeau de la fiche ne dit pas « 2/6 → 15/7 »', []); }
     }],
     ['Actualiser · jeu figé', async () => {
       await fermerTout();
@@ -478,7 +492,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     }],
     ['Actualiser · dates reprises', async () => {
       await page.getByRole('button', { name: "Reprendre les dates d'IGDB" }).click();
-      try { await page.locator('.fiche__report', { hasText: 'Reporté du 2/6 au 15/7' }).waitFor({ timeout: 4000 }); } catch { signaler(`${taille} ${theme} · actualiser`, 'après « Reprendre », la fiche ne montre pas le report', []); }
+      try { await page.locator('.fiche .bandeau-report', { hasText: '2/6 → 15/7' }).waitFor({ timeout: 4000 }); } catch { signaler(`${taille} ${theme} · actualiser`, 'après « Reprendre », le bandeau de la fiche ne montre pas le report', []); }
       await page.unroute(IGDB_JEUX);
       await fermerTout();
       await page.evaluate(([l]) => localStorage.setItem('gt_v1', JSON.stringify(l)), [LISTE]);

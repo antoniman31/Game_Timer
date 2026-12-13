@@ -4,11 +4,13 @@ import { Compteur, Tuiles } from './Compteur.jsx'
 import Ephemeride from './Ephemeride.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
 import { couleurDe } from '../lib/plateformes.js'
-import { aujourdhuiParis, texteDate } from '../lib/dates.js'
+import { aujourdhuiParis, libelleDate, texteDate } from '../lib/dates.js'
+import { signeReport } from '../lib/actualiser.js'
 
 function Carte({ entree, maintenant, onOuvrir }) {
   const { jeu, ligne } = entree
   const jourJ = ligne.date === aujourdhuiParis(maintenant)
+  const signe = signeReport(jeu, ligne, maintenant)
   const url = jaquetteDe(jeu, 'cover_big_2x')
   // Trait du bas : la couleur de la console quand la sortie n'en a qu'une, un trait neutre quand plusieurs consoles se la partagent.
   const seule = ligne.cles.length === 1
@@ -23,6 +25,7 @@ function Carte({ entree, maintenant, onOuvrir }) {
         <div className="hero__tete">
           <button type="button" className="lien-etire hero__titre" onClick={() => onOuvrir(jeu)} aria-label={`Ouvrir la fiche de ${jeu.titre}`}>{jeu.titre}</button>
           <span className="ligne__pastilles">{ligne.cles.map((cle) => <Pastille key={cle} cle={cle} />)}</span>
+          {signe && <span className="hero__signe"><span className={`signe signe--${signe.sorte}`}>{signe.libelle}</span><span className="dim">était le <s>{libelleDate(signe.de, maintenant)}</s></span></span>}
         </div>
         {/* Billet : la feuille d'éphéméride à gauche (décorative, la date complète en lettres est lue en texte masqué), le compte à rebours
             en tuiles à droite ; sous un écran étroit ou à texte agrandi, les tuiles passent sous la feuille. */}

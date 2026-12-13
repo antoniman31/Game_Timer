@@ -47,6 +47,9 @@ export function minuitParis(iso) {
 // J-N en jours civils de Paris : 0 le jour même, négatif une fois passé.
 export const joursRestants = (iso, maintenantMs) => numeroJour(iso) - numeroJour(aujourdhuiParis(maintenantMs));
 
+// Jours civils entre deux dates (négatif si `vers` est avant `de`) : « reporté de 43 jours ». Jamais des millisecondes divisées par 24 h.
+export const joursEntre = (de, vers) => numeroJour(vers) - numeroJour(de);
+
 // Ajoute des jours civils (sans passer par des millisecondes, donc sans glisser d'un jour les nuits de changement d'heure).
 export function ajouterJours(iso, n) {
   const { a, m, j } = civil(iso);

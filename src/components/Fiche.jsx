@@ -9,7 +9,7 @@ import { lignesJeu } from '../lib/lignes.js'
 import { consoleRetenue } from '../lib/plateformes.js'
 import { prochainMessage, texteMessage } from '../lib/agenda.js'
 import { chargerJeux } from '../lib/api.js'
-import { texteReport } from '../lib/actualiser.js'
+import { detailReport, signeReport } from '../lib/actualiser.js'
 import { aCompteARebours, aujourdhuiParis, libelleDate, nomRegion } from '../lib/dates.js'
 
 const LIENS = { wikipedia: (t) => `https://fr.wikipedia.org/wiki/${encodeURIComponent(t.replace(/ /g, '_'))}` }
@@ -102,7 +102,7 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
   const proche = candidates.sort((a, b) => a.date.localeCompare(b.date))[0]
   const message = proche ? texteMessage(prochainMessage(proche.date, maintenant), maintenant) : ''
   const autres = prevue ? parConsole.filter((l) => l.cles[0] !== prevue).map((l) => `${l.cles[0]} ${libelleDate(l, maintenant)}`) : []
-  const report = texteReport(jeu, maintenant)
+  const report = detailReport(jeu, maintenant)
   // `cover_big_2x` (528 px de large, mesuré) et non `cover_big` (264 px) : la jaquette de l'en-tête s'affiche à 168 px CSS, soit 500 px et plus
   // sur un écran dense, où la petite taille serait floue. Le zoom garde la taille 1080p.
   const url = jaquetteDe(jeu, 'cover_big_2x')
@@ -131,7 +131,7 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
           <div className="fiche__titre">
             <h2 id="t-fiche">{jeu.titre}</h2>
             {proche && <p className="fiche__compte">{libelleDate(proche, maintenant)} · <Compteur iso={proche.date} maintenant={maintenant} /></p>}
-            {report && <p className="fiche__report">{report}</p>}
+            {report && <div className={`bandeau-report bandeau-report--${report.sorte}`}><b>{report.titre}</b><span>{report.detail}</span></div>}
             {jeu.horsMachines && <p className="dim">Hors de tes machines</p>}
             {jeu.source === 'manuel' && <p className="dim">Ajouté à la main</p>}
             {jeu.modifie && <p className="dim">Dates figées : IGDB ne les écrase plus.</p>}
@@ -157,7 +157,7 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
             </div>
           )}
           <ul className="sorties">
-            {parConsole.map((l) => <LigneSortie key={l.cles[0]} ligne={l} maintenant={maintenant} />)}
+            {parConsole.map((l) => <LigneSortie key={l.cles[0]} ligne={l} maintenant={maintenant} signe={signeReport(jeu, l, maintenant, { duree: Infinity })} />)}
           </ul>
           {message && <p className="dim">Prochain message Discord : {message}</p>}
           {jeu.modifie && jeu.source === 'igdb' && <DatesFigees jeu={jeu} relais={relais} maintenant={maintenant} onReprendre={onReprendre} />}

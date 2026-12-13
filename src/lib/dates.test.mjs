@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ajouterJours, decomposer, minuitParis, joursRestants, aujourdhuiParis, ajouterMois, moisEtJours, texteDate, aCompteARebours, dateRetenue, compteur, periodeHorloge, jourValide, jalon, dateNumerique, libelleDate, ilYa, repereVague, feuille, unites } from './dates.js';
+import { ajouterJours, decomposer, minuitParis, joursRestants, aujourdhuiParis, ajouterMois, moisEtJours, texteDate, aCompteARebours, dateRetenue, compteur, periodeHorloge, jourValide, jalon, dateNumerique, libelleDate, ilYa, repereVague, feuille, unites, joursEntre } from './dates.js';
 
 const iso = (s) => Date.parse(s);
 
@@ -276,4 +276,12 @@ test('unites : au plus trois tuiles, et null une fois la sortie passée ou pour 
   for (const cible of ['2027-12-25', '2027-06-20', '2027-06-04', '2027-06-02']) assert.ok(unites(cible, iso('2027-06-01T10:00:00Z')).tuiles.length <= 3);
   assert.equal(unites('2027-06-01', iso('2027-06-01T10:00:00Z')), null);
   assert.equal(unites('n\'importe quoi', iso('2027-06-01T10:00:00Z')), null);
+});
+
+test('joursEntre compte des jours civils, sans glisser les nuits de changement d\'heure', () => {
+  assert.equal(joursEntre('2027-02-12', '2027-03-05'), 21);
+  assert.equal(joursEntre('2027-03-05', '2027-02-12'), -21);
+  assert.equal(joursEntre('2027-06-02', '2027-06-02'), 0);
+  assert.equal(joursEntre('2027-03-27', '2027-03-29'), 2); // nuit du passage à l'heure d'été (28/3/2027, 23 h dans la journée)
+  assert.equal(joursEntre('2027-10-30', '2027-11-01'), 2); // nuit du passage à l'heure d'hiver (31/10/2027, 25 h dans la journée)
 });
