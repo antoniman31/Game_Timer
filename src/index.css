@@ -305,6 +305,8 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .maj p { margin: 0; }
 .maj p + p { margin-top: var(--e-1); }
 .fiche__report { margin: 0; font-weight: 600; }
+.fiche__prevue { display: grid; gap: var(--e-1); }
+.fiche__prevue h3, .fiche__prevue p { margin: 0; }
 .fiche__igdb { display: grid; gap: var(--e-2); }
 .fiche__igdb h3, .fiche__igdb p { margin: 0; }
 .bouton--filtres .compte { position: absolute; top: calc(-1 * var(--e-1)); right: calc(-1 * var(--e-1)); }
@@ -454,6 +456,10 @@ input[type='file'] { font-size: 1rem; }
 /* Avec une icône par option (affichage, façon d'ajouter) : l'icône passe au-dessus du libellé, et la barre passe à la ligne en grille quand quatre segments
    ne tiennent plus (206 px, texte à 200 %). Les segments se touchent (une seule commande découpée, comme le thème) : le filet est la bordure haute et
    gauche de chaque segment, décalée de 1 px sous le bord de la barre, qui la rogne (overflow: hidden). */
+/* Plus de quatre options sans icône (console prévue d'un jeu sur beaucoup de machines) : même grille qui passe à la ligne, libellé seul. */
+.segments--grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); }
+.segments--grille .segment { margin: -1px 0 0 -1px; border-top: 1px solid var(--bordure-champ); border-left: 1px solid var(--bordure-champ); }
+.segments--grille .segment:first-child { border-left: 1px solid var(--bordure-champ); }
 .segments--icones { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr)); }
 .segments--icones .segment { flex-direction: column; gap: 2px; padding: var(--e-1); margin: -1px 0 0 -1px; border-top: 1px solid var(--bordure-champ); border-left: 1px solid var(--bordure-champ); line-height: 1.2; font-size: 0.875rem; }
 .segments--icones .segment:first-child { border-left: 1px solid var(--bordure-champ); }

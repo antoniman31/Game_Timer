@@ -44,3 +44,28 @@ test('la carte montre la prochaine sortie exacte, puis une date vague, puis la p
   assert.deepEqual(resumerLignes([passee, l('2027-05-20')], '2027-06-01'), { ligne: l('2027-05-20'), plus: 1 });
   assert.deepEqual(resumerLignes([], '2027-06-01'), { ligne: null, plus: 0 });
 });
+
+// --- Console d'achat prévue (consolePrevue) ---
+const jeuPlusieurs = { source: 'igdb', horsMachines: false, sorties: [s('Switch 2', '2027-03-12'), s('PC', '2027-05-20'), s('Xbox Series', null, 'tbd')] };
+
+test('console prévue : le jeu n\'a plus que la ligne de cette console, avec sa propre date', () => {
+  const l = lignesJeu({ ...jeuPlusieurs, consolePrevue: 'PC' }, MACHINES);
+  assert.deepEqual(l.map((x) => [x.cles, x.date]), [[['PC'], '2027-05-20']]);
+});
+
+test('console prévue sans date exacte : la carte dit sa vraie situation (TBD), pas la date d\'une autre console', () => {
+  const l = lignesJeu({ ...jeuPlusieurs, consolePrevue: 'Xbox Series' }, MACHINES);
+  assert.equal(l.length, 1);
+  assert.equal(l[0].precision, 'tbd');
+  assert.deepEqual(l[0].cles, ['Xbox Series']);
+});
+
+test('console prévue : `toutes` la met de côté (la fiche montre toutes les dates)', () => {
+  const l = lignesJeu({ ...jeuPlusieurs, consolePrevue: 'PC' }, MACHINES, { toutes: true });
+  assert.equal(l.flatMap((x) => x.cles).length, 3);
+});
+
+test('console prévue ignorée si elle n\'est plus cochée ou n\'a plus de sortie : on ne cache jamais un jeu', () => {
+  assert.equal(lignesJeu({ ...jeuPlusieurs, consolePrevue: 'PC' }, ['Switch 2', 'Xbox Series']).flatMap((x) => x.cles).length, 2);
+  assert.equal(lignesJeu({ ...jeuPlusieurs, consolePrevue: 'PS5' }, MACHINES).flatMap((x) => x.cles).length, 3);
+});

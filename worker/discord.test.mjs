@@ -169,3 +169,12 @@ test('le message d\'essai montre aussi les jeux manuels ; un jeu RAWG reste igno
   assert.match(JSON.stringify(m), /Maison/);
   assert.doesNotMatch(JSON.stringify(m), /Rawg/);
 });
+
+test('console prévue : le message ne suit que la date de la console choisie', () => {
+  const j = jeu(1, 'Alpha', [s('PC', '2027-06-30'), s('Xbox Series', '2027-08-15')], { consolePrevue: 'Xbox Series' });
+  const l = liste([j]);
+  assert.equal(aAnnoncer(l, SANS, {}, cron('2027-06-23')).evenements.length, 0, 'J-7 de la PC : pas la console choisie');
+  const r = aAnnoncer(l, SANS, {}, cron('2027-08-08'));
+  assert.equal(r.evenements.length, 1, 'J-7 de la Xbox');
+  assert.deepEqual(r.evenements[0].cles, ['Xbox Series']);
+});

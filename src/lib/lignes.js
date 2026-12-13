@@ -1,10 +1,14 @@
 // Les lignes de sortie d'un jeu : une par date, les consoles qui sortent le même jour partagent la ligne (spec 4). Seules les
 // machines cochées comptent (spec 2) ; un jeu suivi « quand même » montre toutes ses consoles.
 import { dateRetenue, aCompteARebours } from './dates.js';
+import { consoleRetenue } from './plateformes.js';
 
-export function lignesJeu(jeu, machines, { preferMonde = false, filtre = '' } = {}) {
+// `toutes` : met de côté la console d'achat prévue (la fiche montre les dates de toutes les consoles ; les cartes, une seule).
+export function lignesJeu(jeu, machines, { preferMonde = false, filtre = '', toutes = false } = {}) {
   let cles = [...new Set(jeu.sorties.map((s) => s.plateforme))];
   if (!jeu.horsMachines) cles = cles.filter((c) => machines.includes(c));
+  const prevue = toutes ? '' : consoleRetenue(jeu, cles);
+  if (prevue) cles = [prevue];
   if (filtre) cles = cles.filter((c) => c === filtre);
   const parDate = new Map();
   for (const cle of cles) {

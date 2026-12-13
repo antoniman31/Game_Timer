@@ -2,7 +2,7 @@
 // Limites relues dans la doc Discord le 09/12/2026 : contenu 2000 caractères, 10 embeds au plus, titre 256, description 4096,
 // 6000 caractères pour tous les textes d'embed d'un message ; temps relatif `<t:UNIX:R>`, couleur d'embed en entier.
 import { aujourdhuiParis, ajouterJours, dateRetenue, joursRestants, minuitParis, texteDate, aCompteARebours } from '../src/lib/dates.js';
-import { familleDe } from '../src/lib/plateformes.js';
+import { familleDe, consoleRetenue } from '../src/lib/plateformes.js';
 
 export const JALONS = [30, 7, 1, 0];
 export const LIMITES = { contenu: 2000, embeds: 10, titre: 256, description: 4096, total: 6000 };
@@ -28,9 +28,12 @@ const suivi = (jeu) => (jeu.source === 'igdb' || jeu.source === 'manuel') && !je
 const clef = (jeu, cle) => `${jeu.source}:${jeu.igdbId}|${cle}`;
 const tronquer = (t, max) => (t.length > max ? `${t.slice(0, max - 1)}…` : t);
 
-// Lignes de sortie par console cochée, avec la date retenue (région prioritaire respectée).
+// Lignes de sortie par console cochée, avec la date retenue (région prioritaire respectée). Si Antoni a choisi sa console d'achat
+// sur la fiche, seule celle-là parle : un message sur une console qu'il n'achète pas n'est que du bruit.
 function lignesCourantes(jeu, machines, preferMonde) {
-  const cles = [...new Set(jeu.sorties.map((s) => s.plateforme))].filter((c) => machines.includes(c));
+  let cles = [...new Set(jeu.sorties.map((s) => s.plateforme))].filter((c) => machines.includes(c));
+  const prevue = consoleRetenue(jeu, cles);
+  if (prevue) cles = [prevue];
   return cles.map((cle) => ({ cle, r: dateRetenue(jeu.sorties.filter((s) => s.plateforme === cle), { preferMonde }) }));
 }
 

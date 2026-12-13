@@ -16,7 +16,7 @@ export default function Segments({ nom, valeur, options, onChoisir, id, hidden }
     refs.current[j]?.focus()
   }
   return (
-    <div id={id} hidden={hidden} className={avecIcones ? 'segments segments--icones' : 'segments'} role="radiogroup" aria-label={nom}>
+    <div id={id} hidden={hidden} className={avecIcones ? 'segments segments--icones' : options.length > 4 ? 'segments segments--grille' : 'segments'} role="radiogroup" aria-label={nom}>
       {options.map((o, i) => (
         <button key={o.valeur} ref={(el) => { refs.current[i] = el }} type="button" role="radio" className="segment" aria-checked={valeur === o.valeur} tabIndex={valeur === o.valeur ? 0 : -1} onClick={() => onChoisir(o.valeur)} onKeyDown={(e) => touche(e, i)}>
           {o.icone ? <Icone nom={o.icone} taille={20} /> : valeur === o.valeur && <Icone nom="coche" taille={20} />}{o.libelle}
