@@ -476,3 +476,11 @@ Demandé par Antoni (maquettes D3, K2, S4 puis éphéméride, vieux papier, coin
 - Demande d'Antoni (capture S26, texte entouré) : le titre de section « À venir » ne sert à rien, l'onglet du bas dit déjà où l'on est. Retiré aussi sur « Sortis », pour que les deux écrans restent jumeaux.
 - Plus de `<h2>` : la section garde son nom pour les lecteurs d'écran par `aria-label` (« À venir » ou « Sortis »). Le blanc que le titre occupait disparaît avec lui, le bloc d'affichage remonte en haut de la carte.
 - Vérifié : lint, 278 tests, `verif:ui` complet, captures des deux écrans. Rien n'a été regardé sur le S26 ni le PC.
+
+### Actualiser dans l'en-tête, « Game Timer » remonte la page — 13/12/2026
+
+- Demande d'Antoni : le bouton « Actualiser » passe dans l'en-tête, à gauche de « Ajouter un jeu » ; toucher « Game Timer » remonte la page.
+- « Actualiser » est dans l'en-tête de « À venir » et de « Sortis » quand la liste n'est pas vide (comme avant, il n'est plus dans la barre « Affichage »). Sur « Sortis », il est seul à droite, sans « + ».
+- Le titre est un vrai bouton (`<h1><button>`), logo compris, de 48 px de haut : « Game Timer, remonter en haut de la page ». Le défilement est doux, sauf si le système demande de réduire les animations.
+- Place : logo, titre et deux boutons demandent 318 px, l'en-tête en offre 328 à 360 px d'écran et 308 à 340 px (mesuré). Sous 20 rem le logo s'efface ; à 200 % de zoom ou de texte, les boutons passent sous le titre. L'essai à 206 px avait écrasé le titre lettre par lettre avant que l'en-tête passe à la ligne.
+- Vérifié : les contrôles de `verif:ui` (bouton dans l'en-tête et pas dans la barre, à gauche de « Ajouter », titre qui remonte, bouton sur « Sortis ») vus échouer sur le code d'avant, puis lint, 278 tests et `verif:ui` complet. Rien n'a été regardé sur le S26 ni le PC.

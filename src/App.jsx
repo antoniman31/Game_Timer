@@ -191,6 +191,9 @@ export default function App() {
     return { ok: true }
   }
 
+  // Toucher « Game Timer » remonte la page ; en douceur, sauf si le système demande de réduire les animations.
+  const remonter = () => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+
   // Console d'achat prévue (choisie sur la fiche) : on enregistre puis on affiche ; un échec d'écriture se voit à l'écran.
   const choisirConsole = (jeu, console) => {
     const r = choisirConsolePrevue(jeux, cleJeu(jeu), console)
@@ -309,9 +312,24 @@ export default function App() {
     <>
     <main className="page" data-barre={vue === 'avenir' && heros.length > 0 && heroHorsEcran ? 'oui' : undefined}>
       <header className="entete">
-        <img className="entete__logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="36" height="36" />
-        <h1>Game Timer</h1>
-        {vue === 'avenir' && <button type="button" className="bouton bouton--plein bouton--icone entete__ajout" aria-label="Ajouter un jeu" onClick={() => setFeuille('recherche')}><Icone nom="ajouter" /></button>}
+        {/* Le titre est un bouton : il remonte la page. Le logo en fait partie (une seule cible de 48 px). */}
+        <h1>
+          <button type="button" className="entete__marque" aria-label="Game Timer, remonter en haut de la page" onClick={remonter}>
+            <img className="entete__logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="36" height="36" />
+            <span>Game Timer</span>
+          </button>
+        </h1>
+        {/* Actualiser est dans l'en-tête, à gauche de « Ajouter un jeu » ; sur Sortis il n'y a que lui. */}
+        {(vue === 'avenir' || vue === 'sortis') && (
+          <div className="entete__actions">
+            {jeux.length > 0 && (
+              <button type="button" className={`bouton bouton--icone bouton--actualiser${majEnCours ? ' bouton--charge' : ''}`} aria-busy={majEnCours}
+                aria-label={majEnCours ? 'Actualisation des dates en cours' : `Actualiser les dates${derniereMaj ? `, dernière actualisation le ${jourCourtParis(derniereMaj, maintenant)}` : ''}`}
+                onClick={() => actualiserDates()}><Icone nom="actualiser" /></button>
+            )}
+            {vue === 'avenir' && <button type="button" className="bouton bouton--plein bouton--icone" aria-label="Ajouter un jeu" onClick={() => setFeuille('recherche')}><Icone nom="ajouter" /></button>}
+          </div>
+        )}
         {vue === 'avenir' && heros.length > 0 && heroHorsEcran && <BarreHeros entree={heros[0]} maintenant={maintenant} onOuvrir={setOuvert} />}
       </header>
 
@@ -343,9 +361,6 @@ export default function App() {
                     <span className="bouton--bascule__texte"><span className="dim">Affichage :</span> <b>{libelleAffichage(mode)}</b></span>
                     <span className="bouton--bascule__chevron"><Icone nom="chevron" /></span>
                   </button>
-                  <button type="button" className={`bouton bouton--icone bouton--actualiser${majEnCours ? ' bouton--charge' : ''}`} aria-busy={majEnCours}
-                    aria-label={majEnCours ? 'Actualisation des dates en cours' : `Actualiser les dates${derniereMaj ? `, dernière actualisation le ${jourCourtParis(derniereMaj, maintenant)}` : ''}`}
-                    onClick={() => actualiserDates()}><Icone nom="actualiser" /></button>
                   {(avecTri || avecConsole) && (
                     <button type="button" className="bouton bouton--icone bouton--filtres" aria-label={nbFiltres > 0 ? `Filtres, ${nbFiltres} actif${nbFiltres > 1 ? 's' : ''}` : 'Filtres'} onClick={() => setFeuille('filtres')}>
                       <Icone nom="filtres" />{nbFiltres > 0 && <span className="compte" aria-hidden="true">{nbFiltres}</span>}

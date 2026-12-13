@@ -80,9 +80,13 @@ body {
 
 .page { max-width: 40rem; margin: 0 auto; padding: var(--e-4); padding-bottom: calc(var(--barre-basse) + var(--e-5) + env(safe-area-inset-bottom)); padding-inline: max(var(--e-4), env(safe-area-inset-left), env(safe-area-inset-right)); }
 /* En-tête collant à fond plein (comme Bricks_List) : la liste défile dessous sans transparaître ; la zone sûre du haut est respectée. */
-.entete { position: sticky; top: 0; min-height: var(--entete-hauteur); z-index: 9; display: flex; align-items: center; gap: var(--e-3); --gouttiere: max(var(--e-4), env(safe-area-inset-left), env(safe-area-inset-right)); margin: calc(var(--e-4) * -1) calc(var(--gouttiere) * -1) var(--e-3); padding: calc(var(--e-3) + env(safe-area-inset-top)) var(--gouttiere) var(--e-3); background: var(--bg); border-bottom: 1px solid var(--line); }
+.entete { position: sticky; top: 0; min-height: var(--entete-hauteur); z-index: 9; display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-3); --gouttiere: max(var(--e-4), env(safe-area-inset-left), env(safe-area-inset-right)); margin: calc(var(--e-4) * -1) calc(var(--gouttiere) * -1) var(--e-3); padding: calc(var(--e-3) + env(safe-area-inset-top)) var(--gouttiere) var(--e-3); background: var(--bg); border-bottom: 1px solid var(--line); }
 .entete__logo { flex: none; width: 36px; height: 36px; border-radius: var(--r-m); }
-.entete h1 { margin: 0; font-family: var(--police-marque); font-size: 1.5rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.entete h1 { margin: 0; min-width: 0; font-family: var(--police-marque); font-size: 1.5rem; letter-spacing: 0.04em; text-transform: uppercase; }
+/* Titre-bouton : même aspect qu'un titre, zone tactile de 48 px. Quand titre et boutons ne tiennent plus côte à côte (zoom ou texte à 200 %),
+   les boutons passent sous le titre, à droite, au lieu d'écraser les lettres. */
+.entete__marque { display: flex; align-items: center; gap: var(--e-3); min-height: var(--tap); max-width: 100%; padding: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; color: inherit; background: none; border: 0; border-radius: var(--r-m); cursor: pointer; }
+.entete__actions { margin-left: auto; flex: none; display: flex; align-items: center; gap: var(--e-2); }
 h2 { font-family: var(--police-marque); font-size: 1.125rem; margin: 0 0 var(--e-3); }
 h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4) 0 var(--e-2); color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; }
 .vide { color: var(--dim); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); padding: var(--e-5); }
@@ -277,7 +281,6 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 
 /* Écran « À venir » : héros, sélecteur d'affichage, « Par console », feuilles. */
 .bouton--icone { padding: 0; width: var(--tap); display: inline-grid; place-items: center; }
-.entete__ajout { margin-left: auto; }
 .choix--segments { display: grid; grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr)); gap: var(--e-2); }
 .choix--segments .bouton { padding: 0 var(--e-1); }
 /* Icône + libellé. Dans un sélecteur à segments l'icône passe au-dessus du libellé : quatre boutons à côté ne tiennent pas à 360 px sinon. */
@@ -299,8 +302,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .choix--segments[hidden] { display: none; }
 /* « Filtres » en icône seule sur la ligne de l'en-tête : avec son texte il passait sur une 2e ligne. La pastille de compte déborde du coin. */
 .bouton--filtres { position: relative; flex: none; margin-left: auto; }
-.bouton--actualiser { flex: none; margin-left: auto; }
-.bouton--actualiser + .bouton--filtres { margin-left: 0; }
+.bouton--actualiser { flex: none; }
 .bouton--charge svg { animation: tourner 1s linear infinite; } /* coupée par la règle « mouvement réduit » plus haut */
 @keyframes tourner { to { transform: rotate(360deg); } }
 .maj { display: flex; align-items: center; gap: var(--e-3); }
@@ -372,6 +374,12 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 @container (max-width: 18rem) {
   .barre-heros__titre, .barre-heros__titre + span { display: none; }
 }
+/* Mesuré (build, Chromium, 360 et 340 px) : logo, titre et deux boutons de 48 px demandent 318 px ; l'en-tête offre 328 px à 360 px d'écran,
+   308 px à 340 px. Sous 20 rem de contenu le logo s'efface, le titre reste ; si même cela ne tient plus (zoom ou texte à 200 %), les boutons
+   passent sous le titre. */
+@container (max-width: 20rem) {
+  .entete__logo { display: none; }
+}
 
 .par-console { display: grid; gap: var(--e-3); }
 
@@ -381,8 +389,8 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .feuille__contenu { display: grid; gap: var(--e-3); padding: var(--e-4); padding-bottom: calc(var(--e-4) + env(safe-area-inset-bottom)); }
 .feuille .recherche { margin: 0; padding: 0; background: none; border: 0; }
 .feuille h2 { margin: 0; }
-@media (hover: hover) { .barre-heros:hover, .hero__compteur:hover { box-shadow: inset 0 0 0 999px var(--survol); } }
-.barre-heros:active, .hero__compteur:active { box-shadow: inset 0 0 0 999px var(--appui); }
+@media (hover: hover) { .barre-heros:hover, .hero__compteur:hover, .entete__marque:hover { box-shadow: inset 0 0 0 999px var(--survol); } }
+.barre-heros:active, .hero__compteur:active, .entete__marque:active { box-shadow: inset 0 0 0 999px var(--appui); }
 
 /* Formulaire d'ajout et de modification : champs à 16 px (en dessous, certains navigateurs zooment à la prise de focus). */
 .champ input, .champ select { font-size: 1rem; }

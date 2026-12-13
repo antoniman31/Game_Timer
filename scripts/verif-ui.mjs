@@ -354,6 +354,18 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await exigerTextes('À venir · héros', '.hero .tuile b', ['11']);
       await exigerTextes('À venir · héros', '.hero .tuile i', ['heures', 'min', 'sec']);
     }],
+    // En-tête : « Actualiser » est à gauche de « Ajouter un jeu » (plus dans la barre d'affichage) ; « Game Timer » est un bouton qui remonte la page.
+    ['En-tête · actualiser et titre', async () => {
+      await mode('Liste')();
+      const dansEntete = await page.locator('.entete').getByRole('button', { name: /^Actualiser les dates/ }).count();
+      const dansBarre = await page.locator('.barre-vue').getByRole('button', { name: /^Actualiser les dates/ }).count();
+      if (dansEntete !== 1 || dansBarre !== 0) signaler(`${taille} ${theme} · en-tête`, `bouton Actualiser : ${dansEntete} dans l'en-tête, ${dansBarre} dans la barre d'affichage (attendu : 1 et 0)`, []);
+      const gauche = async (nom) => (await page.locator('.entete').getByRole('button', { name: nom }).first().boundingBox())?.x ?? Infinity;
+      if (!((await gauche(/^Actualiser les dates/)) < (await gauche('Ajouter un jeu')))) signaler(`${taille} ${theme} · en-tête`, '« Actualiser » n\'est pas à gauche de « Ajouter un jeu »', []);
+      await page.evaluate(() => window.scrollTo(0, 400));
+      await page.locator('.entete').getByRole('button', { name: /Game Timer/ }).click();
+      try { await page.waitForFunction(() => window.scrollY === 0, null, { timeout: 4000 }); } catch { signaler(`${taille} ${theme} · en-tête`, 'toucher « Game Timer » ne remonte pas la page', []); }
+    }],
     ['À venir · grille', async () => {
       await mode('Grille')();
       await exigerTextes('À venir · grille', '.grille__bandeau b', ['J-1', 'J-27', 'J-72', 'JOUR J', 'Septembre 2027', 'T4 2027', '2028', 'TBD']);
@@ -423,6 +435,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['Sortis · grille', async () => { await modeSortis('Grille', ['Liste', 'Grille'])(); await exigerTextes('Sortis · grille', '.grille__bandeau b', ['SORTI']); await exigerAucun('Sortis · grille', '.grille__sortie .compteur'); }],
     ['Sortis · liste', async () => {
       await modeSortis('Liste', ['Liste', 'Grille'])();
+      if ((await page.locator('.entete').getByRole('button', { name: /^Actualiser les dates/ }).count()) !== 1) signaler(`${taille} ${theme} · en-tête`, '« Actualiser » absent de l\'en-tête sur Sortis', []);
       await exigerTextes('Sortis · liste', '.ligne-jeu__jalon', ['SORTI']);
       await exigerAucun('Sortis · liste', '.ligne-jeu .compteur');
       await exigerAuMoins('Sortis · liste', '.ligne-jeu .dim:has-text("10/5 · il y a 22 j")');
