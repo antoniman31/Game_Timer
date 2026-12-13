@@ -447,3 +447,12 @@ Demandé par Antoni (maquettes D3, K2, S4 puis éphéméride, vieux papier, coin
 - Demande d'Antoni : la version la plus harmonieuse de la feuille, plus petite, et plus aucune coupure. La déchirure du coin (SVG, trois tracés selon la carte du carrousel) est supprimée partout : composant, prop `variante`/`indice`, règles CSS.
 - Feuille réduite par ses marges et ses interlignes, pas par la taille des lettres : le texte reste à 12 px au moins, seuil de l'outil `verif:ui`. Largeur minimale 76 → 64 px, jour du mois 1,6 → 1,35 rem, interlignes resserrés d'un cran, un peu d'air au-dessus de l'année.
 - Vérifié : lint, 269 tests, `verif:ui` complet. Rien n'a été regardé sur le S26 ni le PC.
+
+### Console d'achat prévue et ordre des onglets de la fiche — 13/12/2026
+
+- Demande d'Antoni : choisir sur la fiche la console où il achètera le jeu ; les cartes ne montrent alors que la date de cette console (les autres ne se voient que dans la fiche), le héros prend sa couleur, et l'ordre des onglets devient À propos, Sorties, Gérer.
+- Donnée : `consolePrevue` sur le jeu (absente par défaut, « Aucune » l'efface), validée à chaque lecture : elle n'existe que si le jeu sort sur cette console. `lignesJeu` fait tout le travail (une seule ligne quand elle est retenue) : liste, grille, Sortis, héros, tri et vue par console suivent sans cas particulier. La fiche passe `toutes: true` et garde toutes les dates.
+- Une console prévue qui n'est plus cochée ou n'a plus de sortie est ignorée (`consoleRetenue`, partagée avec le Worker) : le jeu ne disparaît jamais. Une console prévue en TBD ou à date vague montre sa vraie situation, le jeu quitte alors le compte à rebours et le héros.
+- Worker : `lignesCourantes` (message de 5 h 30) ne suit que la console prévue. Aucune route ajoutée ; la copie de liste garde le champ (`pourRelais` ne le retire pas). Un client plus ancien qui réécrit la copie sans le champ le fait simplement disparaître côté Discord.
+- Fiche : à l'ouverture sur À propos quand le jeu a une description, sur Sorties sinon (un message d'aide avant la date serait un clic perdu). Segments passe à la grille au-delà de quatre options.
+- Vérifié : tests écrits avant le code et vus échouer (lignes, liste, Sortis, héros, Discord) ; `verif:ui` complet avec trois étapes de plus. Rien n'a été regardé sur le S26 ni le PC.

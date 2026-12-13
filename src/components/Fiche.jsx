@@ -5,7 +5,9 @@ import Frise from './Frise.jsx'
 import ImageGrande from './ImageGrande.jsx'
 import { Compteur } from './Compteur.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
+import Segments from './Segments.jsx'
 import { lignesJeu } from '../lib/lignes.js'
+import { consoleRetenue } from '../lib/plateformes.js'
 import { chargerJeux } from '../lib/api.js'
 import { texteReport } from '../lib/actualiser.js'
 import { aCompteARebours, aujourdhuiParis, libelleDate, nomRegion } from '../lib/dates.js'
@@ -38,7 +40,8 @@ function FicheInfos({ fiche }) {
   )
 }
 
-const ONGLETS = [['sorties', 'Sorties'], ['apropos', 'À propos'], ['gerer', 'Gérer']]
+// À propos d'abord (ordre voulu par Antoni) ; la fiche s'ouvre dessus quand le jeu a une description, sinon sur les sorties.
+const ONGLETS = [['apropos', 'À propos'], ['sorties', 'Sorties'], ['gerer', 'Gérer']]
 
 // Fiche d'un jeu en trois onglets (Sorties, À propos, Gérer) sous un en-tête fixe : jaquette (un bouton qui l'ouvre en grand), titre et
 // compte à rebours de la sortie la plus proche. Sorties : une ligne par console avec sa date et son compteur, puis la frise des 14
@@ -78,10 +81,10 @@ function DatesFigees({ jeu, relais, maintenant, onReprendre }) {
   )
 }
 
-export default function Fiche({ jeu, relais, machines, region, maintenant, onFermer, onRetirer, onModifier, onReprendre }) {
+export default function Fiche({ jeu, relais, machines, region, maintenant, onFermer, onRetirer, onModifier, onReprendre, onConsolePrevue }) {
   const ref = useRef(null)
   const refsOnglets = useRef([])
-  const [onglet, setOnglet] = useState('sorties') // la fiche s'ouvre toujours sur les sorties
+  const [onglet, setOnglet] = useState(jeu.fiche ? 'apropos' : 'sorties') // sans description, « À propos » n'aurait qu'un message d'aide : on ouvre sur la date
   const [zoom, setZoom] = useState(false)
   useEffect(() => {
     const d = ref.current
@@ -89,11 +92,16 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
     return () => { if (d?.open) d.close() }
   }, [])
 
-  const options = { preferMonde: region === 'monde' }
+  // La fiche montre les dates de TOUTES les consoles (`toutes`) ; les cartes, seulement celle de la console prévue. Le compte à rebours
+  // de l'en-tête et la frise suivent la console prévue quand il y en a une.
+  const options = { preferMonde: region === 'monde', toutes: true }
   const cles = [...new Set(lignesJeu(jeu, machines, options).flatMap((l) => l.cles))]
   const parConsole = cles.map((cle) => lignesJeu(jeu, machines, { ...options, filtre: cle })[0])
+  const prevue = consoleRetenue(jeu, cles)
   const aujourdhui = aujourdhuiParis(maintenant)
-  const proche = parConsole.filter((l) => aCompteARebours(l) && l.date >= aujourdhui).sort((a, b) => a.date.localeCompare(b.date))[0]
+  const candidates = parConsole.filter((l) => aCompteARebours(l) && l.date >= aujourdhui && (!prevue || l.cles[0] === prevue))
+  const proche = candidates.sort((a, b) => a.date.localeCompare(b.date))[0]
+  const autres = prevue ? parConsole.filter((l) => l.cles[0] !== prevue).map((l) => `${l.cles[0]} ${libelleDate(l, maintenant)}`) : []
   const report = texteReport(jeu, maintenant)
   const message = proche ? texteMessage(prochainMessage(proche.date, maintenant), maintenant) : ''
   const url = jaquetteDe(jeu, 'cover_big')
@@ -130,8 +138,20 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
             <button key={cle} ref={(el) => { refsOnglets.current[i] = el }} type="button" role="tab" id={`onglet-${cle}`} className="onglet" aria-selected={onglet === cle} aria-controls={`panneau-${cle}`} tabIndex={onglet === cle ? 0 : -1} onClick={() => setOnglet(cle)} onKeyDown={(e) => touche(e, i)}>{nom}</button>
           ))}
         </div>
+        <div role="tabpanel" id="panneau-apropos" aria-labelledby="onglet-apropos" className="fiche__panneau" hidden={onglet !== 'apropos'}>
+          {jeu.fiche ? <FicheInfos fiche={jeu.fiche} /> : <p className="dim">Pas de description pour ce jeu. Ajoute-en une depuis Gérer › Modifier › Compléter la fiche.</p>}
+        </div>
         <div role="tabpanel" id="panneau-sorties" aria-labelledby="onglet-sorties" className="fiche__panneau" hidden={onglet !== 'sorties'}>
           {report && <p className="fiche__report">{report}</p>}
+          {cles.length > 1 && (
+            <div className="fiche__prevue">
+              <h3 id="t-prevue">Console prévue</h3>
+              <Segments nom="Console prévue" valeur={prevue} onChoisir={(v) => onConsolePrevue(jeu, v)}
+                options={[{ valeur: '', libelle: 'Aucune' }, ...cles.map((c) => ({ valeur: c, libelle: c }))]} />
+              {prevue ? <p className="dim">Les cartes montrent seulement la date de cette console.{autres.length > 0 && ` Autres sorties : ${autres.join(', ')}.`}</p>
+                : <p className="dim">Choisis la console où tu achèteras le jeu : les cartes n'afficheront que sa date.</p>}
+            </div>
+          )}
           <ul className="sorties">
             {parConsole.map((l) => <LigneSortie key={l.cles[0]} ligne={l} maintenant={maintenant} />)}
           </ul>
@@ -143,9 +163,6 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
               {message && <p className="dim">Prochain message Discord : {message}</p>}
             </div>
           )}
-        </div>
-        <div role="tabpanel" id="panneau-apropos" aria-labelledby="onglet-apropos" className="fiche__panneau" hidden={onglet !== 'apropos'}>
-          {jeu.fiche ? <FicheInfos fiche={jeu.fiche} /> : <p className="dim">Pas de description pour ce jeu. Ajoute-en une depuis Gérer › Modifier › Compléter la fiche.</p>}
         </div>
         <div role="tabpanel" id="panneau-gerer" aria-labelledby="onglet-gerer" className="fiche__panneau" hidden={onglet !== 'gerer'}>
           <div className="choix">

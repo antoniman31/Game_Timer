@@ -46,7 +46,9 @@ export function validerEntree(e) {
   const fiche = validerFiche(e.fiche);
   const report = validerReport(e.report);
   const jaquetteUrl = source !== 'manuel' && urlHttps(e.jaquetteUrl) ? e.jaquetteUrl : '';
-  return { igdbId: e.igdbId, titre, jaquette, source, ajouteLe, horsMachines: e.horsMachines === true, sorties, ...(e.modifie === true ? { modifie: true } : {}), ...(report ? { report } : {}), ...(fiche ? { fiche } : {}), ...(jaquetteUrl ? { jaquetteUrl } : {}) };
+  // `consolePrevue` : la console d'achat choisie sur la fiche ; elle n'existe que si le jeu sort encore sur cette console.
+  const consolePrevue = typeof e.consolePrevue === 'string' && sorties.some((s) => s.plateforme === e.consolePrevue) ? e.consolePrevue : '';
+  return { igdbId: e.igdbId, titre, jaquette, source, ajouteLe, horsMachines: e.horsMachines === true, sorties, ...(e.modifie === true ? { modifie: true } : {}), ...(report ? { report } : {}), ...(fiche ? { fiche } : {}), ...(jaquetteUrl ? { jaquetteUrl } : {}), ...(consolePrevue ? { consolePrevue } : {}) };
 }
 
 // Ce que le relais reçoit d'un jeu : ni fiche, ni image choisie, ni historique de report. Le cron n'a besoin que du titre et des dates, et 500 fiches
@@ -124,5 +126,17 @@ export function modifierJeu(jeux, cle, valeurs, { machines }) {
   };
   const jeu = validerEntree({ ...brouillon, horsMachines: horsMachines(brouillon, machines) });
   if (!jeu) return { ok: false, raison: "Enregistrement impossible : vérifie le titre et les dates." };
+  return { ok: true, jeu, jeux: [...jeux.slice(0, i), jeu, ...jeux.slice(i + 1)] };
+}
+
+// Choisit (ou efface, avec une chaîne vide) la console d'achat prévue d'un jeu. N'écrit pas : l'appelant écrit puis affiche l'échec.
+export function choisirConsolePrevue(jeux, cle, console) {
+  const i = jeux.findIndex((j) => cleJeu(j) === cle);
+  if (i < 0) return { ok: false, raison: "Ce jeu n'est plus dans ta liste : ferme la fiche." };
+  const ancien = jeux[i];
+  if (console && !ancien.sorties.some((s) => s.plateforme === console)) return { ok: false, raison: "Ce jeu ne sort pas sur cette console : choisis-en une de la liste." };
+  const { consolePrevue: _, ...sans } = ancien;
+  const jeu = validerEntree(console ? { ...sans, consolePrevue: console } : sans);
+  if (!jeu) return { ok: false, raison: 'Enregistrement impossible : vérifie le jeu.' };
   return { ok: true, jeu, jeux: [...jeux.slice(0, i), jeu, ...jeux.slice(i + 1)] };
 }

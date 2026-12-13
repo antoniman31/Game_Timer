@@ -38,3 +38,8 @@ export function machinesValides(liste) {
   const gardees = Array.isArray(liste) ? [...new Set(liste.filter((c) => CLES.includes(c)))] : [];
   return gardees.length ? gardees : [...MACHINES_DEFAUT];
 }
+
+// Console d'achat prévue d'un jeu (choisie sur la fiche) : retenue seulement si elle fait encore partie des consoles `cles` du jeu
+// (sorties de la liste, machines cochées). Sinon on l'ignore au lieu de cacher le jeu : une machine décochée ou une sortie retirée
+// ne doit jamais faire disparaître un jeu de l'écran.
+export const consoleRetenue = (jeu, cles) => (typeof jeu.consolePrevue === 'string' && cles.includes(jeu.consolePrevue) ? jeu.consolePrevue : '');

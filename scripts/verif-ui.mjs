@@ -369,6 +369,15 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['Fiche d\'un jeu', async () => { await fermerTout(); await mode('Liste')(); await page.locator('.hero__titre').first().click(); }],
     ['Fiche · à propos', async () => { await page.getByRole('tab', { name: 'À propos' }).click(); }],
     ['Fiche · gérer', async () => { await page.getByRole('tab', { name: 'Gérer' }).click(); }],
+    // Console d'achat prévue : la fiche s'ouvre sur « À propos » (le jeu a une description), le choix est dans « Sorties », en
+    // premier, avec « Aucune » ; choisir une console l'explique, « Aucune » la retire (les étapes suivantes retrouvent le jeu intact).
+    ['Fiche · sorties', async () => { await fermerTout(); await mode('Liste')(); await page.locator('.jeux').getByRole('button', { name: /Alpha Quest/ }).first().click(); await page.getByRole('tab', { name: 'Sorties' }).click();
+      const proposes = await page.getByRole('radiogroup', { name: 'Console prévue' }).getByRole('radio').allInnerTexts();
+      if (proposes.join('|') !== 'Aucune|PC|Switch 2') signaler(`${taille} ${theme} · console prévue`, `choix proposés : ${proposes.join(', ')} (attendus : Aucune, PC, Switch 2)`, []); }],
+    ['Fiche · console prévue choisie', async () => { await page.getByRole('radio', { name: 'Switch 2', exact: true }).click();
+      await page.waitForSelector('.fiche__prevue:has-text("Les cartes montrent seulement la date de cette console.")'); }],
+    ['Fiche · console prévue retirée', async () => { await page.getByRole('radio', { name: 'Aucune', exact: true }).click();
+      await page.waitForSelector('.fiche__prevue:has-text("Choisis la console où tu achèteras le jeu")'); await fermerTout(); await page.locator('.hero__titre').first().click(); }],
     // Image en grand : un second dialogue par-dessus la fiche ; Échap le ferme seul et la fiche reste ouverte dessous.
     ['Fiche · image en grand', async () => { await page.getByRole('tab', { name: 'Sorties' }).click(); await page.getByRole('button', { name: 'Agrandir la jaquette' }).click(); await page.waitForSelector('.image-grande[open] img'); }],
     ['Modifier la fiche', async () => { await page.keyboard.press('Escape'); await page.waitForSelector('.image-grande[open]', { state: 'detached' }); await page.getByRole('tab', { name: 'Gérer' }).click(); await page.getByRole('button', { name: 'Modifier', exact: true }).click(); }],
@@ -387,6 +396,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['Actualiser · fiche reportée', async () => {
       await page.getByRole('button', { name: 'OK', exact: true }).click();
       await page.locator('.jeux').getByRole('button', { name: /Alpha Quest/ }).first().click();
+      await page.getByRole('tab', { name: 'Sorties' }).click(); // la fiche s'ouvre sur « À propos » (description) ; le report est dans « Sorties »
       if (!(await page.locator('.fiche__report', { hasText: 'Reporté du 2/6 au 15/7' }).count())) signaler(`${taille} ${theme} · actualiser`, 'la fiche ne dit pas « Reporté du 2/6 au 15/7 »', []);
     }],
     ['Actualiser · jeu figé', async () => {
@@ -398,6 +408,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await attendreMessage('1 jeu figé a une autre date chez IGDB : ouvre sa fiche.');
       await page.getByRole('button', { name: 'OK', exact: true }).click();
       await page.locator('.jeux').getByRole('button', { name: /Alpha Quest/ }).first().click();
+      await page.getByRole('tab', { name: 'Sorties' }).click();
       try { await page.getByRole('button', { name: "Reprendre les dates d'IGDB" }).waitFor({ timeout: 4000 }); } catch { signaler(`${taille} ${theme} · actualiser`, "pas de bouton « Reprendre les dates d'IGDB » pour un jeu figé", []); }
     }],
     ['Actualiser · dates reprises', async () => {

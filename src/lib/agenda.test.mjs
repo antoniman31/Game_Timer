@@ -79,3 +79,10 @@ test('héros : jamais plus de trois sorties, même si quatre tombent dans les 30
   const jeux = [1, 2, 3, 4].map((i) => jeu(i, [s('PC', ajouterJours(AUJ, i * 5))]));
   assert.deepEqual(sortiesHeros(jeux, M, t(), {}).map((e) => e.jeu.igdbId), [1, 2, 3]);
 });
+
+test('console prévue : le héros prend la date de la console choisie, pas la plus proche des autres', () => {
+  const j = jeu(1, [s('PC', '2027-06-10'), s('Xbox Series', '2027-08-20')], { consolePrevue: 'Xbox Series' });
+  const [e] = sortiesHeros([j], M, minuitParis('2027-06-01') + 12 * 3600000, {});
+  assert.equal(e.ligne.date, '2027-08-20');
+  assert.deepEqual(e.ligne.cles, ['Xbox Series']);
+});
