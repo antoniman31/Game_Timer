@@ -513,3 +513,10 @@ Demandé par Antoni (maquettes D3, K2, S4 puis éphéméride, vieux papier, coin
 - Image : `cover_big` (264 px) déjà utilisée, suffisante jusqu'à environ 88 px CSS à trois pixels par pixel : rien de plus à télécharger.
 - Piège évité : à 200 % de texte, le titre ne mesure déjà que 125 px à 412 px, et 56 px de jaquette l'auraient ramené à 109 px. La taille de 56 px ne s'applique donc que si la liste mesure au moins 16 rem de large (requête de conteneur, qui suit le texte agrandi, contrairement à une requête de média en rem) ; sinon 40 px, comme avant. La règle qui retire la jaquette sous 20 rem d'écran est inchangée.
 - Vérifié : contrôle `verif:ui` (56 px pour une liste d'au moins 16 rem, 40 px sinon, dans « À venir » et « Sortis »), vu échouer sur le code d'avant, puis lint, 278 tests et `verif:ui` complet. Rien n'a été regardé sur le S26 ni le PC.
+
+### Jaquette du héros agrandie à 96 px — 13/12/2026
+- Demande d'Antoni : une jaquette de héros plus grande que celle de la liste (56 px, elle en faisait déjà 66). Cinq niveaux en maquette sur la vraie appli à 412 px (66, 80, 96, 112, 128 px), choix : **96 px**, image `cover_big_2x`.
+- Mesuré à 412 px : le héros passe de 234 à 254, 277, 299 ou 322 px de haut selon le niveau, et le titre long de 222 à 208, 192, 176 ou 160 px de large (à 360 px : 170, 156, 140, 124, 108 px). Le choix de 96 px donne un héros de 277 px (+43 px).
+- Image : la `cover_big` (264 px, 16 Ko) serait floue au-delà d'environ 88 px CSS sur un écran dense ; le héros charge la `cover_big_2x` (528 px, 51 Ko), trois jaquettes au plus.
+- Taille par requête de conteneur (96 px si le héros mesure au moins 20 rem de large, 66 px sinon) : une `@media` en rem ignore le texte agrandi du système. Le dépassement garde le rapport de la jaquette (26 px pour 96 px, comme 18 pour 66). Sous 20 rem d'écran, la jaquette reste masquée.
+- Vérifié : contrôle `verif:ui` (96 px et `cover_big_2x` pour un héros d'au moins 20 rem), vu échouer sur le code d'avant (« 66 px pour un héros de 23.8 rem (attendu : 96 px) » et « cover_big (attendu : cover_big_2x) »), puis lint, 278 tests et `verif:ui` complet sans constat. Rien regardé sur le S26 ni le PC.
