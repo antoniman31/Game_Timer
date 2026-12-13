@@ -1,7 +1,7 @@
 // Actualisation des dates : l'appli relit IGDB pour les jeux de la liste et met leurs dates à jour (report, avance, jour précisé).
 // Avant, une liste gardait les dates du jour de l'ajout : seul le cron de 5 h 30 voyait un report, et il n'écrivait rien dans la liste.
 // Logique pure (le réseau passe par api.js) : une réponse d'IGDB est une entrée non fiable, chaque jeu mis à jour est revalidé.
-import { dateNumerique, libelleDate, aujourdhuiParis } from './dates.js';
+import { dateNumerique, libelleDate, aujourdhuiParis, joursEntre } from './dates.js';
 import { horsMachines, validerEntree } from './liste.js';
 
 export const CLE_ACTUALISE = 'gt_actualise';
@@ -121,14 +121,40 @@ export function resumeMaj({ compte, details, verrouilles, relus }, maintenantMs 
   return lignes;
 }
 
-// Ligne de la fiche : le dernier changement de date, tant qu'il décrit la date actuelle de cette sortie. Si Antoni a corrigé les dates
-// depuis, ou si IGDB les a encore changées, la ligne disparaît plutôt que de mentir.
-export function texteReport(jeu, maintenantMs = Date.now()) {
+// Le dernier changement de date constaté (report, avance, date redevenue vague), tant qu'il décrit la date actuelle de sa sortie.
+// Si Antoni a corrigé les dates depuis, ou si IGDB les a encore changées, il disparaît plutôt que de mentir.
+function reportEnCours(jeu) {
   const r = jeu.report;
-  if (!r) return '';
+  if (!r) return null;
   const actuelle = jeu.sorties.find((s) => cleSortie(s) === `${r.plateforme}|${r.region}`);
-  if (!actuelle || etat(actuelle) !== etat(r.vers)) return '';
+  return actuelle && etat(actuelle) === etat(r.vers) ? r : null;
+}
+const sorteDe = (r) => (r.vers.precision !== 'jour' ? 'vague' : r.vers.date > r.de.date ? 'report' : 'avance');
+
+// Bandeau de la fiche : titre et détail du dernier changement de date. null s'il ne décrit plus la date actuelle.
+export function detailReport(jeu, maintenantMs = Date.now()) {
+  const r = reportEnCours(jeu);
+  if (!r) return null;
+  const sorte = sorteDe(r);
   const constate = `constaté le ${dateNumerique(r.le, maintenantMs) ?? ''}`;
-  if (r.vers.precision !== 'jour') return `Date redevenue vague : ${libelleDate(r.vers, maintenantMs)}, elle était le ${libelleDate(r.de, maintenantMs)}`;
-  return `${r.vers.date > r.de.date ? 'Reporté' : 'Avancé'} du ${libelleDate(r.de, maintenantMs)} au ${libelleDate(r.vers, maintenantMs)}, ${constate}`;
+  if (sorte === 'vague') return { sorte, titre: 'Date redevenue vague', detail: `${libelleDate(r.vers, maintenantMs)} · elle était le ${libelleDate(r.de, maintenantMs)} (${r.plateforme}), ${constate}` };
+  const n = Math.abs(joursEntre(r.de.date, r.vers.date));
+  return { sorte, titre: `${sorte === 'report' ? 'Reporté' : 'Avancé'} de ${n} jour${n > 1 ? 's' : ''}`, detail: `${libelleDate(r.de, maintenantMs)} → ${libelleDate(r.vers, maintenantMs)} (${r.plateforme}), ${constate}` };
+}
+
+// Combien de jours après le constat une carte porte encore le signe (choix d'Antoni, 13/12/2026) ; la fiche, elle, le garde.
+export const JOURS_SIGNE_SUR_LES_CARTES = 30;
+
+// Signe à poser sur une carte (ligne, grille, héros) ou sur la ligne d'une console dans la fiche : « REPORTÉ +43 j », « AVANCÉ −12 j »
+// ou « DATE VAGUE ». Seulement si la ligne montre la console et la date qui ont changé : une Switch 2 non reportée ne dit pas « reporté »
+// parce que la version PC l'est. null sinon.
+export function signeReport(jeu, ligne, maintenantMs = Date.now(), { duree = JOURS_SIGNE_SUR_LES_CARTES } = {}) {
+  const r = reportEnCours(jeu);
+  if (!r || !ligne || !ligne.cles.includes(r.plateforme) || ligne.date !== r.vers.date || ligne.precision !== r.vers.precision) return null;
+  if (joursEntre(r.le, aujourdhuiParis(maintenantMs)) > duree) return null;
+  const sorte = sorteDe(r);
+  if (sorte === 'vague') return { sorte, jours: null, libelle: 'DATE VAGUE', court: 'vague', de: r.de };
+  const jours = Math.abs(joursEntre(r.de.date, r.vers.date));
+  const signe = sorte === 'report' ? '+' : '−';
+  return { sorte, jours, libelle: `${sorte === 'report' ? 'REPORTÉ' : 'AVANCÉ'} ${signe}${jours} j`, court: `${signe}${jours} j`, de: r.de };
 }

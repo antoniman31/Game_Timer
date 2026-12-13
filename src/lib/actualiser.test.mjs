@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { doitActualiser, DELAI_AUTO_MS, lireActualisation, ecrireActualisation, CLE_ACTUALISE, fusionnerDates, reprendreIgdb, resumeMaj, texteReport, jourCourtParis } from './actualiser.js';
+import { doitActualiser, DELAI_AUTO_MS, lireActualisation, ecrireActualisation, CLE_ACTUALISE, fusionnerDates, reprendreIgdb, resumeMaj, detailReport, signeReport, jourCourtParis } from './actualiser.js';
 
 // Horloge fixée : décembre 2026, donc les dates de 2027 portent leur année sur deux chiffres.
 const MAINTENANT = Date.parse('2026-12-20T10:00:00Z');
@@ -128,16 +128,45 @@ test('le résumé dit ce qui a changé, avec le détail des trois premiers', () 
   assert.deepEqual(resumeMaj({ compte: { report: 0, avance: 0, vague: 0, precisee: 0, autre: 0 }, details: [], verrouilles: 0, relus: 1 }), ['Dates à jour : 1 jeu relu.']);
 });
 
-test('le report n\'est affiché que tant qu\'il décrit la date actuelle', () => {
+test('la fiche dit le dernier changement de date, tant qu\'il décrit la date actuelle', () => {
   const r = fusionnerDates([jeu(1, 'A', [s('PC', '2027-02-12')])], frais(jeu(1, 'A', [s('PC', '2027-03-05')])), OPT);
   const j = r.jeux[0];
-  assert.equal(texteReport(j, MAINTENANT), 'Reporté du 12/2/27 au 5/3/27, constaté le 14/12');
-  assert.equal(texteReport({ ...j, sorties: [s('PC', '2027-04-01')] }, MAINTENANT), ''); // dates corrigées à la main depuis : le report est périmé
-  assert.equal(texteReport(jeu(1, 'A', [s('PC', '2027-02-12')]), MAINTENANT), '');
+  assert.deepEqual(detailReport(j, MAINTENANT), { sorte: 'report', titre: 'Reporté de 21 jours', detail: '12/2/27 → 5/3/27 (PC), constaté le 14/12' });
+  assert.equal(detailReport({ ...j, sorties: [s('PC', '2027-04-01')] }, MAINTENANT), null); // dates corrigées à la main depuis : le report est périmé
+  assert.equal(detailReport(jeu(1, 'A', [s('PC', '2027-02-12')]), MAINTENANT), null);
   const avance = fusionnerDates([jeu(1, 'A', [s('PC', '2027-03-05')])], frais(jeu(1, 'A', [s('PC', '2027-02-12')])), OPT).jeux[0];
-  assert.match(texteReport(avance, MAINTENANT), /^Avancé du 5\/3\/27 au 12\/2\/27/);
+  assert.deepEqual(detailReport(avance, MAINTENANT), { sorte: 'avance', titre: 'Avancé de 21 jours', detail: '5/3/27 → 12/2/27 (PC), constaté le 14/12' });
   const vague = fusionnerDates([jeu(1, 'A', [s('PC', '2027-03-05')])], frais(jeu(1, 'A', [s('PC', '2027-03-01', 'mois')])), OPT).jeux[0];
-  assert.match(texteReport(vague, MAINTENANT), /^Date redevenue vague : Mars 2027, elle était le 5\/3\/27/);
+  assert.deepEqual(detailReport(vague, MAINTENANT), { sorte: 'vague', titre: 'Date redevenue vague', detail: 'Mars 2027 · elle était le 5/3/27 (PC), constaté le 14/12' });
+  const unJour = fusionnerDates([jeu(1, 'A', [s('PC', '2027-03-05')])], frais(jeu(1, 'A', [s('PC', '2027-03-06')])), OPT).jeux[0];
+  assert.equal(detailReport(unJour, MAINTENANT).titre, 'Reporté de 1 jour');
+});
+
+// Ligne telle que `lignesJeu` la donne à une carte : les consoles qui partagent la date retenue.
+const ligne = (cles, date, precision = 'jour') => ({ cles, date, precision, regionEcrite: '', source: 'igdb' });
+
+test('le signe des cartes : report, avance, date vague, seulement sur la console qui a changé', () => {
+  const deux = fusionnerDates([jeu(1, 'A', [s('PC', '2027-02-12'), s('Switch 2', '2027-02-12')])], frais(jeu(1, 'A', [s('PC', '2027-03-05'), s('Switch 2', '2027-02-12')])), OPT).jeux[0];
+  const pc = ligne(['PC'], '2027-03-05');
+  assert.deepEqual(signeReport(deux, pc, MAINTENANT), { sorte: 'report', jours: 21, libelle: 'REPORTÉ +21 j', court: '+21 j', de: { date: '2027-02-12', precision: 'jour' } });
+  assert.equal(signeReport(deux, ligne(['Switch 2'], '2027-02-12'), MAINTENANT), null); // la Switch 2 n'a pas bougé : pas de signe sur sa carte
+  assert.equal(signeReport(deux, ligne(['PC'], '2027-04-01'), MAINTENANT), null); // la ligne ne montre plus la date reportée (autre région, correction)
+  assert.equal(signeReport(deux, null, MAINTENANT), null);
+  assert.equal(signeReport(jeu(1, 'A', [s('PC', '2027-02-12')]), ligne(['PC'], '2027-02-12'), MAINTENANT), null);
+  assert.equal(signeReport({ ...deux, sorties: [s('PC', '2027-04-01')] }, ligne(['PC'], '2027-04-01'), MAINTENANT), null); // report périmé
+  const avance = fusionnerDates([jeu(1, 'A', [s('PC', '2027-03-05')])], frais(jeu(1, 'A', [s('PC', '2027-02-12')])), OPT).jeux[0];
+  assert.deepEqual(signeReport(avance, ligne(['PC'], '2027-02-12'), MAINTENANT), { sorte: 'avance', jours: 21, libelle: 'AVANCÉ −21 j', court: '−21 j', de: { date: '2027-03-05', precision: 'jour' } });
+  const vague = fusionnerDates([jeu(1, 'A', [s('PC', '2027-03-05')])], frais(jeu(1, 'A', [s('PC', '2027-03-01', 'mois')])), OPT).jeux[0];
+  assert.deepEqual(signeReport(vague, ligne(['PC'], '2027-03-01', 'mois'), MAINTENANT), { sorte: 'vague', jours: null, libelle: 'DATE VAGUE', court: 'vague', de: { date: '2027-03-05', precision: 'jour' } });
+});
+
+test('le signe quitte les cartes 30 jours après le constat, jamais la fiche', () => {
+  const j = fusionnerDates([jeu(1, 'A', [s('PC', '2027-02-12')])], frais(jeu(1, 'A', [s('PC', '2027-03-05')])), OPT).jeux[0]; // constaté le 14/12/2026
+  const l = ligne(['PC'], '2027-03-05');
+  assert.ok(signeReport(j, l, Date.parse('2027-01-13T10:00:00Z'))); // 30 jours plus tard : encore là
+  assert.equal(signeReport(j, l, Date.parse('2027-01-14T10:00:00Z')), null); // le 31e jour : parti
+  assert.ok(signeReport(j, l, Date.parse('2027-02-01T10:00:00Z'), { duree: Infinity })); // la fiche n'a pas de limite
+  assert.ok(detailReport(j, Date.parse('2027-02-01T10:00:00Z')));
 });
 
 test('jourCourtParis : jour/mois de Paris sans zéro de tête, l\'année seulement si ce n\'est pas l\'année en cours', () => {

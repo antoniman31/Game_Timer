@@ -42,6 +42,9 @@
   --ok: #3fb950; --avert: #e3a008; /* points d'état de Réglages, décoratifs : l'état est aussi dit en texte */
   --logo-contour: #2464c0;
   --logo-remplissage: #4aabff;
+  /* Changement de date (maquette du 13/12/2026) : violet pour un report (le rouge est celui de la Switch 2 et de J-1), vert pour une sortie
+     avancée. Texte sur fond : 6,5:1 et 7,6:1 ; le contour reprend la couleur du texte. */
+  --report: #b79cff; --report-fond: #2a2050; --avance: #5fd68a; --avance-fond: #143222;
 }
 :root[data-theme='clair'] {
   color-scheme: light;
@@ -62,6 +65,7 @@
   --danger: #b91c1c;
   --sur-accent-plein: #ffffff; /* texte sur l'accent plein : 5,7:1 */
   --ok: #1a7f37; --avert: #b45309;
+  --report: #4b2fb0; --report-fond: #ece6ff; --avance: #0f6a3a; --avance-fond: #dff5e8; /* 7,4:1 et 5,8:1 */
 }
 :root {
   --r-s: 4px; --r-m: 8px; --r-l: 12px; --r-pilule: 999px;
@@ -362,7 +366,20 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .maj > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .maj p { margin: 0; }
 .maj p + p { margin-top: var(--e-1); }
-.fiche__report { margin: 0; font-weight: 600; }
+/* Signe d'un changement de date : report (violet), avance (vert), date redevenue vague (gris pointillé). Une pastille à fond plein, lisible
+   aussi sur une jaquette : jamais de fond transparent. */
+.signe { --signe: var(--report); --signe-fond: var(--report-fond); display: inline-flex; align-items: center; align-self: flex-start; padding: 2px var(--e-2); border: 1px solid var(--signe); border-radius: var(--r-s); font: 800 0.75rem/1.4 var(--police-marque); letter-spacing: 0.04em; white-space: nowrap; color: var(--signe); background: var(--signe-fond); }
+.signe--avance { --signe: var(--avance); --signe-fond: var(--avance-fond); }
+.signe--vague { --signe: var(--bordure-champ); --signe-fond: var(--elevated); color: var(--text); border-style: dashed; }
+.hero__signe { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-2); }
+/* Grille : en haut à droite de la jaquette, les pastilles de console étant à gauche. */
+.grille__signe { position: absolute; top: var(--e-1); right: var(--e-1); }
+/* Bandeau de la fiche : le titre dit tout (« Reporté de 43 jours »), le détail donne les dates, la console et le jour du constat. */
+.bandeau-report { --signe: var(--report); --signe-fond: var(--report-fond); display: grid; gap: var(--e-1); padding: var(--e-2) var(--e-3); text-align: left; color: var(--signe); background: var(--signe-fond); border: 1px solid var(--signe); border-radius: var(--r-m); }
+.bandeau-report--avance { --signe: var(--avance); --signe-fond: var(--avance-fond); }
+.bandeau-report--vague { --signe: var(--bordure-champ); --signe-fond: var(--elevated); color: var(--text); border-style: dashed; }
+.bandeau-report span { font-size: 0.875rem; }
+.sorties s { color: var(--dim); }
 .fiche__prevue { display: grid; gap: var(--e-1); }
 .fiche__prevue h3, .fiche__prevue p { margin: 0; }
 .fiche__igdb { display: grid; gap: var(--e-2); }
