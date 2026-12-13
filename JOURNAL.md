@@ -441,3 +441,9 @@ Demandé par Antoni (maquettes D3, K2, S4 puis éphéméride, vieux papier, coin
 - Nouvelles fonctions pures `feuille` et `unites` (`src/lib/dates.js`). Le jour de la semaine d'un jour civil se lit à midi UTC : il ne dépend d'aucun fuseau, testé sur les deux dimanches de changement d'heure de 2027 et sur le 29/02/2028.
 - Incident évité : ma classe `.feuille` existait déjà (le panneau du bas des dialogues) et cassait la recherche ; la mienne s'appelle `.eph`. Le composant `Feuille.jsx` avait été écrasé par erreur, restauré avant le commit.
 - Vérifié : tests de `feuille` et `unites` vus échouer avant le code, puis trois versions cassées (année lue en UTC, pluriel à partir de 0, jour de la semaine décalé d'un jour) qui les font échouer ; `verif:ui` contrôle le contenu du héros (mois, jour de la semaine, jour, absence d'année, trois tuiles au plus, unités). Rien vu sur le S26 ni le PC.
+
+### Feuille d'éphéméride réduite, sans coupure — 13/12/2026
+
+- Demande d'Antoni : la version la plus harmonieuse de la feuille, plus petite, et plus aucune coupure. La déchirure du coin (SVG, trois tracés selon la carte du carrousel) est supprimée partout : composant, prop `variante`/`indice`, règles CSS.
+- Feuille réduite par ses marges et ses interlignes, pas par la taille des lettres : le texte reste à 12 px au moins, seuil de l'outil `verif:ui`. Largeur minimale 76 → 64 px, jour du mois 1,6 → 1,35 rem, interlignes resserrés d'un cran, un peu d'air au-dessus de l'année.
+- Vérifié : lint, 269 tests, `verif:ui` complet. Rien n'a été regardé sur le S26 ni le PC.
