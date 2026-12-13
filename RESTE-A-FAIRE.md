@@ -71,6 +71,8 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 
 **Jaquette de la liste à 56 px** (13/12/2026) : à regarder sur le S26 et le PC, dans « À venir » (liste et par console) et dans « Sortis » : la jaquette est-elle assez grande pour reconnaître le jeu, et la ligne (97 px au lieu de 75 à 412 px) reste-t-elle assez dense ? Texte au maximum : la jaquette reste à 40 px.
 
+**Titre « Game_Timer »** (13/12/2026) : à regarder sur le S26 : le titre en police pixel est-il lisible à taille normale et à texte agrandi, et le « _ » bleu se voit-il bien en thème clair comme en sombre ? Le nom de l'appli installée et le titre de l'onglet restent « Game Timer » (non changés).
+
 **Nouvelle icône** (13/12/2026) : à regarder sur le S26. Après la mise à jour, l'ancienne icône reste peut-être sur l'écran d'accueil : Android ne la rafraîchit pas toujours pour une appli déjà installée ; si c'est le cas, désinstalle l'appli puis réinstalle-la depuis Chrome. Dans l'appli : chronomètre blanc en thème sombre, noir en thème clair, dans l'en-tête.
 
 **Jaquette du héros à 96 px** (13/12/2026) : à regarder sur le S26 et le PC, dans « À venir » : la jaquette (plus grande que celle des lignes) est-elle nette sur l'écran du S26, le titre long reste-t-il lisible à 360 px, et le héros (277 px au lieu de 234 à 412 px) ne pousse-t-il pas trop la liste vers le bas ? Texte au maximum : la jaquette reste à 66 px.
