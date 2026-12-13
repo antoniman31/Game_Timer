@@ -505,3 +505,11 @@ Demandé par Antoni (maquettes D3, K2, S4 puis éphéméride, vieux papier, coin
 - Place : l'affiche mesure 340 px, les onglets 49 px ; elle ne s'applique que si la fiche mesure au moins 16 rem de large (requête de conteneur) et l'écran au moins 650 px de haut (429 px d'en-tête et d'onglets, plus 200 px de contenu minimum, mon choix, plus 16 px de marge). Au-dessous, l'en-tête compact d'avant. Sans cela, mesurée à 700 px d'écran, l'affiche rétrécissait à 311 px et rognait son titre : elle ne rétrécit plus (`flex: none`).
 - Sécurité : le fond est une seconde `<img>` masquée aux lecteurs d'écran, jamais une adresse recopiée dans du CSS (l'adresse vient du stockage ou du réseau).
 - Vérifié : contrôle `verif:ui` (jaquette de 168 px et fond flou sur une fiche large, 64 px sans fond sur une fiche étroite, 200 px de contenu au moins), lint, 278 tests, `verif:ui` complet. Rien n'a été regardé sur le S26 ni le PC.
+
+### Jaquette de la liste agrandie à 56 px — 13/12/2026
+
+- Demande d'Antoni : agrandir légèrement la jaquette de la liste. Cinq niveaux en maquette sur la vraie liste à 412 px (40, 48, 56, 64, 72 px), choix : **N2, 56 px**, dans « À venir » (liste et par console) et dans « Sortis » (même composant ; la grille et le héros ne changent pas).
+- Mesuré à 412 px : la ligne passe de 75 à 86, 97, 109 ou 120 px selon le niveau, et le titre de 197 à 189, 181, 173 ou 165 px de large. Le choix de 56 px donne une ligne de 97 px (+22 px).
+- Image : `cover_big` (264 px) déjà utilisée, suffisante jusqu'à environ 88 px CSS à trois pixels par pixel : rien de plus à télécharger.
+- Piège évité : à 200 % de texte, le titre ne mesure déjà que 125 px à 412 px, et 56 px de jaquette l'auraient ramené à 109 px. La taille de 56 px ne s'applique donc que si la liste mesure au moins 16 rem de large (requête de conteneur, qui suit le texte agrandi, contrairement à une requête de média en rem) ; sinon 40 px, comme avant. La règle qui retire la jaquette sous 20 rem d'écran est inchangée.
+- Vérifié : contrôle `verif:ui` (56 px pour une liste d'au moins 16 rem, 40 px sinon, dans « À venir » et « Sortis »), vu échouer sur le code d'avant, puis lint, 278 tests et `verif:ui` complet. Rien n'a été regardé sur le S26 ni le PC.
