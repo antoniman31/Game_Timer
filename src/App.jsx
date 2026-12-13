@@ -333,8 +333,8 @@ export default function App() {
           )}
           {vue === 'avenir' && heros.length > 0 && <Hero sorties={heros} maintenant={maintenant} onOuvrir={setOuvert} onHorsEcran={setHeroHorsEcran} />}
 
-          <section className="liste" aria-labelledby="t-liste">
-            <h2 id="t-liste">{vue === 'sortis' ? 'Sortis' : 'À venir'}</h2>
+          {/* Pas de titre visible : l'onglet du bas dit déjà où l'on est. Le nom reste pour les lecteurs d'écran. */}
+          <section className="liste" aria-label={vue === 'sortis' ? 'Sortis' : 'À venir'}>
             {jeux.length > 0 && (
               <div className="barre-vue">
                 <div className="barre-vue__ligne">

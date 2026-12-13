@@ -470,3 +470,9 @@ Demandé par Antoni (maquettes D3, K2, S4 puis éphéméride, vieux papier, coin
 - `verif:ui` vérifie que la phrase est visible à l'ouverture (et non plus seulement présente dans la page).
 - Défaut révélé à 206 px (zoom 200 %) en vérifiant cette visibilité : la colonne du titre tombait à 0 px de large entre la jaquette et la croix (une lettre par ligne, texte coupé par le bord de la fiche). Sous 20 rem, le titre passe maintenant sous la jaquette et la croix, sur toute la largeur. Ce défaut existait déjà pour le titre et la date, la phrase de report l'a rendu visible.
 - Vérifié : lint, tests, `verif:ui`. Rien n'a été regardé sur le S26 ni le PC.
+
+### Titres « À venir » et « Sortis » retirés des deux écrans — 13/12/2026
+
+- Demande d'Antoni (capture S26, texte entouré) : le titre de section « À venir » ne sert à rien, l'onglet du bas dit déjà où l'on est. Retiré aussi sur « Sortis », pour que les deux écrans restent jumeaux.
+- Plus de `<h2>` : la section garde son nom pour les lecteurs d'écran par `aria-label` (« À venir » ou « Sortis »). Le blanc que le titre occupait disparaît avec lui, le bloc d'affichage remonte en haut de la carte.
+- Vérifié : lint, 278 tests, `verif:ui` complet, captures des deux écrans. Rien n'a été regardé sur le S26 ni le PC.
