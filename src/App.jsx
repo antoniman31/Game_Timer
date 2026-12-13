@@ -315,7 +315,12 @@ export default function App() {
         {/* Le titre est un bouton : il remonte la page. Le logo en fait partie (une seule cible de 48 px). */}
         <h1>
           <button type="button" className="entete__marque" aria-label="Game Timer, remonter en haut de la page" onClick={remonter}>
-            <img className="entete__logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="36" height="36" />
+            {/* Une image par thème (chronomètre blanc en sombre, noir en clair) : le thème se change aussi dans l'appli, une
+                requête `prefers-color-scheme` ne le suivrait pas. Le CSS n'en montre qu'une. */}
+            <span className="entete__logo">
+              <img className="entete__logo-img entete__logo-img--sombre" src={`${import.meta.env.BASE_URL}entete-sombre.png`} alt="" width="36" height="36" />
+              <img className="entete__logo-img entete__logo-img--clair" src={`${import.meta.env.BASE_URL}entete-clair.png`} alt="" width="36" height="36" />
+            </span>
             <span>Game Timer</span>
           </button>
         </h1>

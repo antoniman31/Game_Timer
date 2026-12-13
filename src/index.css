@@ -81,7 +81,12 @@ body {
 .page { max-width: 40rem; margin: 0 auto; padding: var(--e-4); padding-bottom: calc(var(--barre-basse) + var(--e-5) + env(safe-area-inset-bottom)); padding-inline: max(var(--e-4), env(safe-area-inset-left), env(safe-area-inset-right)); }
 /* En-tête collant à fond plein (comme Bricks_List) : la liste défile dessous sans transparaître ; la zone sûre du haut est respectée. */
 .entete { position: sticky; top: 0; min-height: var(--entete-hauteur); z-index: 9; display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-3); --gouttiere: max(var(--e-4), env(safe-area-inset-left), env(safe-area-inset-right)); margin: calc(var(--e-4) * -1) calc(var(--gouttiere) * -1) var(--e-3); padding: calc(var(--e-3) + env(safe-area-inset-top)) var(--gouttiere) var(--e-3); background: var(--bg); border-bottom: 1px solid var(--line); }
-.entete__logo { flex: none; width: 36px; height: 36px; border-radius: var(--r-m); }
+.entete__logo { flex: none; width: 36px; height: 36px; }
+.entete__logo-img { display: block; width: 100%; height: 100%; }
+/* Le sombre est le thème de départ, le clair le remplace (même logique que les jetons plus haut). */
+.entete__logo-img--clair { display: none; }
+:root[data-theme='clair'] .entete__logo-img--sombre { display: none; }
+:root[data-theme='clair'] .entete__logo-img--clair { display: block; }
 .entete h1 { margin: 0; min-width: 0; font-family: var(--police-marque); font-size: 1.5rem; letter-spacing: 0.04em; text-transform: uppercase; }
 /* Titre-bouton : même aspect qu'un titre, zone tactile de 48 px. Quand titre et boutons ne tiennent plus côte à côte (zoom ou texte à 200 %),
    les boutons passent sous le titre, à droite, au lieu d'écraser les lettres. */

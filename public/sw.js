@@ -1,7 +1,8 @@
 // Service worker écrit à la main (décision d'Antoni : aucune dépendance de plus). Il ne sert qu'à démarrer hors ligne :
 // la coquille de l'appli est gardée, jamais les réponses des API (Worker, IGDB), qui doivent rester fraîches et
 // échouer proprement sans réseau.
-const CACHE = 'game-timer-coquille-v1';
+// Le nom change quand une icône change : les fichiers sont servis par le cache d'abord, l'ancienne image resterait sinon à l'écran.
+const CACHE = 'game-timer-coquille-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 
