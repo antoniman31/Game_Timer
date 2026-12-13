@@ -484,3 +484,9 @@ Demandé par Antoni (maquettes D3, K2, S4 puis éphéméride, vieux papier, coin
 - Le titre est un vrai bouton (`<h1><button>`), logo compris, de 48 px de haut : « Game Timer, remonter en haut de la page ». Le défilement est doux, sauf si le système demande de réduire les animations.
 - Place : logo, titre et deux boutons demandent 318 px, l'en-tête en offre 328 à 360 px d'écran et 308 à 340 px (mesuré). Sous 20 rem le logo s'efface ; à 200 % de zoom ou de texte, les boutons passent sous le titre. L'essai à 206 px avait écrasé le titre lettre par lettre avant que l'en-tête passe à la ligne.
 - Vérifié : les contrôles de `verif:ui` (bouton dans l'en-tête et pas dans la barre, à gauche de « Ajouter », titre qui remonte, bouton sur « Sortis ») vus échouer sur le code d'avant, puis lint, 278 tests et `verif:ui` complet. Rien n'a été regardé sur le S26 ni le PC.
+
+### Onglets de la fiche empilés quand l'écran est étroit — 13/12/2026
+
+- Demande d'Antoni : le libellé « À propos » se coupait en « pro-po-s » à 206 px. Mesuré : à 206 px, chaque onglet faisait 93 px de haut (plusieurs lignes), et à 412 px avec le texte à 200 %, 138 px.
+- Quand la fiche mesure moins de 16 rem de large, les trois onglets s'empilent, un par ligne de 48 px, le trait de couleur de l'onglet actif passe à gauche. Au-dessus, rien ne change. Une requête de conteneur remplace la requête de média : en rem, celle-ci ignore le texte agrandi du système (essai vu échouer à 412 px ×2). Mesuré : « À propos » tient sur 4,14 rem, la fiche mesure 20,25 rem à 360 px et 10,63 rem à 206 px.
+- Vérifié : le contrôle de `verif:ui` (un onglet tient sur une ligne, moins de 64 px) vu échouer sur le code d'avant à 206 px et à 412 px ×2, puis lint, 278 tests et `verif:ui` complet. Rien n'a été regardé sur le S26 ni le PC.

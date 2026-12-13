@@ -379,7 +379,10 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['Recherche', async () => { await fermerTout(); await page.getByRole('button', { name: 'Ajouter un jeu' }).click(); }],
     ['Recherche · à la main', async () => { await page.getByRole('radio', { name: 'À la main', exact: true }).click(); }],
     ['Fiche d\'un jeu', async () => { await fermerTout(); await mode('Liste')(); await page.locator('.hero__titre').first().click(); }],
-    ['Fiche · à propos', async () => { await page.getByRole('tab', { name: 'À propos' }).click(); }],
+    // Un libellé d'onglet tient sur une ligne (« À propos » ne se coupe plus en « pro-po-s » à 206 px ou à texte 200 %).
+    ['Fiche · à propos', async () => { await page.getByRole('tab', { name: 'À propos' }).click();
+      const hauteurs = await page.locator('.onglet').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
+      if (hauteurs.some((h) => h > 64)) signaler(`${taille} ${theme} · onglets`, `un libellé d'onglet passe sur plusieurs lignes (hauteurs : ${hauteurs.join(', ')} px)`, []); }],
     ['Fiche · gérer', async () => { await page.getByRole('tab', { name: 'Gérer' }).click(); }],
     // Console d'achat prévue : la fiche s'ouvre sur « À propos » (le jeu a une description), le choix est dans « Sorties », en
     // premier, avec « Aucune » ; choisir une console l'explique, « Aucune » la retire (les étapes suivantes retrouvent le jeu intact).

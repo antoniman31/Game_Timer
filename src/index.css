@@ -233,6 +233,16 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .onglets { display: flex; flex: none; border-bottom: 1px solid var(--line); }
 .onglet { flex: 1; min-width: 0; min-height: var(--tap); padding: 0 var(--e-2); font: inherit; color: var(--dim); background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer; overflow-wrap: anywhere; }
 .onglet[aria-selected='true'] { color: var(--text); font-weight: 700; border-bottom-color: var(--accent); }
+/* Étroit : trois onglets côte à côte se partageaient moins de 50 px chacun à 206 px et « À propos » se coupait au milieu du mot. Ils
+   s'empilent, un par ligne, le trait de couleur passe à gauche. Requête de conteneur et non de média : une `@media` en rem ignore le texte
+   agrandi du système, la fiche elle suit. Seuil mesuré : « À propos » fait 4,14 rem sur une ligne, plus 2 × 8 px de marge par onglet,
+   donc 15,4 rem à 16 px ; la fiche mesure 20,25 rem à 360 px (côte à côte) et 10,63 rem à 206 px (empilés). */
+.fiche { container-type: inline-size; }
+@container (max-width: 16rem) {
+  .onglets { flex-direction: column; }
+  .onglet { flex: none; padding: 0 var(--e-3); text-align: left; border-bottom: 0; border-left: 3px solid transparent; }
+  .onglet[aria-selected='true'] { border-left-color: var(--accent); }
+}
 .fiche__panneau { display: grid; gap: var(--e-3); align-content: start; min-height: 0; overflow-y: auto; }
 .fiche__panneau[hidden] { display: none; }
 .fiche__description--coupee { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
