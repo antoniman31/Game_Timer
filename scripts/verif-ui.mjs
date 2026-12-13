@@ -321,6 +321,14 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     const trouves = (await page.locator(sel).allInnerTexts()).map((t) => t.trim().split('\n')[0]);
     for (const a of attendus) if (!trouves.includes(a)) signaler(`${taille} ${theme} · ${etape}`, `« ${a} » absent de ${sel} (trouvé : ${trouves.join(', ') || 'rien'})`, []);
   };
+  // Jaquette d'une ligne : 56 px quand la liste mesure au moins 16 rem de large, 40 px sinon (texte à 200 %), absente sous 20 rem d'écran (la règle d'avant).
+  const jaquetteDeLigne = async (etape) => {
+    const m = await page.evaluate(() => { const j = document.querySelector('.ligne-jeu .jaquette'); const l = document.querySelector('.jeux');
+      return { largeur: Math.round(j.getBoundingClientRect().width), affichee: getComputedStyle(j).display !== 'none', rem: l.getBoundingClientRect().width / parseFloat(getComputedStyle(document.documentElement).fontSize) }; });
+    if (!m.affichee) return;
+    const attendu = m.rem >= 16 ? 56 : 40;
+    if (m.largeur !== attendu) signaler(`${taille} ${theme} · ${etape}`, `jaquette de ligne de ${m.largeur} px pour une liste de ${m.rem.toFixed(1)} rem (attendu : ${attendu} px)`, []);
+  };
   const exigerAucun = async (etape, sel) => { const n = await page.locator(sel).count(); if (n) signaler(`${taille} ${theme} · ${etape}`, `${n} élément(s) ${sel} alors qu'il ne devrait y en avoir aucun`, []); };
   const exigerAuMoins = async (etape, sel) => { if (!(await page.locator(sel).count())) signaler(`${taille} ${theme} · ${etape}`, `aucun élément ${sel}`, []); };
   const modeSortis = (m, attendus) => async () => {
@@ -344,6 +352,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await mode('Liste')();
       await exigerTextes('À venir · liste', '.liste .ligne-jeu__jalon', ['J-1', 'J-27', 'J-72', 'JOUR J', 'SEPT.', 'T4', '2028', 'TBD']);
       await exigerAucun('À venir · liste', '.liste .ligne-jeu .compteur');
+      await jaquetteDeLigne('À venir · liste');
       // Héros : feuille d'éphéméride (mois, jour de la semaine, jour du mois ; l'année est absente puisque la sortie est dans l'année en cours)
       // et tuiles du compte à rebours, trois au plus, secondes comprises seulement sous 24 h (Alpha Quest sort dans 12 h).
       await exigerTextes('À venir · héros', '.hero .eph__mois', ['JUIN']);
@@ -449,6 +458,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       if ((await page.locator('.entete').getByRole('button', { name: /^Actualiser les dates/ }).count()) !== 1) signaler(`${taille} ${theme} · en-tête`, '« Actualiser » absent de l\'en-tête sur Sortis', []);
       await exigerTextes('Sortis · liste', '.ligne-jeu__jalon', ['SORTI']);
       await exigerAucun('Sortis · liste', '.ligne-jeu .compteur');
+      await jaquetteDeLigne('Sortis · liste');
       await exigerAuMoins('Sortis · liste', '.ligne-jeu .dim:has-text("10/5 · il y a 22 j")');
     }],
     ['Réglages', vue('Réglages')],

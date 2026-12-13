@@ -68,3 +68,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 - Import de la liste de souhaits Steam.
 
 **Affiche de la fiche** (13/12/2026) : à regarder sur le S26 et le PC, en sombre et en clair : la jaquette de 168 px est-elle nette (image `cover_big_2x`) ? Le titre et le compte à rebours se lisent-ils sur le fond flou ? Téléphone couché : l'en-tête redevient-il compact (jaquette de 64 px, seuil de 650 px de haut) ? Jeu sans jaquette : l'en-tête reste compact. Le flou est un `filter: blur` sur une image : à juger sur un téléphone modeste si l'ouverture de la fiche saccade.
+
+**Jaquette de la liste à 56 px** (13/12/2026) : à regarder sur le S26 et le PC, dans « À venir » (liste et par console) et dans « Sortis » : la jaquette est-elle assez grande pour reconnaître le jeu, et la ligne (97 px au lieu de 75 à 412 px) reste-t-elle assez dense ? Texte au maximum : la jaquette reste à 40 px.
