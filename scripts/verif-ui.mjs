@@ -434,6 +434,23 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       if (!b.uneLigne) signaler(ou, "la semaine et l'année ne tiennent pas sur une seule ligne sous le jour", []);
       if (echelle === 1 && largeur >= 360 && b.haut >= 92) signaler(ou, `billet de ${b.haut} px de haut (moins de 92 px attendus : c'était 92 px avec la feuille en colonne)`, []);
     }],
+    // Barre d'affichage : ouverte, les segments, le filtre et le bouton de repli tiennent sur UNE ligne (avant : segments sur une 2e ligne, 56 px de plus).
+    // Mesuré quand la barre a la place (412 px et plus, texte normal : la liste y mesure 346 px, il en faut 328) : en dessous (360 px : 294 px), elle garde sa
+    // mise en page empilée exprès. Le bouton de repli porte un nom qui dit le mode courant et ce qu'il fait, même quand son texte est caché.
+    ['À venir · barre d\'affichage', async () => {
+      await mode('Liste')();
+      const m = await page.evaluate(() => { const r = (e) => { const b = e.getBoundingClientRect(); return { haut: b.top, bas: b.bottom }; };
+        const seg = document.querySelector('#choix-affichage'); const fil = document.querySelector('.bouton--filtres'); const bas = document.querySelector('.bouton--bascule');
+        return { seg: r(seg), fil: r(fil), bas: r(bas), nom: bas.getAttribute('aria-label') || '', ouvert: bas.getAttribute('aria-expanded') }; });
+      const ou = `${taille} ${theme} · barre d'affichage`;
+      const memeLigne = (a, b) => a.haut < b.bas && b.haut < a.bas;
+      if (echelle === 1 && largeur >= 412) {
+        if (!memeLigne(m.seg, m.fil)) signaler(ou, 'les segments et le bouton Filtres ne sont pas sur la même ligne', []);
+        if (!memeLigne(m.seg, m.bas)) signaler(ou, 'les segments et le bouton de repli ne sont pas sur la même ligne', []);
+      }
+      if (m.ouvert !== 'true') signaler(ou, 'le bouton de repli ne dit pas que la barre est ouverte (aria-expanded)', []);
+      if (!/^Affichage : .+, replier$/.test(m.nom)) signaler(ou, `bouton de repli nommé « ${m.nom} » (attendu : « Affichage : <mode>, replier »)`, []);
+    }],
     ['À venir · haut du héros', async () => {
       await mode('Liste')();
       await page.evaluate(() => window.scrollTo(0, 0));

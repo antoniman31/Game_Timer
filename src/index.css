@@ -376,6 +376,17 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 }
 .bouton--bascule__chevron { display: grid; transition: transform 160ms; }
 .bouton--bascule[aria-expanded='true'] .bouton--bascule__chevron { transform: rotate(180deg); }
+/* Barre ouverte avec assez de place : les segments passent sur la ligne du filtre au lieu d'une 2e ligne (56 px de moins), et le bouton de repli se réduit
+   à son chevron, à l'extrémité (le mode courant est déjà marqué par les segments). Seuil mesuré : trois segments de 4,5 rem + deux boutons de 48 px +
+   deux écarts de 8 px = 13,5 rem + 112 px (la requête n'accepte pas `var()`, d'où les valeurs écrites). En dessous (360 px, texte à 200 %), la barre
+   garde sa mise en page empilée d'avant : le bouton montre son texte et les segments passent sur leur ligne. */
+.barre-vue__ligne > #choix-affichage { flex: 1 1 100%; min-width: 0; order: 3; }
+@container (min-width: calc(13.5rem + 112px)) {
+  .barre-vue--ouverte #choix-affichage { flex: 1 1 13rem; min-width: 0; order: 0; }
+  .barre-vue--ouverte .bouton--filtres { order: 1; margin-left: 0; }
+  .barre-vue--ouverte .bouton--bascule { order: 2; flex: none; width: var(--tap); padding: 0; justify-content: center; }
+  .barre-vue--ouverte .bouton--bascule__texte, .barre-vue--ouverte .bouton--bascule > svg { display: none; }
+}
 .choix--segments[hidden] { display: none; }
 /* « Filtres » en icône seule sur la ligne de l'en-tête : avec son texte il passait sur une 2e ligne. La pastille de compte déborde du coin. */
 .bouton--filtres { position: relative; flex: none; margin-left: auto; }
