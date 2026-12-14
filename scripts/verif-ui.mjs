@@ -417,6 +417,27 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await page.locator('.entete').getByRole('button', { name: /Game Timer/ }).click();
       try { await page.waitForFunction(() => window.scrollY === 0, null, { timeout: 4000 }); } catch { signaler(`${taille} ${theme} · en-tête`, 'toucher « Game Timer » ne remonte pas la page', []); }
     }],
+    // Haut du héros : fond de jaquette presque net DANS la carte, jaquette qui n'en dépasse que d'un peu (14 px, 10 px sur petit écran),
+    // titre en bloc tonal plein, plus de trait de couleur en bas de la carte (retiré à la demande d'Antoni). Tout texte du haut a un fond plein :
+    // le titre, la ligne du signe de changement de date et les pastilles ne se lisent jamais sur l'image.
+    ['À venir · haut du héros', async () => {
+      await mode('Liste')();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const h = await page.evaluate(() => { const carte = document.querySelector('.hero__carte'); const jaq = carte.querySelector('.jaquette'); const cr = carte.getBoundingClientRect(); const jr = jaq.getBoundingClientRect();
+        const alpha = (e) => { const m = getComputedStyle(e).backgroundColor.match(/[\d.]+/g) ?? []; return m.length === 4 ? Number(m[3]) : (m.length === 3 ? 1 : 0); };
+        const rem = document.querySelector('.hero').clientWidth / parseFloat(getComputedStyle(document.documentElement).fontSize); const after = getComputedStyle(carte, '::after');
+        const nus = [...document.querySelectorAll('.hero__titre, .hero__signe, .hero__tete .pastille')].filter((e) => alpha(e) < 1).map((e) => e.className.split(' ')[0]);
+        const titre = carte.querySelector('.hero__titre');
+        return { depasse: Math.round(cr.top + parseFloat(getComputedStyle(carte).borderTopWidth) - jr.top), // depuis le bord intérieur de la carte : c'est là que se mesure `top: -var(--depasse)`
+           large: rem >= 20, visible: getComputedStyle(jaq).display !== 'none', fond: !!carte.querySelector('.hero__fond'), trait: after.content !== 'none' && after.display !== 'none', nus: [...new Set(nus)], rayon: parseFloat(getComputedStyle(titre).borderTopLeftRadius) }; });
+      const ou = `${taille} ${theme} · haut du héros`;
+      const attendu = h.large ? 14 : 10;
+      // Sous 20 rem la jaquette est masquée (display: none) pour laisser la place au texte : rien à mesurer, son rectangle est vide.
+      if (h.visible && h.depasse !== attendu) signaler(ou, `la jaquette dépasse de ${h.depasse} px (attendu : ${attendu} px)`, []);
+      if (!h.fond) signaler(ou, 'pas de fond de jaquette dans la carte', []);
+      if (h.trait) signaler(ou, 'le trait de couleur en bas de la carte est encore là (à retirer)', []);
+      if (h.nus.length || h.rayon < 12) signaler(ou, `texte(s) posé(s) sur l'image sans fond plein : ${h.nus.join(', ') || 'aucun'} ; rayon du titre ${h.rayon} px (attendu : 12 px au moins)`, []);
+    }],
     // Barre du héros, collée sous l'en-tête quand le héros sort de l'écran : mini-héros (fond de jaquette presque net, petite jaquette, titre en bloc
     // tonal, compte à rebours en puce). Titre et puce ont un fond plein (lisibles sur n'importe quelle jaquette) ; le compteur n'est jamais rogné ;
     // sous 22 rem de large le titre disparaît (le compteur reste, il est le plus utile).

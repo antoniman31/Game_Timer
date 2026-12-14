@@ -12,13 +12,13 @@ function Carte({ entree, maintenant, onOuvrir }) {
   const jourJ = ligne.date === aujourdhuiParis(maintenant)
   const signe = signeReport(jeu, ligne, maintenant)
   const url = jaquetteDe(jeu, 'cover_big_2x')
-  // Trait du bas : la couleur de la console quand la sortie n'en a qu'une, un trait neutre quand plusieurs consoles se la partagent.
   const seule = ligne.cles.length === 1
-  const trait = seule ? couleurDe(ligne.cles[0]) : 'var(--bordure-champ)'
   // Bandeau du mois : la console quand la sortie n'en a qu'une, un gris sombre (texte blanc à 4,5:1 au moins) quand plusieurs se la partagent.
   const bandeau = seule ? couleurDe(ligne.cles[0]) : 'var(--feuille-neutre)'
   return (
-    <li className="hero__carte etire" style={{ '--console': trait }}>
+    <li className="hero__carte etire">
+      {/* Haut de la carte : le fond presque net de la jaquette, dans la carte (la jaquette, elle, dépasse un peu). Décoratif. */}
+      {url && <div className="hero__haut" aria-hidden="true"><img className="hero__fond" src={url} alt="" /></div>}
       <div className="jaquette">{url ? <img src={url} alt="" /> : null}</div>
       <div className="hero__texte">
         {/* La tête laisse la place de la jaquette et du bouton « 1/3 » ; le billet, dessous, prend toute la largeur de la carte. */}
