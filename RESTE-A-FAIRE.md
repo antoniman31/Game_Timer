@@ -98,3 +98,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 **Haut du héros** (14/12/2026) : à regarder sur le S26 et le PC, en sombre et en clair, avec de vraies jaquettes : le fond presque net se lit-il sans gêner le titre (bloc tonal) et les pastilles de console ? La jaquette qui dépasse de 14 px te plaît-elle ? Le trait de couleur du bas manque-t-il ? Les trois cartes du carrousel restent-elles cohérentes ?
 
 **Réglages en accordéon** (14/12/2026) : à regarder sur le S26 : à chaque retour dans Réglages, seul Apparence est ouvert ; ouvrir un groupe ferme l'autre ; une alerte (webhook, liste abîmée) se voit-elle assez dans le résumé du groupe replié, ou veux-tu qu'elle rouvre son groupe ?
+
+**Billet du héros** (14/12/2026) : à regarder sur le S26 et le PC, en sombre et en clair, avec une sortie de l'année prochaine (l'année doit s'afficher à côté du jour de la semaine) : le mois à la verticale se lit-il bien sur le bandeau coloré ? Le billet est-il assez bas ?
