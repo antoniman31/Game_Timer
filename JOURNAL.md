@@ -622,3 +622,10 @@ Demandé par Antoni (maquettes D3, K2, S4 puis éphéméride, vieux papier, coin
 - `index.css` : `.grille--3` en 3 colonnes si la liste mesure au moins 16,5 rem + 16 px (trois cartes de 5,5 rem), 4 colonnes quand le rail est là (600 px), sinon 2 colonnes comme l'autre grille ; seuil de la barre compacte repassé à 304 px (4 icônes de 48 px + deux boutons + deux écarts), donc 412 px tient sur une ligne, 360 px (294 px de large) reste empilé.
 - `verif:ui` : noms lus par `aria-label`, « Grille 2 » et « Grille 3 » (nombre de colonnes mesuré : 3 à 360 et 412 px, 4 à 900 px, 2 à 206 px et à texte 200 %).
 
+### Repères de période dans la liste « À venir » — 14/12/2026
+- Demande d'Antoni (idée 2 des maquettes), lecture validée : « Aujourd'hui, Cette semaine, puis un repère par mois civil » ; les dates vagues et sans date vont à la fin sous « Date à préciser ».
+- `periodes.js` (nouveau, pur) : `periodeDe(rang, aujourdhui)` et `grouperParPeriode(jeux, machines, maintenantMs, options)`. Le rang vient de `rangProche`, celui qui trie déjà la liste : les groupes se suivent, l'ordre des jeux ne change jamais. Aujourd'hui = 0 jour, Cette semaine = 1 à 7 jours, mois civil au-delà ; jours comptés en jours civils de Paris (`joursEntre` sur des dates ISO). `moisAnnee` ajouté à `dates.js`.
+- `App.jsx` : repères seulement en mode Liste, onglet « À venir », tri par date ; un `li.periode` avec un `h3` (titre pour les lecteurs d'écran) et le nombre de jeux. Ni grille, ni Sortis, ni autre tri.
+- `index.css` : `.periode` reprend le style h3 existant (capitales, atténué), un filet derrière, le nombre à droite ; aucune zone tactile.
+- Tests (vus échouer d'abord) : groupes, ordre conservé, liste vide, passages à l'heure d'été (28/3/2027) et d'hiver (31/10/2027) à 23 h 30 la veille ; contrôle `verif:ui` (repères attendus sur les données de test, absents en grille et dans Sortis, vu échouer sans le rendu).
+

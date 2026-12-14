@@ -77,6 +77,8 @@ export function moisEtJours(depuis, vers) {
 // --- Précision et texte d'une date ---
 export const PRECISIONS = ['jour', 'mois', 'trimestre', 'annee', 'tbd'];
 const MOIS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+// « juin 2027 » pour un jour ISO : le repère de mois de la liste (le texte est mis en capitale par l'appelant).
+export const moisAnnee = (iso) => { const [a, m] = String(iso).split('-').map(Number); return `${MOIS_LONG[m - 1]} ${a}`; };
 const MOIS_COURT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
 // Texte lisible de la date d'une sortie. Une date vague n'affiche jamais de jour inventé.
