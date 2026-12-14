@@ -623,21 +623,21 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     if (t !== titre) echecs.push(`${quand} : titre « ${t} » au lieu de « ${titre} »`);
     if (!page.url().startsWith(URL_APP)) echecs.push(`${quand} : on a quitté l'appli (${page.url()})`);
   };
-  await verifier('au départ', 'À venir · Game Timer');
+  await verifier('au départ', 'À venir · Game_Timer');
   await bouton('Réglages').click();
-  await verifier('après « Réglages »', 'Réglages · Game Timer');
+  await verifier('après « Réglages »', 'Réglages · Game_Timer');
   await bouton('Sortis').click();
-  await verifier('après « Sortis »', 'Sortis · Game Timer');
+  await verifier('après « Sortis »', 'Sortis · Game_Timer');
   await page.goBack();
-  await verifier('Retour depuis « Sortis » (deux changements de vue)', 'À venir · Game Timer');
+  await verifier('Retour depuis « Sortis » (deux changements de vue)', 'À venir · Game_Timer');
   await bouton('Réglages').click();
   await page.reload({ waitUntil: 'networkidle' });
-  await verifier('rechargement sur « Réglages »', 'Réglages · Game Timer');
+  await verifier('rechargement sur « Réglages »', 'Réglages · Game_Timer');
   await page.goBack();
-  await verifier('Retour après rechargement', 'À venir · Game Timer');
+  await verifier('Retour après rechargement', 'À venir · Game_Timer');
   await bouton('Sortis').click();
   await bouton('À venir').click();
-  await verifier('retour par le bouton « À venir »', 'À venir · Game Timer');
+  await verifier('retour par le bouton « À venir »', 'À venir · Game_Timer');
   if (echecs.length) signaler('360px dark · historique', `${echecs.length} écart(s) de navigation`, echecs);
   await ctx.close();
 }

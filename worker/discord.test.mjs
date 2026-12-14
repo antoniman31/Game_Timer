@@ -85,7 +85,7 @@ test('le message : une carte par événement, barre au palier, carré de console
   assert.match(m.embeds[0].description, new RegExp(`<t:${minuitParis('2027-06-30') / 1000}:R>`));
   assert.equal(m.embeds[0].color, COULEURS.rose);
   assert.deepEqual(m.allowed_mentions, { parse: [] });
-  assert.match(m.content, /^Game Timer · /);
+  assert.match(m.content, /^Game_Timer · /);
 });
 
 test('palier de couleur : rose sous 24 h, orange sous 7 jours, jaune sous 30 jours, sinon bleu', () => {

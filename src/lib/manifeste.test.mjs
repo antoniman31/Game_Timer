@@ -10,6 +10,9 @@ test('le manifeste ne verrouille pas l\'orientation : le rail latéral dès 600 
 
 test('le manifeste reste celui d\'une PWA installable, dans le périmètre du dépôt', () => {
   assert.equal(manifeste.display, 'standalone');
+  // Nom écrit comme dans l'en-tête, choix d'Antoni (14/12/2026) : « Game_Timer », pas « Game Timer ».
+  assert.equal(manifeste.name, 'Game_Timer');
+  assert.equal(manifeste.short_name, 'Game_Timer');
   assert.equal(manifeste.scope, '/Game_Timer/');
   assert.equal(manifeste.start_url, '/Game_Timer/');
   const fins = new Set(manifeste.icons.map((i) => `${i.sizes}:${i.purpose}`));

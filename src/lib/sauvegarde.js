@@ -52,11 +52,11 @@ function reglagesDuFichier(r) {
 
 // Lit le texte d'un fichier. Renvoie { ok: true, jeux, ignores, reglages } ou { ok: false, raison } (une phrase, avec le geste).
 export function lireSauvegarde(texte) {
-  if (typeof texte !== 'string') return { ok: false, raison: 'Fichier illisible : choisis un fichier .json exporté par Game Timer.' };
+  if (typeof texte !== 'string') return { ok: false, raison: 'Fichier illisible : choisis un fichier .json exporté par Game_Timer.' };
   let d;
-  try { d = JSON.parse(texte); } catch { return { ok: false, raison: 'Fichier illisible : choisis un fichier .json exporté par Game Timer.' }; }
+  try { d = JSON.parse(texte); } catch { return { ok: false, raison: 'Fichier illisible : choisis un fichier .json exporté par Game_Timer.' }; }
   if (!d || typeof d !== 'object' || d.format !== FORMAT || !Array.isArray(d.jeux)) {
-    return { ok: false, raison: "Ce fichier n'est pas une sauvegarde Game Timer : choisis celui exporté depuis Réglages." };
+    return { ok: false, raison: "Ce fichier n'est pas une sauvegarde Game_Timer : choisis celui exporté depuis Réglages." };
   }
   if (d.version !== VERSION) {
     return { ok: false, raison: `Sauvegarde d'une autre version de l'appli (v${String(d.version).slice(0, 6)}) : mets l'appli à jour, puis réessaie.` };

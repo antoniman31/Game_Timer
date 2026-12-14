@@ -3,7 +3,7 @@ import Icone from './Icone.jsx'
 import { lireSauvegarde, fusionner, etatSauvegarde, tailleLisible, LIMITE_OCTETS } from '../lib/sauvegarde.js'
 
 const pluriel = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`
-const ILLISIBLE = 'Fichier illisible : choisis un fichier .json exporté par Game Timer.'
+const ILLISIBLE = 'Fichier illisible : choisis un fichier .json exporté par Game_Timer.'
 
 // Carte « Sauvegarde » de Réglages : exporter la liste et les réglages en fichier, restaurer par fusion avec un aperçu avant d'écrire.
 export default function Sauvegarde({ jeux, machines, derniere, maintenant, preparerExport, onExporte, onAppliquer, abimee, onOublierAbimee }) {
@@ -57,7 +57,7 @@ export default function Sauvegarde({ jeux, machines, derniere, maintenant, prepa
     e.target.value = '' // permet de rechoisir le même fichier après une correction
     if (!fichier) return
     setApercu(null)
-    if (fichier.size > LIMITE_OCTETS) { setRetour('Fichier trop gros : choisis une sauvegarde Game Timer.'); return }
+    if (fichier.size > LIMITE_OCTETS) { setRetour('Fichier trop gros : choisis une sauvegarde Game_Timer.'); return }
     let texte
     try { texte = await fichier.text() } catch { setRetour(ILLISIBLE); return }
     const lecture = lireSauvegarde(texte)
