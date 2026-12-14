@@ -382,7 +382,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .signe { --signe: var(--report); --signe-fond: var(--report-fond); display: inline-flex; align-items: center; align-self: flex-start; padding: 2px var(--e-2); border: 1px solid var(--signe); border-radius: var(--r-s); font: 800 0.75rem/1.4 var(--police-marque); letter-spacing: 0.04em; white-space: nowrap; color: var(--signe); background: var(--signe-fond); }
 .signe--avance { --signe: var(--avance); --signe-fond: var(--avance-fond); }
 .signe--vague { --signe: var(--bordure-champ); --signe-fond: var(--elevated); color: var(--text); border-style: dashed; }
-.hero__signe { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-2); }
+.hero__signe { display: flex; flex-wrap: wrap; align-items: center; justify-self: start; gap: var(--e-1) var(--e-2); padding: var(--e-1) var(--e-3); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-l); }
 /* Grille : en haut à droite de la jaquette, les pastilles de console étant à gauche. */
 .grille__signe { position: absolute; top: var(--e-1); right: var(--e-1); }
 /* Bandeau de la fiche : le titre dit tout (« Reporté de 43 jours »), le détail donne les dates, la console et le jour du constat. */
@@ -410,22 +410,29 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 
 /* Héros, style C (maquette d'Antoni, 12/12/2026) : la jaquette dépasse de la carte par le haut, un trait de la couleur de la console
    court en bas. La piste réserve la hauteur du dépassement (`overflow` la couperait sinon) ; le bouton « 1/3 » remplace les points. */
-.hero { --depasse: 18px; --jaq: 66px; container-type: inline-size; position: relative; margin-top: var(--e-2); }
+.hero { --depasse: 10px; --jaq: 66px; container-type: inline-size; position: relative; margin-top: var(--e-2); }
 /* Jaquette du héros plus grande que celle des lignes (56 px) : 96 px quand le héros mesure au moins 20 rem de large, 66 px sinon.
    Requête de conteneur et non `@media` : ses rem suivent le texte agrandi du système, une `@media` en rem l'ignore. Le dépassement
    garde le même rapport (26/96 comme 18/66). L'image est la `cover_big_2x` (528 px), la `cover_big` serait floue sur un écran dense. */
-@container (min-width: 20rem) { .hero__piste, .hero__compteur { --jaq: 96px; --depasse: 26px; } }
+@container (min-width: 20rem) { .hero__piste, .hero__compteur { --jaq: 96px; --depasse: 14px; } }
 .hero__piste { list-style: none; margin: 0; padding: var(--depasse) 0 0; display: flex; align-items: flex-start; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .hero__piste::-webkit-scrollbar { display: none; }
 .hero__carte { position: relative; flex: 0 0 100%; min-width: 0; min-height: 92px; scroll-snap-align: start; padding: var(--e-3); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); }
 .hero__carte .jaquette { position: absolute; left: var(--e-3); top: calc(-1 * var(--depasse)); width: var(--jaq); box-shadow: 0 8px 20px rgb(0 0 0 / 0.4); }
-.hero__carte::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 0 0 var(--r-l) var(--r-l); background: linear-gradient(90deg, var(--console), transparent); }
+/* Haut de la carte : fond presque net de la jaquette (flou 4 px, voile 10 %, comme l'en-tête de la fiche et la barre du héros), dans la carte, du haut
+   jusqu'un peu sous le bas de la jaquette. `z-index: -1` dans la pile propre de la carte (`isolation`) : sous le contenu sans le positionner
+   (le lien étiré du titre mesure toute la carte). Le texte du haut est dans des blocs pleins : il ne se lit jamais sur l'image. */
+.hero__carte { isolation: isolate; }
+.hero__haut { position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: calc(var(--jaq) * 374 / 264 - var(--depasse) + var(--e-2)); overflow: hidden; border-radius: calc(var(--r-l) - 1px) calc(var(--r-l) - 1px) 0 0; pointer-events: none; }
+.hero__fond { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(4px); transform: scale(1.4); }
+.hero__haut::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(rgb(0 0 0 / 0.1), var(--panel) 100%); }
 .hero__texte { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); align-content: start; min-width: 0; }
 /* La tête (titre et pastilles) laisse la place de la jaquette à gauche et du bouton « 1/3 » à droite ; sa hauteur minimale garde le billet
    sous le bas de la jaquette (--jaq de large, rapport 264:374, qui dépasse de --depasse au-dessus de la carte). */
-.hero__tete { display: grid; gap: var(--e-1); align-content: start; min-width: 0; padding-left: calc(var(--jaq) + 14px); min-height: calc(var(--jaq) * 374 / 264 - var(--depasse) - var(--e-3) + var(--e-2)); }
-.hero--plusieurs .hero__tete { padding-right: calc(var(--tap) + var(--e-4) - var(--e-3)); }
-.hero__titre { justify-self: start; max-width: 100%; font-family: var(--police-marque); font-size: 1.125rem; overflow-wrap: anywhere; }
+.hero__tete { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-1); align-content: start; min-width: 0; padding-left: calc(var(--jaq) + 14px); min-height: calc(var(--jaq) * 374 / 264 - var(--depasse) - var(--e-3) + var(--e-2)); }
+/* À texte agrandi la pastille « 3/3 » devient plus large que 48 px : la place réservée à droite suit (mesuré à 412 px ×2 : elle touchait le titre à 0,5 px et sortait de la carte). */
+.hero--plusieurs .hero__tete { padding-right: calc(max(var(--tap), 2.4rem) + var(--e-4) - var(--e-3)); }
+.hero__titre { justify-self: stretch; max-width: 100%; padding: var(--e-2) var(--e-3); font-family: var(--police-marque); font-size: 1.125rem; overflow-wrap: anywhere; background: var(--accent-conteneur); color: var(--sur-accent-conteneur); border-radius: var(--r-l); text-decoration: none; }
 /* Billet : la feuille d'éphéméride, puis les tuiles du compte à rebours ; fond neutre, la couleur du palier reste sur les chiffres. */
 .billet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-3); min-width: 0; padding: var(--e-3); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); }
 .billet__reste { display: flex; flex: 1 1 6rem; min-width: 0; justify-content: center; }
@@ -450,7 +457,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .tuiles--mois { --h: var(--p-mois); } .tuiles--semaine { --h: var(--p-semaine); } .tuiles--jours { --h: var(--p-jours); }
 .tuiles--heures { --h: var(--p-heures); } .tuiles--minutes { --h: var(--p-minutes); }
 /* Zone tactile de 48 × 48 px dans le coin de la carte ; la pastille visible est plus petite. */
-.hero__compteur { position: absolute; top: var(--depasse); right: 0; z-index: 1; display: grid; place-items: center; width: var(--tap); height: var(--tap); padding: 0; background: none; border: 0; cursor: pointer; }
+.hero__compteur { position: absolute; top: var(--depasse); right: 0; z-index: 1; display: grid; place-items: center; min-width: var(--tap); height: var(--tap); padding: 0 var(--e-1); background: none; border: 0; cursor: pointer; }
 .hero__compteur span { padding: 2px var(--e-2); border-radius: var(--r-pilule); font: 700 0.75rem/1.5 var(--police-marque); background: color-mix(in srgb, var(--text) 12%, transparent); color: var(--text); }
 /* Sous 20 rem, la jaquette n'a plus la place : elle disparaît, comme dans les lignes. */
 @media (max-width: 20rem) {
