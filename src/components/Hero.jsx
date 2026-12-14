@@ -92,13 +92,16 @@ export default function Hero({ sorties, maintenant, onOuvrir, onHorsEcran }) {
   )
 }
 
-// Barre réduite sous l'en-tête : « Titre · compteur ». Un tap ouvre la fiche.
+// Barre réduite sous l'en-tête, un mini-héros : le fond presque net de la jaquette (comme le héros), la petite jaquette, le titre en bloc
+// tonal et le compte à rebours en puce. Titre et puce ont un fond plein : le texte ne se lit jamais sur l'image. Un tap ouvre la fiche.
 export function BarreHeros({ entree, maintenant, onOuvrir }) {
+  const url = jaquetteDe(entree.jeu, 'cover_big')
   return (
     <button type="button" className="barre-heros" onClick={() => onOuvrir(entree.jeu)} aria-label={`Ouvrir la fiche de ${entree.jeu.titre}`}>
+      {url && <img className="barre-heros__fond" src={url} alt="" aria-hidden="true" />}
+      {url && <img className="barre-heros__mini" src={url} alt="" />}
       <b className="barre-heros__titre">{entree.jeu.titre}</b>
-      <span aria-hidden="true">·</span>
-      <Compteur iso={entree.ligne.date} maintenant={maintenant} />
+      <span className="barre-heros__puce"><Compteur iso={entree.ligne.date} maintenant={maintenant} /></span>
     </button>
   )
 }

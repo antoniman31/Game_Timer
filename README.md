@@ -26,6 +26,8 @@ Le compte à rebours a trois formes selon l'écran : dans le héros, une **jaque
 
 **La fiche d'un jeu a trois onglets en barre à segments** (À propos, Sorties, Gérer ; empilés l'un sous l'autre quand la fiche est étroite) : À propos montre la description, les infos en cartes (développeur, éditeur, modes, série), le bouton du trailer pleine largeur, puis la source ; Sorties une carte par console (quand le jeu sort sur plusieurs), chacune étant aussi le choix « ma console », avec « Aucune » dessous ; Gérer « Modifier » pleine largeur, puis « Supprimer ce jeu » seul dans un cadre « Zone dangereuse ».
 
+**Quand le héros sort de l'écran, une barre de 64 px se colle sous l'en-tête** (un tap ouvre la fiche) : le même fond presque net que le héros, la petite jaquette, le titre en bloc tonal bleu et le compte à rebours en puce. Le compteur n'est jamais rogné ; le titre se coupe par « … » et disparaît quand le contenu de l'en-tête fait moins de 22 rem (environ 384 px d'écran), la barre ne garde alors que la jaquette et le compteur.
+
 **L'en-tête de la fiche a un fond presque net** (la jaquette, floutée à 4 px sous un voile de 10 %) : le titre est dans un bloc tonal bleu, le compte à rebours et les notes dans des puces neutres, le bandeau de report garde son fond. Tout texte de l'en-tête a un fond plein, pour rester lisible sur n'importe quelle jaquette.
 
 **Chaque fiche a un bouton « Voir le trailer »** (onglet À propos, sous la description) : un lien qui ouvre dans un nouvel onglet une recherche YouTube du titre suivi de « official game trailer ». Ce n'est pas un lien direct vers la vidéo (il faudrait la demander à IGDB, donc au Worker) et l'appli ne charge rien de YouTube : aucune clé, aucune requête, aucun lecteur intégré.
