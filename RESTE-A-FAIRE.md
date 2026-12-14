@@ -104,3 +104,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 **Consoles dans l'en-tête de la fiche** (14/12/2026) : à regarder sur le S26, en sombre et en clair, avec un jeu sur 3 consoles ou plus : les pastilles tiennent-elles sur une ligne ou passent-elles proprement à la suivante ? L'anneau de la console choisie se voit-il bien dans les deux thèmes ? La hauteur de l'en-tête te gêne-t-elle ?
 
 **Barre d'affichage compacte** (14/12/2026) : à regarder sur le S26 (412 px) : barre ouverte, les segments, le filtre et le chevron tiennent-ils sur une ligne ? Le chevron seul (sans texte) se comprend-il comme « replier » ? Fermée, rien ne change.
+
+**Grille à 3 colonnes** (14/12/2026) : à regarder sur le S26 (412 px), en sombre et en clair, avec une vraie liste : les titres et le bandeau de date des cartes de 3 colonnes se lisent-ils ? Les deux icônes de grille (2×2 et 3×2) se distinguent-elles sans libellé ? La barre ouverte tient-elle sur une ligne (4 icônes, filtre, chevron) ?

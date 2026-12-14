@@ -197,4 +197,6 @@ test('affichage : un fichier d\'avant la séparation des écrans se restaure san
   // « Sortis » n'a ni console ni agenda : une valeur refusée n'est pas reprise.
   assert.equal(lireSauvegarde(brut({ affichageSortis: 'console', tri: 'titre' })).reglages.affichageSortis, undefined);
   assert.equal(lireSauvegarde(brut({ affichageSortis: 'agenda', tri: 'titre' })).reglages.affichageSortis, undefined);
+  // La grille à 3 colonnes se restaure dans les deux écrans.
+  assert.deepEqual(lireSauvegarde(brut({ affichage: 'grille3', affichageSortis: 'grille3' })).reglages, { affichage: 'grille3', affichageSortis: 'grille3' });
 });

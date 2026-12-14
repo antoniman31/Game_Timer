@@ -318,6 +318,8 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
   const basculeAffichage = () => page.locator('button[aria-controls="choix-affichage"]');
   const regler = async (ouvert) => { const b = basculeAffichage(); if ((await b.getAttribute('aria-expanded') === 'true') !== ouvert) await b.click(); };
   const choixAffichage = () => page.getByRole('radiogroup', { name: 'Affichage' });
+  // Les segments d'affichage sont des icônes seules : leur nom est un aria-label, innerText est vide.
+  const nomsAffichage = () => choixAffichage().getByRole('radio').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
   const mode = (m) => async () => { await fermerTout(); await navBouton('À venir').click(); await regler(true); await choixAffichage().getByRole('radio', { name: m, exact: true }).click(); };
   // « Sortis » a son propre choix d'affichage (Liste ou Grille, pas de Console) ; l'étape vérifie les boutons proposés, sinon c'est un constat.
   // Contenu des repères du compte à rebours : languette des lignes, bandeau de la grille, billet du héros. Un repère absent, ou le compte
@@ -368,7 +370,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
   const exigerAuMoins = async (etape, sel) => { if (!(await page.locator(sel).count())) signaler(`${taille} ${theme} · ${etape}`, `aucun élément ${sel}`, []); };
   const modeSortis = (m, attendus) => async () => {
     await fermerTout(); await navBouton('Sortis').click(); await regler(true);
-    const proposes = await choixAffichage().getByRole('radio').allInnerTexts();
+    const proposes = await nomsAffichage();
     if (proposes.join('|') !== attendus.join('|')) signaler(`${taille} ${theme} · affichage`, `boutons proposés : ${proposes.join(', ')} (attendus : ${attendus.join(', ')})`, []);
     await choixAffichage().getByRole('radio', { name: m, exact: true }).click();
   };
@@ -491,10 +493,18 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       if (b.coupe) signaler(ou, 'le compte à rebours est rogné ou dépasse le bord de la barre', []);
     }],
     ['À venir · grille', async () => {
-      await mode('Grille')();
+      await mode('Grille 2')();
       await exigerTextes('À venir · grille', '.grille__bandeau b', ['J-1', 'J-27', 'J-72', 'JOUR J', 'Septembre 2027', 'T4 2027', '2028', 'TBD']);
       await exigerAuMoins('À venir · grille', '.grille__sortie .compteur');
       await exigerTextes('À venir · grille', '.grille__signe', ['+15 j', 'vague']);
+    }],
+    // Grille à 3 colonnes : 3 colonnes sur téléphone, 4 quand le rail est là (900 px), et seulement 2 quand la liste n'a pas la place (206 px, ou texte à 200 %).
+    ['À venir · grille 3', async () => {
+      await mode('Grille 3')();
+      const n = await page.evaluate(() => getComputedStyle(document.querySelector('ul.grille')).gridTemplateColumns.split(' ').length);
+      const attendu = largeur >= 900 ? 4 : echelle === 1 && largeur >= 360 ? 3 : 2;
+      if (n !== attendu) signaler(`${taille} ${theme} · grille 3`, `${n} colonne(s) (attendu : ${attendu})`, []);
+      await exigerTextes('À venir · grille 3', '.grille__bandeau b', ['J-1', 'J-27', 'J-72', 'JOUR J', 'Septembre 2027', 'T4 2027', '2028', 'TBD']);
     }],
     // Fiche d'un jeu reporté : le bandeau dit tout, la ligne de la console concernée montre l'ancienne date barrée et l'écart.
     ['Fiche · report', async () => { await fermerTout(); await mode('Liste')(); await page.locator('.jeux').getByRole('button', { name: /Bravo Racing/ }).first().click(); await page.getByRole('tab', { name: 'Sorties' }).click();
@@ -504,8 +514,8 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       const barrees = (await page.locator('.fiche .sorties s').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim());
       if (!barrees.includes('ancienne date 5/6')) signaler(`${taille} ${theme} · Fiche · report`, `« ancienne date 5/6 » absent de .fiche .sorties s (trouvé : ${barrees.join(', ') || 'rien'})`, []);
       await fermerTout(); }],
-    ['À venir · console', async () => { await mode('Console')(); const proposes = await choixAffichage().getByRole('radio').allInnerTexts();
-      if (proposes.join('|') !== 'Liste|Grille|Console') signaler(`${taille} ${theme} · affichage`, `boutons proposés : ${proposes.join(', ')} (attendus : Liste, Grille, Console)`, []); }],
+    ['À venir · console', async () => { await mode('Console')(); const proposes = await nomsAffichage();
+      if (proposes.join('|') !== 'Liste|Grille 2|Grille 3|Console') signaler(`${taille} ${theme} · affichage`, `boutons proposés : ${proposes.join(', ')} (attendus : Liste, Grille 2, Grille 3, Console)`, []); }],
     // Troisième carte du héros : sa hauteur diffère de la première, la piste doit la suivre.
     ['À venir · héros, 3e carte', async () => { await mode('Liste')(); const suivante = page.getByRole('button', { name: /^Sortie suivante/ }); await suivante.click(); await page.waitForTimeout(500); await suivante.click(); await page.waitForTimeout(500); }],
     ['Filtres', async () => { await fermerTout(); await mode('Liste')(); await page.getByRole('button', { name: /^Filtres/ }).click(); }],
@@ -645,9 +655,9 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await page.reload();
     }],
     // « Sortis » : languette ou bandeau vert « SORTI », la date en chiffres et l'ancienneté (jeu sorti le 10/5, horloge fixée au 1/6/2027), plus de compte à rebours.
-    ['Sortis · grille', async () => { await modeSortis('Grille', ['Liste', 'Grille'])(); await exigerTextes('Sortis · grille', '.grille__bandeau b', ['SORTI']); await exigerAucun('Sortis · grille', '.grille__sortie .compteur'); }],
+    ['Sortis · grille', async () => { await modeSortis('Grille 2', ['Liste', 'Grille 2', 'Grille 3'])(); await exigerTextes('Sortis · grille', '.grille__bandeau b', ['SORTI']); await exigerAucun('Sortis · grille', '.grille__sortie .compteur'); }],
     ['Sortis · liste', async () => {
-      await modeSortis('Liste', ['Liste', 'Grille'])();
+      await modeSortis('Liste', ['Liste', 'Grille 2', 'Grille 3'])();
       if ((await page.locator('.entete').getByRole('button', { name: /^Actualiser les dates/ }).count()) !== 1) signaler(`${taille} ${theme} · en-tête`, '« Actualiser » absent de l\'en-tête sur Sortis', []);
       await exigerTextes('Sortis · liste', '.ligne-jeu__jalon', ['SORTI']);
       await exigerAucun('Sortis · liste', '.ligne-jeu .compteur');

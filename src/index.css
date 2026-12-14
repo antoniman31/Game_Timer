@@ -235,6 +235,13 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .barre-vue { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); margin-bottom: var(--e-3); }
 .grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-3); }
 @media (min-width: 600px) { .grille { grid-template-columns: repeat(3, minmax(0, 1fr)); } } /* le rail est là : trois colonnes, comme la maquette */
+/* Grille à 3 colonnes (« Grille 3 ») : une colonne de plus que l'autre grille, 4 quand le rail est là. Trois colonnes seulement si la liste a la place :
+   trois cartes de 5,5 rem + deux écarts de 8 px = 16,5 rem + 16 px (la requête n'accepte pas `var()`) ; plus étroit (texte à 200 % sur un petit écran),
+   elle reste à 2 colonnes, comme l'autre grille. Le conteneur est la section de la liste. */
+.liste { container-type: inline-size; }
+.grille--3 { gap: var(--e-2); }
+@container (min-width: calc(16.5rem + 16px)) { .grille--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 600px) { .grille--3 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .grille__bouton { display: grid; gap: var(--e-1); align-content: start; width: 100%; height: 100%; padding: var(--e-2); text-align: left; font: inherit; color: var(--text); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-l); cursor: pointer; }
 .grille__jaquette { position: relative; display: block; aspect-ratio: 264 / 374; border-radius: var(--r-m); background: var(--line); overflow: hidden; }
 .grille__jaquette img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -377,12 +384,12 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .bouton--bascule__chevron { display: grid; transition: transform 160ms; }
 .bouton--bascule[aria-expanded='true'] .bouton--bascule__chevron { transform: rotate(180deg); }
 /* Barre ouverte avec assez de place : les segments passent sur la ligne du filtre au lieu d'une 2e ligne (56 px de moins), et le bouton de repli se réduit
-   à son chevron, à l'extrémité (le mode courant est déjà marqué par les segments). Seuil mesuré : trois segments de 4,5 rem + deux boutons de 48 px +
-   deux écarts de 8 px = 13,5 rem + 112 px (la requête n'accepte pas `var()`, d'où les valeurs écrites). En dessous (360 px, texte à 200 %), la barre
+   à son chevron, à l'extrémité (le mode courant est déjà marqué par les segments). Seuil : quatre segments en icône seule de 48 px + deux boutons de
+   48 px + deux écarts de 8 px = 304 px (la requête n'accepte pas `var()`, d'où la valeur écrite). En dessous (360 px, texte à 200 %), la barre
    garde sa mise en page empilée d'avant : le bouton montre son texte et les segments passent sur leur ligne. */
 .barre-vue__ligne > #choix-affichage { flex: 1 1 100%; min-width: 0; order: 3; }
-@container (min-width: calc(13.5rem + 112px)) {
-  .barre-vue--ouverte #choix-affichage { flex: 1 1 13rem; min-width: 0; order: 0; }
+@container (min-width: 304px) {
+  .barre-vue--ouverte #choix-affichage { flex: 1 1 calc(4 * var(--tap)); min-width: 0; order: 0; }
   .barre-vue--ouverte .bouton--filtres { order: 1; margin-left: 0; }
   .barre-vue--ouverte .bouton--bascule { order: 2; flex: none; width: var(--tap); padding: 0; justify-content: center; }
   .barre-vue--ouverte .bouton--bascule__texte, .barre-vue--ouverte .bouton--bascule > svg { display: none; }
@@ -617,6 +624,9 @@ input[type='file'] { font-size: 1rem; }
 .segments--icones { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr)); }
 .segments--icones .segment { flex-direction: column; gap: 2px; padding: var(--e-1); margin: -1px 0 0 -1px; border-top: 1px solid var(--bordure-champ); border-left: 1px solid var(--bordure-champ); line-height: 1.2; font-size: 0.875rem; }
 .segments--icones .segment:first-child { border-left: 1px solid var(--bordure-champ); }
+/* Icônes seules (choix d'affichage, 3 ou 4 modes) : chaque segment garde au moins la zone tactile de 48 px, sans libellé à loger dessous. */
+.segments--seuls { grid-template-columns: repeat(auto-fit, minmax(var(--tap), 1fr)); }
+.segments--seuls .segment { padding: 0; min-height: var(--tap); }
 .interrupteurs { display: grid; gap: var(--e-2); }
 .interrupteur-ligne { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); width: 100%; min-height: 56px; padding: var(--e-1) var(--e-2); font: inherit; color: var(--text); text-align: left; background: none; border: 0; border-radius: var(--r-m); cursor: pointer; }
 .interrupteur { flex: none; position: relative; width: 52px; height: 32px; background: var(--elevated); border: 2px solid var(--bordure-champ); border-radius: var(--r-pilule); transition: background 160ms; }

@@ -32,8 +32,9 @@ const DELAI_ANNULATION_MS = 5000
 const DELAI_DEPOT_MS = 2000
 
 // Modes d'affichage proposés : dans « Sortis », seuls Liste et Grille ont un sens (la console regroupe des sorties à venir).
-const AFFICHAGES_UI = [['liste', 'Liste'], ['grille', 'Grille'], ['console', 'Console']]
-const affichagesProposes = (onglet) => (onglet === 'avenir' ? AFFICHAGES_UI : AFFICHAGES_UI.slice(0, 2))
+// Deux grilles : « grille » (2 colonnes, la clé déjà stockée) et « grille3 ». La console n'existe que dans « À venir ».
+const AFFICHAGES_UI = [['liste', 'Liste'], ['grille', 'Grille 2'], ['grille3', 'Grille 3'], ['console', 'Console']]
+const affichagesProposes = (onglet) => (onglet === 'avenir' ? AFFICHAGES_UI : AFFICHAGES_UI.filter(([k]) => k !== 'console'))
 const libelleAffichage = (cle) => AFFICHAGES_UI.find(([k]) => k === cle)[1]
 
 export default function App() {
@@ -167,7 +168,8 @@ export default function App() {
   const heros = useMemo(() => (onglet === 'avenir' ? sortiesHeros(avenir, machines, maintenant, options) : []), [onglet, avenir, machines, maintenant, options])
   const entreesConsole = useMemo(() => (mode === 'console' && consoleActive ? entreesParConsole(avenir, machines, consoleActive, maintenant, options) : []), [mode, avenir, machines, consoleActive, maintenant, options])
   // Ce que la feuille « Filtres » propose dépend du mode ; la pastille compte seulement ce qui s'y règle et s'écarte du défaut.
-  const avecTri = mode === 'liste' || mode === 'grille'
+  const enGrille = mode === 'grille' || mode === 'grille3'
+  const avecTri = mode === 'liste' || enGrille
   const avecConsole = mode !== 'console'
   const nbFiltres = (avecConsole && filtre !== '' ? 1 : 0) + (avecTri && tri !== 'proche' ? 1 : 0)
 
@@ -368,7 +370,7 @@ export default function App() {
                     <span className="bouton--bascule__chevron"><Icone nom="chevron" /></span>
                   </button>
                   <Segments id="choix-affichage" nom="Affichage" hidden={!affichageOuvert} valeur={mode} onChoisir={choisirAffichage}
-                    options={affichagesProposes(onglet).map(([cle, libelle]) => ({ valeur: cle, libelle, icone: cle }))} />
+                    options={affichagesProposes(onglet).map(([cle, libelle]) => ({ valeur: cle, libelle, icone: cle, iconeSeule: true }))} />
                   {(avecTri || avecConsole) && (
                     <button type="button" className="bouton bouton--icone bouton--filtres" aria-label={nbFiltres > 0 ? `Filtres, ${nbFiltres} actif${nbFiltres > 1 ? 's' : ''}` : 'Filtres'} onClick={() => setFeuille('filtres')}>
                       <Icone nom="filtres" />{nbFiltres > 0 && <span className="compte" aria-hidden="true">{nbFiltres}</span>}
@@ -385,10 +387,10 @@ export default function App() {
             )}
             {jeux.length > 0 && montres.length === 0 && <p className="vide">{onglet === 'sortis' ? "Aucun jeu n'est encore sorti sur toutes tes machines." : 'Aucun jeu à venir : touche « + » pour en ajouter.'}</p>}
             {mode === 'console' && montres.length > 0 && consoleActive && <ParConsole entrees={entreesConsole} machines={machines} active={consoleActive} onChoisir={choisirFiltre} maintenant={maintenant} onOuvrir={setOuvert} />}
-            {(mode === 'liste' || mode === 'grille') && montres.length > 0 && visibles.length === 0 && <p className="vide">Rien sur cette console. Filtres › Toutes.</p>}
-            {(mode === 'liste' || mode === 'grille') && (
-              <ul className={mode === 'grille' ? 'grille' : 'jeux'}>
-                {visibles.map((jeu) => (mode === 'grille'
+            {(mode === 'liste' || enGrille) && montres.length > 0 && visibles.length === 0 && <p className="vide">Rien sur cette console. Filtres › Toutes.</p>}
+            {(mode === 'liste' || enGrille) && (
+              <ul className={mode === 'grille3' ? 'grille grille--3' : mode === 'grille' ? 'grille' : 'jeux'}>
+                {visibles.map((jeu) => (enGrille
                   ? <CarteGrille key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onOuvrir={setOuvert} />
                   : <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onOuvrir={setOuvert} />))}
               </ul>
