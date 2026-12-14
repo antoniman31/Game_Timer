@@ -342,6 +342,8 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .choix--segments .bouton { padding: 0 var(--e-1); }
 /* Icône + libellé. Dans un sélecteur à segments l'icône passe au-dessus du libellé : quatre boutons à côté ne tiennent pas à 360 px sinon. */
 .bouton--avec-icone { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); }
+/* Un lien qui a l'allure d'un bouton (le trailer s'ouvre hors de l'appli) : pas de soulignement, même zone tactile. */
+.bouton--lien { text-decoration: none; justify-self: start; }
 .choix--segments .bouton--avec-icone { flex-direction: column; gap: 2px; line-height: 1.2; font-size: 0.875rem; }
 /* Wrap : à 200 % le bouton « Filtres » passe sous celui de l'affichage au lieu de pousser la page hors de l'écran. */
 .barre-vue__ligne { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }

@@ -78,3 +78,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 **Jaquette du héros à 96 px** (13/12/2026) : à regarder sur le S26 et le PC, dans « À venir » : la jaquette (plus grande que celle des lignes) est-elle nette sur l'écran du S26, le titre long reste-t-il lisible à 360 px, et le héros (277 px au lieu de 234 à 412 px) ne pousse-t-il pas trop la liste vers le bas ? Texte au maximum : la jaquette reste à 66 px.
 
 **Signe des changements de date** (13/12/2026) : à regarder sur le S26 et le PC, en sombre et en clair : après une actualisation qui trouve un report, la pastille violette est-elle lisible sur la liste, la grille, le héros ? La fiche affiche-t-elle le bandeau et l'ancienne date barrée dans Sorties ? La pastille disparaît-elle des cartes 30 jours après, sans quitter la fiche ?
+
+**Lien « Voir le trailer »** (14/12/2026) : à essayer sur le S26 : le bouton s'ouvre-t-il dans le navigateur ou dans l'appli YouTube, et la recherche ramène-t-elle bien le trailer du jeu ? Si un titre ambigu ramène autre chose, dis-moi le jeu : le lien direct d'IGDB serait alors à reprendre (demande d'accord pour le Worker).

@@ -446,7 +446,16 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       if (aff.jaquette !== (large ? 168 : 64) || aff.fond !== (large ? 'block' : 'none')) signaler(`${taille} ${theme} · affiche`, `jaquette de ${aff.jaquette} px et fond « ${aff.fond} » pour une fiche de ${aff.rem.toFixed(1)} rem (attendu : ${large ? '168 px et block' : '64 px et none'})`, []);
       // Place libre pour le contenu : écran moins 16 px de marge, moins tout ce qui est au-dessus du panneau, moins 16 px de marge basse (la hauteur du panneau lui-même ne dit rien : elle suit son texte).
       if (large && aff.libre < 200) signaler(`${taille} ${theme} · affiche`, `le contenu de la fiche ne garde que ${aff.libre} px de haut (au moins 200 px attendus)`, []);
-      if (hauteurs.some((h) => h > 64)) signaler(`${taille} ${theme} · onglets`, `un libellé d'onglet passe sur plusieurs lignes (hauteurs : ${hauteurs.join(', ')} px)`, []); }],
+      if (hauteurs.some((h) => h > 64)) signaler(`${taille} ${theme} · onglets`, `un libellé d'onglet passe sur plusieurs lignes (hauteurs : ${hauteurs.join(', ')} px)`, []);
+      // Lien du trailer : une recherche YouTube du titre, dans un nouvel onglet, sans référent, d'au moins 48 px de haut, visible dans « À propos ».
+      const trailer = await page.getByRole('link', { name: /Voir le trailer/ }).evaluateAll((els) => els.map((e) => ({ href: e.href, cible: e.target, rel: e.rel, haut: Math.round(e.getBoundingClientRect().height), visible: e.getClientRects().length > 0 })));
+      if (trailer.length !== 1) signaler(`${taille} ${theme} · trailer`, `${trailer.length} lien « Voir le trailer » dans la fiche (attendu : 1)`, []);
+      else {
+        const t = trailer[0];
+        const titreFiche = (await page.locator('#t-fiche').innerText()).trim();
+        if (t.href !== `https://www.youtube.com/results?search_query=${encodeURIComponent(`${titreFiche} official game trailer`)}` || t.cible !== '_blank' || !/noopener/.test(t.rel) || !/noreferrer/.test(t.rel)) signaler(`${taille} ${theme} · trailer`, `adresse ${t.href}, cible ${t.cible}, rel « ${t.rel} » (attendu : recherche YouTube du titre « ${titreFiche} », _blank, noopener noreferrer)`, []);
+        if (!t.visible || t.haut < 48) signaler(`${taille} ${theme} · trailer`, `lien ${t.visible ? `de ${t.haut} px de haut` : 'masqué'} (au moins 48 px attendus)`, []);
+      } }],
     ['Fiche · gérer', async () => { await page.getByRole('tab', { name: 'Gérer' }).click(); }],
     // Console d'achat prévue : la fiche s'ouvre sur « À propos » (le jeu a une description), le choix est dans « Sorties », en
     // premier, avec « Aucune » ; choisir une console l'explique, « Aucune » la retire (les étapes suivantes retrouvent le jeu intact).

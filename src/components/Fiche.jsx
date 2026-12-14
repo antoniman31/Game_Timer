@@ -9,6 +9,7 @@ import { lignesJeu } from '../lib/lignes.js'
 import { consoleRetenue } from '../lib/plateformes.js'
 import { prochainMessage, texteMessage } from '../lib/agenda.js'
 import { chargerJeux } from '../lib/api.js'
+import { urlTrailer } from '../lib/trailer.js'
 import { detailReport, signeReport } from '../lib/actualiser.js'
 import { aCompteARebours, aujourdhuiParis, libelleDate, nomRegion } from '../lib/dates.js'
 
@@ -145,6 +146,11 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
         </div>
         <div role="tabpanel" id="panneau-apropos" aria-labelledby="onglet-apropos" className="fiche__panneau" hidden={onglet !== 'apropos'}>
           {jeu.fiche ? <FicheInfos fiche={jeu.fiche} /> : <p className="dim">Pas de description pour ce jeu. Ajoute-en une depuis Gérer › Modifier › Compléter la fiche.</p>}
+          {urlTrailer(jeu.titre) && (
+            <a className="bouton bouton--tonal bouton--avec-icone bouton--lien" href={urlTrailer(jeu.titre)} target="_blank" rel="noopener noreferrer">
+              <Icone nom="lecture" />Voir le trailer<span className="cache"> (s'ouvre sur YouTube, dans un nouvel onglet)</span>
+            </a>
+          )}
         </div>
         <div role="tabpanel" id="panneau-sorties" aria-labelledby="onglet-sorties" className="fiche__panneau" hidden={onglet !== 'sorties'}>
           {cles.length > 1 && (
