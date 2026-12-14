@@ -460,14 +460,21 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 
 /* Barre réduite : posée SOUS l'en-tête sans prendre de place (position absolue), sinon son apparition déplacerait le héros et
    ferait osciller l'observateur. */
-.barre-heros { position: absolute; top: 100%; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: var(--e-2); min-height: var(--tap); padding: 0 var(--gouttiere); font: inherit; color: var(--text); background: var(--panel); border: 0; border-bottom: 1px solid var(--line); cursor: pointer; }
-.barre-heros__titre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.barre-heros { position: absolute; top: 100%; left: 0; right: 0; display: flex; align-items: center; gap: var(--e-2); min-height: 64px; padding: 0 var(--gouttiere); overflow: hidden; font: inherit; text-align: left; color: var(--text); background: var(--panel); border: 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+/* Ordre d'empilement comme dans le héros : fond presque net (0), fondu vers la couleur du panneau (1), contenu (2). */
+.barre-heros::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgb(0 0 0 / 0.1), var(--panel) 100%); }
+.barre-heros > * { position: relative; z-index: 2; }
+.barre-heros > .barre-heros__fond { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(4px); transform: scale(1.4); }
+.barre-heros__mini { flex: none; width: 36px; aspect-ratio: 264 / 374; border-radius: var(--r-s); object-fit: cover; box-shadow: 0 4px 12px rgb(0 0 0 / 0.55); }
+.barre-heros__titre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: var(--e-2) var(--e-3); font-family: var(--police-marque); font-size: 0.9375rem; background: var(--accent-conteneur); color: var(--sur-accent-conteneur); border-radius: var(--r-l); }
+.barre-heros__puce { flex: none; margin-left: auto; padding: var(--e-1) var(--e-3); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-l); }
 /* Texte à 200 % ou zoom 200 % : le titre ne garderait qu'une lettre devant les points de suspension. Mieux vaut le compteur seul
    (le titre reste dans le nom accessible du bouton et dans le héros juste au-dessus). Requête de conteneur plutôt que de média :
-   le rem d'une requête de média ignore la taille de texte posée sur la page, celui d'une requête de conteneur la suit. */
+   le rem d'une requête de média ignore la taille de texte posée sur la page, celui d'une requête de conteneur la suit.
+   Seuil à 22 rem (choix d'Antoni sur maquette, 14/12/2026) : avec la jaquette, le bloc du titre et la puce, le titre n'a plus la place dessous. */
 .entete { container-type: inline-size; }
-@container (max-width: 18rem) {
-  .barre-heros__titre, .barre-heros__titre + span { display: none; }
+@container (max-width: 22rem) {
+  .barre-heros__titre { display: none; }
 }
 /* Mesuré (build, Chromium, 360 et 340 px) : logo, titre et deux boutons de 48 px demandent 318 px ; l'en-tête offre 328 px à 360 px d'écran,
    308 px à 340 px. Sous 20 rem de contenu le logo s'efface, le titre reste ; si même cela ne tient plus (zoom ou texte à 200 %), les boutons

@@ -417,6 +417,27 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await page.locator('.entete').getByRole('button', { name: /Game Timer/ }).click();
       try { await page.waitForFunction(() => window.scrollY === 0, null, { timeout: 4000 }); } catch { signaler(`${taille} ${theme} · en-tête`, 'toucher « Game Timer » ne remonte pas la page', []); }
     }],
+    // Barre du héros, collée sous l'en-tête quand le héros sort de l'écran : mini-héros (fond de jaquette presque net, petite jaquette, titre en bloc
+    // tonal, compte à rebours en puce). Titre et puce ont un fond plein (lisibles sur n'importe quelle jaquette) ; le compteur n'est jamais rogné ;
+    // sous 22 rem de large le titre disparaît (le compteur reste, il est le plus utile).
+    ['À venir · barre du héros', async () => {
+      await mode('Liste')();
+      await page.evaluate(() => window.scrollTo(0, 700));
+      try { await page.waitForSelector('.barre-heros', { timeout: 4000 }); } catch { signaler(`${taille} ${theme} · barre du héros`, "la barre n'apparaît pas quand le héros sort de l'écran", []); return; }
+      const b = await page.evaluate(() => { const bar = document.querySelector('.barre-heros'); const r = bar.getBoundingClientRect(); const t = bar.querySelector('.barre-heros__titre'); const c = bar.querySelector('.compteur'); const puce = bar.querySelector('.barre-heros__puce');
+        const alpha = (e) => { const m = e ? (getComputedStyle(e).backgroundColor.match(/[\d.]+/g) ?? []) : []; return m.length === 4 ? Number(m[3]) : (m.length === 3 ? 1 : 0); };
+        const ent = document.querySelector('.entete'); const st = getComputedStyle(ent); const rem = (ent.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight)) / parseFloat(getComputedStyle(document.documentElement).fontSize); // la requête de conteneur compte la largeur du contenu, marges déduites
+        return { haut: Math.round(r.height), fond: !!bar.querySelector('.barre-heros__fond'), mini: !!bar.querySelector('.barre-heros__mini'), rem,
+          titre: !!t && t.getClientRects().length > 0, titreAlpha: alpha(t), titreRayon: t ? parseFloat(getComputedStyle(t).borderTopLeftRadius) : 0, puceAlpha: alpha(puce),
+          coupe: !c || c.getBoundingClientRect().right > r.right - 8 || c.scrollWidth > c.clientWidth }; });
+      const ou = `${taille} ${theme} · barre du héros`;
+      if (b.haut < 60) signaler(ou, `barre de ${b.haut} px de haut (au moins 60 px attendus : jaquette et blocs)`, []);
+      if (!b.fond || !b.mini) signaler(ou, `${b.fond ? '' : 'pas de fond de jaquette'}${!b.fond && !b.mini ? ' ni ' : ''}${b.mini ? '' : 'pas de petite jaquette'} (attendus : les deux)`, []);
+      if (b.titre !== (b.rem >= 22)) signaler(ou, `titre ${b.titre ? 'visible' : 'masqué'} pour un en-tête de ${b.rem.toFixed(1)} rem de contenu (attendu : visible dès 22 rem, masqué en dessous)`, []);
+      if (b.titre && (b.titreAlpha < 1 || b.titreRayon < 12)) signaler(ou, `titre sans bloc tonal plein (opacité ${b.titreAlpha}, rayon ${b.titreRayon} px ; attendus : 1 et 12 px au moins)`, []);
+      if (b.puceAlpha < 1) signaler(ou, `compte à rebours sans puce pleine (opacité ${b.puceAlpha})`, []);
+      if (b.coupe) signaler(ou, 'le compte à rebours est rogné ou dépasse le bord de la barre', []);
+    }],
     ['À venir · grille', async () => {
       await mode('Grille')();
       await exigerTextes('À venir · grille', '.grille__bandeau b', ['J-1', 'J-27', 'J-72', 'JOUR J', 'Septembre 2027', 'T4 2027', '2028', 'TBD']);
