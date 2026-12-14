@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GROUPES, resumerGroupes, ouverturesInitiales } from './groupes-reglages.js';
+import { resumerGroupes, groupeInitial, basculerGroupe } from './groupes-reglages.js';
 
 const base = { libelleTheme: 'Système', region: 'europe', machines: ['Switch 2', 'PC'], relais: 'https://r.test', code: 'ABC', synchro: 'ok', cleRawg: 'k', nbJeux: 3, derniere: '2026-12-10', avertirSauvegarde: false, abimee: null, version: 'v1' };
 
@@ -37,15 +37,16 @@ test('clés RAWG et SteamGridDB : facultatives, jamais une alerte, le résumé d
   assert.deepEqual(resumerGroupes({ ...base, cleRawg: 'a', cleSgdb: 'b' }).donnees, { etat: 'ok', texte: 'Clés RAWG et SteamGridDB enregistrées' });
 });
 
-test('ouverture d\'office : alertes, et Discord tant qu\'il n\'est pas configuré ; le reste replié', () => {
-  assert.deepEqual(Object.keys(ouverturesInitiales(resumerGroupes(base))), GROUPES);
-  assert.ok(Object.values(ouverturesInitiales(resumerGroupes(base))).every((v) => v === false), 'tout va bien : tout est replié');
-  const neuf = ouverturesInitiales(resumerGroupes({ ...base, relais: '', code: '', cleRawg: '', nbJeux: 0, derniere: '' }));
-  assert.equal(neuf.discord, true);
-  assert.equal(neuf.donnees, false, 'la clé RAWG est facultative');
-  assert.equal(neuf.sauvegarde, false, 'liste vide : rien à sauvegarder');
-  const alertes = ouverturesInitiales(resumerGroupes({ ...base, synchro: 'webhook', abimee: { jour: '2026-12-01' } }));
-  assert.equal(alertes.discord, true);
-  assert.equal(alertes.sauvegarde, true);
-  assert.equal(alertes.apparence, false);
+test('à l\'entrée dans Réglages, seul « Apparence » est ouvert, alerte ou pas', () => {
+  assert.equal(groupeInitial(''), 'apparence');
+  assert.equal(groupeInitial(undefined), 'apparence');
+  assert.equal(groupeInitial('sauvegarde'), 'sauvegarde', 'un autre écran peut envoyer vers un groupe précis (Restaurer)');
+  assert.equal(groupeInitial('nimporte-quoi'), 'apparence', 'un nom inconnu ne laisse pas tout fermé');
+});
+
+test('un seul groupe ouvert à la fois : en ouvrir un ferme le précédent, retoucher le même le ferme', () => {
+  assert.equal(basculerGroupe('apparence', 'discord'), 'discord');
+  assert.equal(basculerGroupe('discord', 'sauvegarde'), 'sauvegarde');
+  assert.equal(basculerGroupe('discord', 'discord'), '');
+  assert.equal(basculerGroupe('', 'machines'), 'machines');
 });

@@ -313,7 +313,6 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
   const groupeReglages = (nom) => page.locator('.groupe__bouton').filter({ hasText: nom });
   const ouvrirGroupe = async (nom) => { const b = groupeReglages(nom).first(); if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click(); };
   const attendreMessage = async (texte) => { try { await page.getByText(texte, { exact: true }).waitFor({ timeout: 4000 }); } catch { signaler(`${taille} ${theme} · mise à jour`, `message attendu absent : « ${texte} »`, []); } };
-  const ouvrirTousLesGroupes = async () => { const fermes = page.locator('.groupe__bouton[aria-expanded="false"]'); while (await fermes.count()) await fermes.first().click(); };
   // Le bloc « Affichage » est replié par défaut (et son état mémorisé) : ses boutons n'existent à l'écran que déplié.
   // Trouvé par ce qu'il contrôle : à 206 px l'étiquette « Affichage : » saute et le nom du bouton ne commence plus par ce mot.
   const basculeAffichage = () => page.locator('button[aria-controls="choix-affichage"]');
@@ -605,7 +604,17 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await exigerAuMoins('Sortis · liste', '.ligne-jeu .dim:has-text("10/5 · il y a 22 j")');
     }],
     ['Réglages', vue('Réglages')],
-    ['Réglages · tout déplié', async () => { await vue('Réglages')(); await ouvrirTousLesGroupes(); }],
+    // Accordéon : à l'entrée seul « Apparence » est ouvert, et en ouvrir un autre ferme le précédent. Chaque groupe est mesuré ouvert, un par étape.
+    ['Réglages · à l\'entrée', async () => {
+      await vue('Réglages')();
+      const ouverts = await page.locator('.groupe__bouton[aria-expanded="true"]').allTextContents();
+      if (ouverts.length !== 1 || !/Apparence/.test(ouverts[0])) signaler(`${taille} ${theme} · Réglages à l'entrée`, `groupes ouverts : ${ouverts.map((t) => t.trim().slice(0, 20)).join(' | ') || 'aucun'} (attendu : Apparence seul)`, []);
+    }],
+    ...['Mes machines', 'Discord et relais', 'Sources de données', 'Sauvegarde', 'À propos'].map((nom) => [`Réglages · ${nom}`, async () => {
+      await vue('Réglages')(); await ouvrirGroupe(nom);
+      const ouverts = await page.locator('.groupe__bouton[aria-expanded="true"]').count();
+      if (ouverts !== 1) signaler(`${taille} ${theme} · Réglages ${nom}`, `${ouverts} groupes ouverts après avoir ouvert « ${nom} » (attendu : un seul)`, []);
+    }]),
     // Mise à jour de la PWA (Réglages › À propos) : page déployée identique, puis page déployée avec un fichier haché différent, puis réseau coupé.
     // Chaque état attendu doit s'afficher, sinon c'est un constat (le bouton est aussi mesuré comme toutes les cibles de l'étape).
     ['Mise à jour · à jour', async () => { await vue('Réglages')(); await ouvrirGroupe('À propos'); await page.getByRole('button', { name: 'Vérifier les mises à jour' }).click(); await attendreMessage('Tu as la dernière version.'); }],

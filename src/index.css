@@ -594,7 +594,7 @@ input[type='file'] { font-size: 1rem; }
 .segments--icones { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr)); }
 .segments--icones .segment { flex-direction: column; gap: 2px; padding: var(--e-1); margin: -1px 0 0 -1px; border-top: 1px solid var(--bordure-champ); border-left: 1px solid var(--bordure-champ); line-height: 1.2; font-size: 0.875rem; }
 .segments--icones .segment:first-child { border-left: 1px solid var(--bordure-champ); }
-.interrupteurs { display: grid; gap: var(--e-1); }
+.interrupteurs { display: grid; gap: var(--e-2); }
 .interrupteur-ligne { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); width: 100%; min-height: 56px; padding: var(--e-1) var(--e-2); font: inherit; color: var(--text); text-align: left; background: none; border: 0; border-radius: var(--r-m); cursor: pointer; }
 .interrupteur { flex: none; position: relative; width: 52px; height: 32px; background: var(--elevated); border: 2px solid var(--bordure-champ); border-radius: var(--r-pilule); transition: background 160ms; }
 .interrupteur::after { content: ''; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--bordure-champ); transition: transform 160ms; }
