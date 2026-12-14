@@ -292,6 +292,10 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
   await page.goto(URL_APP, { waitUntil: 'networkidle' });
   await page.waitForSelector('.hero');
 
+  // La fiche rogne ce qui dépasse (overflow: hidden) : un élément plus large que le panneau reste invisible, sans défilement. On le mesure.
+  const debordeDuPanneau = (ou) => page.evaluate(() => { const p = document.querySelector('.fiche__panneau:not([hidden])'); if (!p) return []; const r = p.getBoundingClientRect();
+    return [...p.querySelectorAll('*')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.right > r.right + 1; }).map((e) => `${e.tagName.toLowerCase()}${e.className ? `.${String(e.className).split(' ')[0]}` : ''}`); })
+    .then((l) => { if (l.length) signaler(`${taille} ${theme} · ${ou}`, `${l.length} élément(s) dépassent le bord droit du panneau de la fiche (rognés)`, [...new Set(l)].slice(0, 6)); });
   const fermerTout = async () => {
     for (let i = 0; i < 6 && (await page.locator('dialog[open]').count()); i++) {
       const d = page.locator('dialog[open]').last();
@@ -455,15 +459,49 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
         const titreFiche = (await page.locator('#t-fiche').innerText()).trim();
         if (t.href !== `https://www.youtube.com/results?search_query=${encodeURIComponent(`${titreFiche} official game trailer`)}` || t.cible !== '_blank' || !/noopener/.test(t.rel) || !/noreferrer/.test(t.rel)) signaler(`${taille} ${theme} · trailer`, `adresse ${t.href}, cible ${t.cible}, rel « ${t.rel} » (attendu : recherche YouTube du titre « ${titreFiche} », _blank, noopener noreferrer)`, []);
         if (!t.visible || t.haut < 48) signaler(`${taille} ${theme} · trailer`, `lien ${t.visible ? `de ${t.haut} px de haut` : 'masqué'} (au moins 48 px attendus)`, []);
-      } }],
-    ['Fiche · gérer', async () => { await page.getByRole('tab', { name: 'Gérer' }).click(); }],
+      }
+      // Barre d'onglets en segments, comme les choix d'affichage : une commande découpée au bord arrondi (12 px), l'onglet actif plein
+      // à la couleur d'accent et non un simple trait, 48 px de haut au moins.
+      const barre = await page.evaluate(() => { const cs = getComputedStyle(document.querySelector('.onglets')); const actif = document.querySelector('.onglet[aria-selected="true"]'); const autre = document.querySelector('.onglet[aria-selected="false"]');
+        return { rayon: parseFloat(cs.borderTopLeftRadius), bord: parseFloat(cs.borderTopWidth), fondActif: getComputedStyle(actif).backgroundColor, fondAutre: getComputedStyle(autre).backgroundColor, traitBas: parseFloat(getComputedStyle(actif).borderBottomWidth), haut: Math.round(actif.getBoundingClientRect().height) }; });
+      if (barre.rayon < 12 || barre.bord < 1 || barre.fondActif === barre.fondAutre || barre.traitBas > 0 || barre.haut < 48) signaler(`${taille} ${theme} · onglets`, `barre non segmentée (rayon ${barre.rayon} px, bord ${barre.bord} px, trait bas ${barre.traitBas} px, fond actif ${barre.fondActif} contre ${barre.fondAutre}, ${barre.haut} px de haut ; attendus : rayon 12 px au moins, bord, pas de trait bas, fond différent, 48 px au moins)`, []);
+    }],
+    // « Gérer » : Modifier pleine largeur, puis « Supprimer ce jeu » seul dans un cadre « Zone dangereuse » (on ne le touche pas par erreur).
+    ['Fiche · gérer', async () => { await page.getByRole('tab', { name: 'Gérer' }).click();
+      const g = await page.evaluate(() => { const z = document.querySelector('#panneau-gerer .fiche__danger'); const boutons = [...document.querySelectorAll('#panneau-gerer button')]; const mod = boutons.find((b) => /^Modifier/.test(b.textContent.trim())); const sup = z && [...z.querySelectorAll('button')].find((b) => /^Supprimer/.test(b.textContent.trim()));
+        const p = document.getElementById('panneau-gerer').getBoundingClientRect(); return { zone: !!z, titre: z?.querySelector('h3')?.textContent ?? '', sup: !!sup, bord: z ? parseFloat(getComputedStyle(z).borderTopWidth) : 0, large: mod ? mod.getBoundingClientRect().width / p.width : 0, hauts: [mod, sup].map((b) => (b ? Math.round(b.getBoundingClientRect().height) : 0)) }; });
+      if (!g.zone || g.titre !== 'Zone dangereuse' || !g.sup || g.bord < 1) signaler(`${taille} ${theme} · gérer`, `zone dangereuse ${g.zone ? `titrée « ${g.titre} », bouton Supprimer ${g.sup ? 'dedans' : 'absent'}, bord ${g.bord} px` : 'absente'} (attendus : cadre encadré, titre « Zone dangereuse », Supprimer dedans)`, []);
+      if (g.large < 0.9 || g.hauts.some((h) => h < 48)) signaler(`${taille} ${theme} · gérer`, `Modifier à ${Math.round(g.large * 100)} % de la largeur, boutons de ${g.hauts.join(' et ')} px de haut (attendus : 90 % au moins, 48 px au moins)`, []);
+      await debordeDuPanneau('gérer · débordement');
+      // « Supprimer ce jeu » ne se coupe pas au milieu d'un mot (206 px, texte à 200 %) : chaque mot reste sur une seule ligne (une `Range`
+      // par mot, plus d'un rectangle = le mot est coupé). Le bouton déborder de son cadre serait invisible : la marge intérieure l'absorbe.
+      const coupes = await page.evaluate(() => { const b = document.querySelector('#panneau-gerer .fiche__danger button'); const t = [...b.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()); const l = []; let i = 0;
+        for (const mot of t.textContent.split(/(\s+)/)) { if (mot.trim()) { const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + mot.length); if (r.getClientRects().length > 1) l.push(mot); } i += mot.length; } return l; });
+      if (coupes.length) signaler(`${taille} ${theme} · gérer`, `mot(s) du bouton « Supprimer ce jeu » coupé(s) en milieu de mot : ${coupes.join(', ')}`, []); }],
     // Console d'achat prévue : la fiche s'ouvre sur « À propos » (le jeu a une description), le choix est dans « Sorties », en
     // premier, avec « Aucune » ; choisir une console l'explique, « Aucune » la retire (les étapes suivantes retrouvent le jeu intact).
-    ['Fiche · sorties', async () => { await fermerTout(); await mode('Liste')(); await page.locator('.jeux').getByRole('button', { name: /Alpha Quest/ }).first().click(); await page.getByRole('tab', { name: 'Sorties' }).click();
-      const proposes = await page.getByRole('radiogroup', { name: 'Console prévue' }).getByRole('radio').allInnerTexts();
-      if (proposes.join('|') !== 'Aucune|PC|Switch 2') signaler(`${taille} ${theme} · console prévue`, `choix proposés : ${proposes.join(', ')} (attendus : Aucune, PC, Switch 2)`, []); }],
-    ['Fiche · console prévue choisie', async () => { await page.getByRole('radio', { name: 'Switch 2', exact: true }).click();
-      await page.waitForSelector('.fiche__prevue:has-text("Les cartes montrent seulement la date de cette console.")'); }],
+    ['Fiche · sorties', async () => { await fermerTout(); await mode('Liste')(); await page.locator('.jeux').getByRole('button', { name: /Alpha Quest/ }).first().click();
+      // « À propos » d'Alpha Quest (le seul jeu de la vérification avec une fiche) : les infos en cartes (Développeur, Éditeur, Modes, Série), puis le trailer pleine largeur, puis la source tout en bas.
+      const apropos = await page.evaluate(() => { const cartes = [...document.querySelectorAll('#panneau-apropos .fiche__infos dl > div')]; const lien = document.querySelector('#panneau-apropos a.bouton--lien'); const panneau = document.getElementById('panneau-apropos').getBoundingClientRect(); const source = [...document.querySelectorAll('#panneau-apropos .fiche__infos > .dim')].pop();
+        const l = lien.getBoundingClientRect(); const dernier = cartes.length ? cartes[cartes.length - 1].getBoundingClientRect() : null;
+        return { cartes: cartes.length, bord: cartes.length ? parseFloat(getComputedStyle(cartes[0]).borderTopWidth) : 0, large: l.width / panneau.width, apresCartes: dernier ? l.top >= dernier.bottom - 1 : false, sourceApres: source ? source.getBoundingClientRect().top >= l.bottom - 1 : false }; });
+      if (apropos.cartes < 2 || apropos.bord < 1) signaler(`${taille} ${theme} · à propos`, `${apropos.cartes} carte(s) d'info avec un bord de ${apropos.bord} px (au moins 2 cartes encadrées attendues)`, []);
+      if (apropos.large < 0.9 || !apropos.apresCartes || !apropos.sourceApres) signaler(`${taille} ${theme} · à propos`, `trailer à ${Math.round(apropos.large * 100)} % de la largeur, ${apropos.apresCartes ? 'après' : 'avant'} les cartes, source ${apropos.sourceApres ? 'après' : 'avant'} lui (attendus : au moins 90 %, après les cartes, source en dernier)`, []);
+      await debordeDuPanneau('à propos · débordement');
+      await page.getByRole('tab', { name: 'Sorties' }).click();
+      await debordeDuPanneau('sorties · débordement');
+      // Le choix est sur les cartes de dates : une carte par console (PC, Switch 2), puis « Aucune » ; rien n'est choisi au départ.
+      const radios = await page.getByRole('radiogroup', { name: 'Console prévue' }).getByRole('radio').evaluateAll((els) => els.map((e) => ({ nom: (e.getAttribute('aria-label') ?? e.textContent).trim(), coche: e.getAttribute('aria-checked'), haut: Math.round(e.getBoundingClientRect().height) })));
+      const attendu = ['PC', 'Switch 2', 'Aucune'];
+      if (radios.length !== 3 || radios.some((r, i) => !r.nom.startsWith(attendu[i]))) signaler(`${taille} ${theme} · console prévue`, `choix proposés : ${radios.map((r) => r.nom).join(' | ')} (attendus : une carte PC, une carte Switch 2, puis Aucune)`, []);
+      else {
+        if (radios.some((r) => r.haut < 48)) signaler(`${taille} ${theme} · console prévue`, `choix de ${radios.map((r) => r.haut).join(', ')} px de haut (au moins 48 px attendus)`, []);
+        if (radios.map((r) => r.coche).join() !== 'false,false,true') signaler(`${taille} ${theme} · console prévue`, `états cochés : ${radios.map((r) => r.coche).join(', ')} (attendu au départ : seule « Aucune » cochée)`, []);
+      } }],
+    ['Fiche · console prévue choisie', async () => { await page.getByRole('radio', { name: /^Switch 2/ }).click();
+      await page.waitForSelector('.fiche__prevue:has-text("Les cartes montrent seulement la date de cette console.")');
+      const etats = await page.getByRole('radiogroup', { name: 'Console prévue' }).getByRole('radio').evaluateAll((els) => els.map((e) => e.getAttribute('aria-checked')));
+      if (etats.join() !== 'false,true,false') signaler(`${taille} ${theme} · console prévue`, `états cochés après le choix de Switch 2 : ${etats.join(', ')} (attendu : false, true, false)`, []); }],
     ['Fiche · console prévue retirée', async () => { await page.getByRole('radio', { name: 'Aucune', exact: true }).click();
       await page.waitForSelector(`.fiche__prevue:has-text("Console d'achat : les cartes n'affichent que sa date")`); await fermerTout(); await page.locator('.hero__titre').first().click(); }],
     // Image en grand : un second dialogue par-dessus la fiche ; Échap le ferme seul et la fiche reste ouverte dessous.

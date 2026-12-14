@@ -89,3 +89,4 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 
 **Nom « Game_Timer »** (14/12/2026) : à regarder sur le S26 : le nom sous l'icône de l'écran d'accueil ne change qu'après désinstallation et réinstallation de la PWA (limite d'Android, à vérifier). Le titre de l'onglet et l'en-tête changent tout de suite. Le prochain vrai message Discord (« Message TEST ») portera « Game_Timer » : regarde si le tiret bas s'affiche bien.
 
+**Fiche à segments** (14/12/2026) : à regarder sur le S26 et le PC, en sombre et en clair : la barre d'onglets en segments se lit-elle comme celle de l'affichage ? Sur un jeu qui sort sur plusieurs consoles, choisir « ma console » sur une carte te paraît-il évident (rond, contour, « Ma console »), et « Aucune » se trouve-t-il ? « Zone dangereuse » fait-il assez peur pour « Supprimer ce jeu » sans être lourd ? Texte agrandi : rien n'est rogné dans la fiche.

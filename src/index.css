@@ -255,18 +255,21 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .fiche__compte { color: var(--text); }
 .jaquette--bouton { display: block; padding: 0; border: 0; cursor: pointer; }
 .jaquette--bouton img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.onglets { display: flex; flex: none; border-bottom: 1px solid var(--line); }
-.onglet { flex: 1; min-width: 0; min-height: var(--tap); padding: 0 var(--e-2); font: inherit; color: var(--dim); background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer; overflow-wrap: anywhere; }
-.onglet[aria-selected='true'] { color: var(--text); font-weight: 700; border-bottom-color: var(--accent); }
-/* Étroit : trois onglets côte à côte se partageaient moins de 50 px chacun à 206 px et « À propos » se coupait au milieu du mot. Ils
-   s'empilent, un par ligne, le trait de couleur passe à gauche. Requête de conteneur et non de média : une `@media` en rem ignore le texte
+.onglets { display: flex; flex: none; background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-l); overflow: hidden; }
+.onglet { flex: 1; min-width: 0; min-height: var(--tap); padding: 0 var(--e-2); font: inherit; color: var(--text); background: transparent; border: 0; border-left: 1px solid var(--bordure-champ); cursor: pointer; overflow-wrap: anywhere; }
+.onglet:first-child { border-left: 0; }
+.onglet:focus-visible { outline-offset: -3px; }
+.onglet[aria-selected='true'] { background: var(--accent-conteneur); color: var(--sur-accent-conteneur); font-weight: 700; }
+/* Barre à segments, comme les choix d'affichage et de réglages : une seule commande découpée, l'onglet actif en couleur d'accent.
+   Étroit : trois onglets côte à côte se partageaient moins de 50 px chacun à 206 px et « À propos » se coupait au milieu du mot. Ils
+   s'empilent, un par ligne, un filet les sépare. Requête de conteneur et non de média : une `@media` en rem ignore le texte
    agrandi du système, la fiche elle suit. Seuil mesuré : « À propos » fait 4,14 rem sur une ligne, plus 2 × 8 px de marge par onglet,
    donc 15,4 rem à 16 px ; la fiche mesure 20,25 rem à 360 px (côte à côte) et 10,63 rem à 206 px (empilés). */
 .fiche { container-type: inline-size; }
 @container (max-width: 16rem) {
   .onglets { flex-direction: column; }
-  .onglet { flex: none; padding: 0 var(--e-3); text-align: left; border-bottom: 0; border-left: 3px solid transparent; }
-  .onglet[aria-selected='true'] { border-left-color: var(--accent); }
+  .onglet { flex: none; padding: 0 var(--e-3); text-align: left; border-left: 0; border-top: 1px solid var(--bordure-champ); }
+  .onglet:first-child { border-top: 0; }
 }
 .fiche__panneau { display: grid; gap: var(--e-3); align-content: start; min-height: 0; overflow-y: auto; }
 .fiche__panneau[hidden] { display: none; }
@@ -326,7 +329,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
    teinté, disparaît. Un trait de couleur système (Highlight, jamais écrasée) le rend de nouveau visible. */
 @media (forced-colors: active) {
   .onglet[aria-selected='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
-  .segment[aria-checked='true'], .interrupteur-ligne[aria-checked='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .segment[aria-checked='true'], .interrupteur-ligne[aria-checked='true'], .carte-sortie[aria-checked='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
   .bouton[aria-pressed='true'], .nav__item[aria-current='page'] .nav__icone { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 
@@ -343,7 +346,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 /* Icône + libellé. Dans un sélecteur à segments l'icône passe au-dessus du libellé : quatre boutons à côté ne tiennent pas à 360 px sinon. */
 .bouton--avec-icone { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); }
 /* Un lien qui a l'allure d'un bouton (le trailer s'ouvre hors de l'appli) : pas de soulignement, même zone tactile. */
-.bouton--lien { text-decoration: none; justify-self: start; }
+.bouton--lien { text-decoration: none; }
 .choix--segments .bouton--avec-icone { flex-direction: column; gap: 2px; line-height: 1.2; font-size: 0.875rem; }
 /* Wrap : à 200 % le bouton « Filtres » passe sous celui de l'affichage au lieu de pousser la page hors de l'écran. */
 .barre-vue__ligne { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
@@ -382,8 +385,18 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .bandeau-report--vague { --signe: var(--bordure-champ); --signe-fond: var(--elevated); color: var(--text); border-style: dashed; }
 .bandeau-report span { font-size: 0.875rem; }
 .sorties s { color: var(--dim); }
-.fiche__prevue { display: grid; gap: var(--e-1); }
-.fiche__prevue h3, .fiche__prevue p { margin: 0; }
+.fiche__prevue { display: grid; gap: var(--e-2); }
+.fiche__prevue p { margin: 0; }
+/* Cartes de dates qui sont aussi le choix de la console prévue (boutons radio) : le choisi a un contour d'accent et un rond plein. Le fond
+   reste celui de la fiche : les couleurs du compteur y sont mesurées, pas sur le fond d'accent. */
+.cartes-sortie { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); } /* minmax(0, …) : sans lui, le compteur sur une ligne élargissait la colonne au-delà de la fiche (rognée) à 206 px */
+.carte-sortie .compteur { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+.carte-sortie { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); min-height: var(--tap); padding: var(--e-2) var(--e-3); font: inherit; text-align: left; color: var(--text); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-l); cursor: pointer; }
+.carte-sortie[aria-checked='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.carte-sortie s { color: var(--dim); }
+.carte-sortie__rond { flex: none; width: 1.25rem; height: 1.25rem; border: 2px solid var(--bordure-champ); border-radius: var(--r-pilule); }
+.carte-sortie[aria-checked='true'] .carte-sortie__rond { border-color: var(--accent); background: radial-gradient(var(--accent) 45%, transparent 50%); }
+.carte-sortie__ma { flex-basis: 100%; padding-left: calc(1.25rem + var(--e-2)); color: var(--dim); font-size: 0.8125rem; }
 .fiche__igdb { display: grid; gap: var(--e-2); }
 .fiche__igdb h3, .fiche__igdb p { margin: 0; }
 .bouton--filtres .compte { position: absolute; top: calc(-1 * var(--e-1)); right: calc(-1 * var(--e-1)); }
@@ -492,12 +505,23 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .completer__resultats .bouton { width: 100%; justify-content: flex-start; text-align: left; overflow-wrap: anywhere; }
 .fiche__infos { display: grid; gap: var(--e-2); }
 .fiche__description { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
-.fiche__infos dl { display: grid; gap: var(--e-1); margin: 0; }
-.fiche__infos dl div { display: flex; flex-wrap: wrap; gap: var(--e-2); }
-.fiche__infos dt { color: var(--dim); }
+/* Infos du jeu en cartes (Développeur, Éditeur, Modes, Série) : deux colonnes dès que la fiche les contient (8 rem au moins par carte),
+   une seule en dessous (206 px, texte agrandi). */
+.fiche__infos dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--e-2); margin: 0; }
+.fiche__infos dl div { display: grid; gap: 2px; align-content: start; padding: var(--e-2) var(--e-3); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-l); }
+.fiche__infos dt { color: var(--dim); font-size: 0.8125rem; }
+.fiche__danger { display: grid; gap: var(--e-2); padding: var(--e-3); border: 1px solid var(--danger); border-radius: var(--r-l); }
+.fiche__danger h3, .fiche__danger p { margin: 0; }
+.fiche__danger h3 { color: var(--danger); }
+/* Étroit : l'icône passe au-dessus du libellé et les marges se resserrent, pour que « Supprimer » tienne sur une ligne sans être coupé. */
+@container (max-width: 16rem) {
+  .fiche__danger { padding: var(--e-2); }
+  .fiche__danger .bouton { padding: 0 var(--e-2); flex-direction: column; gap: var(--e-1); }
+}
 .fiche__infos dd { margin: 0; overflow-wrap: anywhere; }
 .fiche__infos .dim { margin: 0; }
-.fiche__infos a { color: var(--accent); display: inline-flex; align-items: center; min-height: 3rem; }
+/* Seulement le lien de la source : le bouton du trailer est maintenant dans ce bloc et garde sa couleur de bouton tonal. */
+.fiche__infos .dim a { color: var(--accent); display: inline-flex; align-items: center; min-height: 3rem; }
 /* Jaquettes SteamGridDB : miniatures verticales (600 × 900), chacune un bouton d'au moins 48 px */
 .completer__grilles { display: grid; grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); gap: var(--e-2); margin: 0; padding: 0; list-style: none; }
 .completer__grille { display: block; width: 100%; min-height: var(--tap); padding: 0; overflow: hidden; background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-m); cursor: pointer; }
@@ -557,5 +581,5 @@ input[type='file'] { font-size: 1rem; }
 .interrupteur-ligne[aria-checked='true'] .interrupteur { background: var(--accent-fond); border-color: var(--accent-fond); }
 .interrupteur-ligne[aria-checked='true'] .interrupteur::after { background: var(--sur-accent-plein); transform: translateX(20px); }
 .interrupteur-ligne[aria-disabled='true'] { opacity: 0.6; cursor: not-allowed; }
-@media (hover: hover) { .groupe__bouton:hover, .segment:hover, .interrupteur-ligne:hover, .onglet:hover, .jaquette--bouton:hover { box-shadow: inset 0 0 0 999px var(--survol); } }
-.groupe__bouton:active, .segment:active, .interrupteur-ligne:active, .onglet:active, .jaquette--bouton:active { box-shadow: inset 0 0 0 999px var(--appui); }
+@media (hover: hover) { .groupe__bouton:hover, .segment:hover, .interrupteur-ligne:hover, .onglet:hover, .carte-sortie:hover, .jaquette--bouton:hover { box-shadow: inset 0 0 0 999px var(--survol); } }
+.groupe__bouton:active, .segment:active, .interrupteur-ligne:active, .onglet:active, .carte-sortie:active, .jaquette--bouton:active { box-shadow: inset 0 0 0 999px var(--appui); }
