@@ -561,6 +561,25 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
         if (radios.some((r) => r.haut < 48)) signaler(`${taille} ${theme} · console prévue`, `choix de ${radios.map((r) => r.haut).join(', ')} px de haut (au moins 48 px attendus)`, []);
         if (radios.map((r) => r.coche).join() !== 'false,false,true') signaler(`${taille} ${theme} · console prévue`, `états cochés : ${radios.map((r) => r.coche).join(', ')} (attendu au départ : seule « Aucune » cochée)`, []);
       } }],
+    // En-tête de la fiche : une pastille par console avec sa date (visible quel que soit l'onglet), la console prévue entourée. L'anneau doit se voir sur
+    // le panneau dans les deux thèmes (Antoni, 14/12/2026 : en clair un anneau blanc ne se voyait pas) : au moins 3:1 (WCAG 1.4.11) contre le fond.
+    ['Fiche · consoles de l\'en-tête', async () => {
+      const lire = () => page.evaluate(() => {
+        const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number); const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); };
+        const rap = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+        const lis = [...document.querySelectorAll('.fiche .fiche__consoles li')]; const fond = getComputedStyle(document.querySelector('.fiche')).backgroundColor;
+        return { textes: lis.map((e) => e.textContent.replace(/\s+/g, ' ').trim()), prevues: lis.filter((e) => e.classList.contains('pastille--prevue')).map((e) => { const m = getComputedStyle(e).boxShadow.match(/rgba?\([^)]*\)/g) ?? []; return { texte: e.textContent.trim(), anneau: m.length ? rap(m[m.length - 1], fond) : 0 }; }) };
+      });
+      const avant = await lire();
+      const ou = `${taille} ${theme} · consoles de l'en-tête`;
+      if (avant.textes.length !== 2 || !/^PC \d+\/\d+/.test(avant.textes[0] ?? '') || !/^Switch 2 \d+\/\d+/.test(avant.textes[1] ?? '')) signaler(ou, `pastilles de l'en-tête : ${avant.textes.join(' | ') || 'aucune'} (attendu : « PC j/m/a » puis « Switch 2 j/m/a »)`, []);
+      if (avant.prevues.length) signaler(ou, `${avant.prevues.length} console(s) entourée(s) alors qu'aucune n'est prévue`, []);
+      await page.getByRole('radio', { name: /^Switch 2/ }).click();
+      const apres = await lire();
+      if (apres.prevues.length !== 1 || !apres.prevues[0].texte.startsWith('Switch 2')) signaler(ou, `consoles entourées après le choix de Switch 2 : ${apres.prevues.map((p) => p.texte).join(' | ') || 'aucune'} (attendu : Switch 2 seule)`, []);
+      else if (apres.prevues[0].anneau < 3) signaler(ou, `anneau de la console prévue à ${apres.prevues[0].anneau.toFixed(1)}:1 contre le fond (au moins 3:1 attendus)`, []);
+      await page.getByRole('radio', { name: 'Aucune', exact: true }).click();
+    }],
     ['Fiche · console prévue choisie', async () => { await page.getByRole('radio', { name: /^Switch 2/ }).click();
       await page.waitForSelector('.fiche__prevue:has-text("Les cartes montrent seulement la date de cette console.")');
       const etats = await page.getByRole('radiogroup', { name: 'Console prévue' }).getByRole('radio').evaluateAll((els) => els.map((e) => e.getAttribute('aria-checked')));
