@@ -449,6 +449,13 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       const large = aff.rem >= 16;
       if (aff.jaquette !== (large ? 168 : 64) || aff.fond !== (large ? 'block' : 'none')) signaler(`${taille} ${theme} · affiche`, `jaquette de ${aff.jaquette} px et fond « ${aff.fond} » pour une fiche de ${aff.rem.toFixed(1)} rem (attendu : ${large ? '168 px et block' : '64 px et none'})`, []);
       // Place libre pour le contenu : écran moins 16 px de marge, moins tout ce qui est au-dessus du panneau, moins 16 px de marge basse (la hauteur du panneau lui-même ne dit rien : elle suit son texte).
+      // Titre et compte à rebours dans des blocs tonals : sur un fond presque net, du texte posé directement sur l'image se lit mal. Chaque
+      // texte de l'en-tête (titre, ligne du compte à rebours, notes) a donc un fond plein (opacité 1) ; le contraste du texte sur ce fond
+      // est mesuré par le contrôle de contraste général.
+      if (large) {
+        const nus = await page.evaluate(() => [...document.querySelectorAll('.fiche__titre h2, .fiche__titre p')].filter((e) => e.getClientRects().length).map((e) => { const m = getComputedStyle(e).backgroundColor.match(/[\d.]+/g) ?? []; const a = m.length === 4 ? Number(m[3]) : (m.length === 3 ? 1 : 0); return { texte: e.textContent.trim().slice(0, 24), alpha: a }; }).filter((x) => x.alpha < 1));
+        if (nus.length) signaler(`${taille} ${theme} · affiche`, `${nus.length} texte(s) de l'en-tête sans fond plein, posé(s) sur l'image : ${nus.map((x) => `« ${x.texte} »`).join(', ')}`, []);
+      }
       if (large && aff.libre < 200) signaler(`${taille} ${theme} · affiche`, `le contenu de la fiche ne garde que ${aff.libre} px de haut (au moins 200 px attendus)`, []);
       if (hauteurs.some((h) => h > 64)) signaler(`${taille} ${theme} · onglets`, `un libellé d'onglet passe sur plusieurs lignes (hauteurs : ${hauteurs.join(', ')} px)`, []);
       // Lien du trailer : une recherche YouTube du titre, dans un nouvel onglet, sans référent, d'au moins 48 px de haut, visible dans « À propos ».

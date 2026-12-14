@@ -301,12 +301,18 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
       margin: calc(-1 * var(--e-4)) calc(-1 * var(--e-4)) 0; padding: var(--e-5) var(--e-4) var(--e-3); }
     /* Ordre d'empilement : fond flou (0), fondu vers la couleur du panneau (1), contenu (2). Sans `z-index`, l'image, venue après le `::before`
        dans le DOM, passait par-dessus le fondu et le titre se lisait mal en thème clair. */
-    .fiche__tete--affiche::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(rgb(0 0 0 / 0.35), var(--panel) 75%); }
+    .fiche__tete--affiche::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(rgb(0 0 0 / 0.1), var(--panel) 100%); }
     .fiche__tete--affiche > * { position: relative; z-index: 2; }
-    .fiche__tete--affiche .fiche__fond { display: block; position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(22px); transform: scale(1.3); }
+    .fiche__tete--affiche .fiche__fond { display: block; position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(4px); transform: scale(1.06); }
     .fiche__tete--affiche .jaquette { width: 168px; box-shadow: 0 10px 28px rgb(0 0 0 / 0.55); }
     .fiche__tete--affiche > .bouton--icone { position: absolute; top: var(--e-2); right: var(--e-2); margin: 0; }
     .fiche__tete--affiche .fiche__titre { order: 0; flex: none; width: 100%; }
+    /* Le fond est presque net (flou 4 px, voile 10 %, choix d'Antoni) : du texte posé dessus se lirait mal. Le titre est dans un bloc tonal
+       bleu, le compte à rebours et les notes dans des puces neutres, le bandeau de report a déjà son fond. Tous ont un fond plein. */
+    .fiche__tete--affiche .fiche__titre { display: grid; gap: var(--e-2); justify-items: center; }
+    .fiche__tete--affiche .fiche__titre h2 { width: 100%; padding: var(--e-2) var(--e-3); background: var(--accent-conteneur); color: var(--sur-accent-conteneur); border-radius: var(--r-l); }
+    .fiche__tete--affiche .fiche__titre p { margin: 0; padding: var(--e-1) var(--e-3); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-l); }
+    .fiche__tete--affiche .fiche__titre .bandeau-report { justify-self: stretch; }
   }
 }
 
