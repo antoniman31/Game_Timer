@@ -106,3 +106,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 **Barre d'affichage compacte** (14/12/2026) : à regarder sur le S26 (412 px) : barre ouverte, les segments, le filtre et le chevron tiennent-ils sur une ligne ? Le chevron seul (sans texte) se comprend-il comme « replier » ? Fermée, rien ne change.
 
 **Grille à 3 colonnes** (14/12/2026) : à regarder sur le S26 (412 px), en sombre et en clair, avec une vraie liste : les titres et le bandeau de date des cartes de 3 colonnes se lisent-ils ? Les deux icônes de grille (2×2 et 3×2) se distinguent-elles sans libellé ? La barre ouverte tient-elle sur une ligne (4 icônes, filtre, chevron) ?
+
+**Repères de période** (14/12/2026) : à regarder sur le S26 avec ta vraie liste : « Aujourd'hui / Cette semaine / mois » aident-ils à lire, ou la liste est-elle trop hachée ? Le seuil « Cette semaine » (1 à 7 jours) te convient-il ? Les dates vagues sous « Date à préciser » en fin de liste.

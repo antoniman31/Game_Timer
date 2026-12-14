@@ -185,6 +185,13 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .palier--mois { --c: var(--p-mois); } .palier--semaine { --c: var(--p-semaine); } .palier--jours { --c: var(--p-jours); }
 .palier--heures { --c: var(--p-heures); } .palier--minutes { --c: var(--p-minutes); } .palier--sorti { --c: var(--p-sorti); }
 .jeux { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); }
+/* Repère de période entre les lignes (Aujourd'hui, Cette semaine, un mois, Date à préciser) : le titre de section du style h3, un filet derrière, le nombre de jeux à droite.
+   C'est un titre (h3) pour les lecteurs d'écran ; il ne se touche pas, donc pas de zone tactile. */
+.periode { list-style: none; }
+.periode h3 { display: flex; align-items: center; gap: var(--e-2); margin: var(--e-1) 0 0; padding: 0 var(--e-1); }
+.periode:first-child h3 { margin-top: 0; }
+.periode h3::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.periode h3 b { order: 2; font-weight: 600; }
 /* Base de 6 rem : une colonne de texte plus étroite passe sous la jaquette au lieu de rétrécir et de laisser déborder le compteur (zoom 200 %). */
 /* Avec la jaquette de 40 px, le compte à rebours (sans retour à la ligne) dépassait le texte de 6 px et collait « Retirer » : dans une carte il peut revenir à la ligne. */
 .sorties { display: grid; gap: var(--e-1); }

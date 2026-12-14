@@ -22,6 +22,7 @@ import { fusionnerDates, reprendreIgdb, resumeMaj, doitActualiser, lireActualisa
 import { deposerListe, envoyerEssai, chargerJeuxParLots } from './lib/api.js'
 import { lireMachines, ecrireMachines, lireRelais, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, lireCleSgdb, lireAffichage, ecrireAffichage, lireAffichageOuvert, ecrireAffichageOuvert, lireDerniereSauvegarde, ecrireDerniereSauvegarde } from './lib/reglages.js'
 import { trier, filtrer } from './lib/tri.js'
+import { grouperParPeriode } from './lib/periodes.js'
 import { lignesJeu } from './lib/lignes.js'
 import { aCompteARebours, aujourdhuiParis } from './lib/dates.js'
 import { vueDepuisEtat, actionHistorique, titreVue } from './lib/navigation.js'
@@ -163,6 +164,8 @@ export default function App() {
 
   // Le mode vient du choix de l'écran affiché ; chaque écran a déjà été validé à la lecture (pas de console dans « Sortis »).
   const mode = onglet === 'sortis' ? affichageSortis : affichage
+  // Repères de période (Aujourd'hui, Cette semaine, mois…) : seulement dans la liste « À venir » triée par date ; la grille et les autres tris n'ont pas cet ordre.
+  const groupes = useMemo(() => (mode === 'liste' && onglet === 'avenir' && tri === 'proche' ? grouperParPeriode(visibles, machines, maintenant, preferences) : null), [mode, onglet, tri, visibles, machines, maintenant, preferences])
   const consoleActive = machines.includes(filtre) ? filtre : machines[0]
   const options = useMemo(() => ({ preferMonde: region === 'monde' }), [region])
   const heros = useMemo(() => (onglet === 'avenir' ? sortiesHeros(avenir, machines, maintenant, options) : []), [onglet, avenir, machines, maintenant, options])
@@ -390,9 +393,14 @@ export default function App() {
             {(mode === 'liste' || enGrille) && montres.length > 0 && visibles.length === 0 && <p className="vide">Rien sur cette console. Filtres › Toutes.</p>}
             {(mode === 'liste' || enGrille) && (
               <ul className={mode === 'grille3' ? 'grille grille--3' : mode === 'grille' ? 'grille' : 'jeux'}>
-                {visibles.map((jeu) => (enGrille
-                  ? <CarteGrille key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onOuvrir={setOuvert} />
-                  : <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onOuvrir={setOuvert} />))}
+                {groupes
+                  ? groupes.flatMap((g) => [
+                    <li key={`periode-${g.cle}`} className="periode"><h3>{g.libelle}<b>{g.jeux.length}</b></h3></li>,
+                    ...g.jeux.map((jeu) => <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onOuvrir={setOuvert} />),
+                  ])
+                  : visibles.map((jeu) => (enGrille
+                    ? <CarteGrille key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onOuvrir={setOuvert} />
+                    : <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onOuvrir={setOuvert} />))}
               </ul>
             )}
           </section>

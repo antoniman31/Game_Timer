@@ -498,6 +498,15 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await exigerAuMoins('À venir · grille', '.grille__sortie .compteur');
       await exigerTextes('À venir · grille', '.grille__signe', ['+15 j', 'vague']);
     }],
+    // Repères de période de la liste « À venir » triée par date (horloge du 1/6/2027) : un titre h3 par groupe, avec le nombre de jeux. Aucun dans la grille.
+    ['À venir · repères de période', async () => {
+      await mode('Liste')();
+      const trouves = await page.evaluate(() => [...document.querySelectorAll('.periode h3')].map((h) => [h.firstChild.textContent.trim(), h.querySelector('b')?.textContent.trim()]));
+      const attendu = [["Aujourd'hui", '1'], ['Cette semaine', '1'], ['Juin 2027', '2'], ['Juillet 2027', '1'], ['Août 2027', '1'], ['Date à préciser', '4']]; // Juillet : India Hors Machines (PS5, 1/7), listé avec la mention « hors de tes machines »
+      if (JSON.stringify(trouves) !== JSON.stringify(attendu)) signaler(`${taille} ${theme} · repères de période`, `repères ${JSON.stringify(trouves)} (attendus : ${JSON.stringify(attendu)})`, []);
+      await mode('Grille 2')();
+      await exigerAucun('À venir · repères de période', '.periode');
+    }],
     // Grille à 3 colonnes : 3 colonnes sur téléphone, 4 quand le rail est là (900 px), et seulement 2 quand la liste n'a pas la place (206 px, ou texte à 200 %).
     ['À venir · grille 3', async () => {
       await mode('Grille 3')();
@@ -658,6 +667,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['Sortis · grille', async () => { await modeSortis('Grille 2', ['Liste', 'Grille 2', 'Grille 3'])(); await exigerTextes('Sortis · grille', '.grille__bandeau b', ['SORTI']); await exigerAucun('Sortis · grille', '.grille__sortie .compteur'); }],
     ['Sortis · liste', async () => {
       await modeSortis('Liste', ['Liste', 'Grille 2', 'Grille 3'])();
+      await exigerAucun('Sortis · liste', '.periode');
       if ((await page.locator('.entete').getByRole('button', { name: /^Actualiser les dates/ }).count()) !== 1) signaler(`${taille} ${theme} · en-tête`, '« Actualiser » absent de l\'en-tête sur Sortis', []);
       await exigerTextes('Sortis · liste', '.ligne-jeu__jalon', ['SORTI']);
       await exigerAucun('Sortis · liste', '.ligne-jeu .compteur');
