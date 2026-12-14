@@ -360,21 +360,21 @@ export default function App() {
           {/* Pas de titre visible : l'onglet du bas dit déjà où l'on est. Le nom reste pour les lecteurs d'écran. */}
           <section className="liste" aria-label={vue === 'sortis' ? 'Sortis' : 'À venir'}>
             {jeux.length > 0 && (
-              <div className="barre-vue">
+              <div className={affichageOuvert ? 'barre-vue barre-vue--ouverte' : 'barre-vue'}>
                 <div className="barre-vue__ligne">
-                  <button type="button" className="bouton bouton--bascule" aria-expanded={affichageOuvert} aria-controls="choix-affichage" onClick={basculerAffichage}>
+                  <button type="button" className="bouton bouton--bascule" aria-expanded={affichageOuvert} aria-controls="choix-affichage" aria-label={affichageOuvert ? `Affichage : ${libelleAffichage(mode)}, replier` : undefined} onClick={basculerAffichage}>
                     <Icone nom={mode} taille={20} />
                     <span className="bouton--bascule__texte"><span className="dim">Affichage :</span> <b>{libelleAffichage(mode)}</b></span>
                     <span className="bouton--bascule__chevron"><Icone nom="chevron" /></span>
                   </button>
+                  <Segments id="choix-affichage" nom="Affichage" hidden={!affichageOuvert} valeur={mode} onChoisir={choisirAffichage}
+                    options={affichagesProposes(onglet).map(([cle, libelle]) => ({ valeur: cle, libelle, icone: cle }))} />
                   {(avecTri || avecConsole) && (
                     <button type="button" className="bouton bouton--icone bouton--filtres" aria-label={nbFiltres > 0 ? `Filtres, ${nbFiltres} actif${nbFiltres > 1 ? 's' : ''}` : 'Filtres'} onClick={() => setFeuille('filtres')}>
                       <Icone nom="filtres" />{nbFiltres > 0 && <span className="compte" aria-hidden="true">{nbFiltres}</span>}
                     </button>
                   )}
                 </div>
-                <Segments id="choix-affichage" nom="Affichage" hidden={!affichageOuvert} valeur={mode} onChoisir={choisirAffichage}
-                  options={affichagesProposes(onglet).map(([cle, libelle]) => ({ valeur: cle, libelle, icone: cle }))} />
               </div>
             )}
             {jeux.length === 0 && (
