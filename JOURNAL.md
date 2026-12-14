@@ -614,3 +614,11 @@ Demandé par Antoni (maquettes D3, K2, S4 puis éphéméride, vieux papier, coin
 - Mesuré : à 412 px la barre ouverte passe de 105 à 49 px de haut ; à 360 px elle reste à 105 px (elle ne tient pas sur une ligne).
 - Nouveau contrôle `verif:ui` « barre d'affichage » (vu échouer sur l'ancien code : 3 constats) : segments, filtre et repli sur la même ligne à 412 px et plus, nom du bouton de repli.
 
+### Grille à 2 ou 3 colonnes, choix en icônes — 14/12/2026
+- Demande d'Antoni (idée 3 des maquettes) : garder la grille à 2 colonnes et ajouter celle à 3 colonnes, choisies par un 4e segment. Mesuré avec des libellés écrits : à 412 px les 4 segments passaient en 2 rangées (barre ouverte à 96 px au lieu de 49), ce qui annulait le gain de la barre compacte sur « À venir ». Il a choisi « 4 segments en icônes seules, sans libellé ».
+- `reglages.js` : `AFFICHAGES` = liste, grille, grille3, console (« À venir »), liste, grille, grille3 (« Sortis »). `grille` reste la grille à 2 colonnes (clé déjà stockée) : aucun réglage ni sauvegarde existants ne change. Tests de lecture, d'écriture et de restauration d'une sauvegarde, vus échouer d'abord.
+- `Icone.jsx` : icône `grille3` = `view_module` de Material Symbols (variante arrondie, graisse 400, dépôt officiel de Google, Apache-2.0), embarquée comme les autres.
+- `Segments.jsx` : option `iconeSeule` : le libellé devient `aria-label`, le segment garde 48 px ; `App.jsx` : libellés « Liste », « Grille 2 », « Grille 3 », « Console » (nom lu par TalkBack et affiché dans le bouton fermé).
+- `index.css` : `.grille--3` en 3 colonnes si la liste mesure au moins 16,5 rem + 16 px (trois cartes de 5,5 rem), 4 colonnes quand le rail est là (600 px), sinon 2 colonnes comme l'autre grille ; seuil de la barre compacte repassé à 304 px (4 icônes de 48 px + deux boutons + deux écarts), donc 412 px tient sur une ligne, 360 px (294 px de large) reste empilé.
+- `verif:ui` : noms lus par `aria-label`, « Grille 2 » et « Grille 3 » (nombre de colonnes mesuré : 3 à 360 et 412 px, 4 à 900 px, 2 à 206 px et à texte 200 %).
+

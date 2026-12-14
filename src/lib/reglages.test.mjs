@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lireAffichage, ecrireAffichage, lireAffichageOuvert, ecrireAffichageOuvert, lireDerniereSauvegarde, ecrireDerniereSauvegarde, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, ecrireCleRawg, lireCleSgdb, ecrireCleSgdb, lireMachines, ecrireMachines, adresseRelaisValide, ecrireRelais, lireRelais, CLE_MACHINES } from './reglages.js';
+import { AFFICHAGES, lireAffichage, ecrireAffichage, lireAffichageOuvert, ecrireAffichageOuvert, lireDerniereSauvegarde, ecrireDerniereSauvegarde, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, ecrireCleRawg, lireCleSgdb, ecrireCleSgdb, lireMachines, ecrireMachines, adresseRelaisValide, ecrireRelais, lireRelais, CLE_MACHINES } from './reglages.js';
 import { MACHINES_DEFAUT } from './plateformes.js';
 
 const faux = (init = {}) => { const m = new Map(Object.entries(init)); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -84,6 +84,16 @@ test('affichage : un choix par écran, liste dans « À venir » et grille dans 
   ecrireAffichage('avenir', 'liste', s); assert.equal(s.getItem('gt_affichage'), null, 'le défaut de « À venir » n\'est pas écrit');
   ecrireAffichage('sortis', 'grille', s); assert.equal(s.getItem('gt_affichage_sortis'), null, 'le défaut de « Sortis » n\'est pas écrit');
   assert.equal(ecrireAffichage('avenir', 'grille', { setItem() { throw new Error('x'); } }).ok, false);
+});
+
+test('affichage : la grille à 3 colonnes existe dans les deux écrans, la grille à 2 colonnes (grille) reste valide', () => {
+  assert.deepEqual(AFFICHAGES.avenir, ['liste', 'grille', 'grille3', 'console']);
+  assert.deepEqual(AFFICHAGES.sortis, ['liste', 'grille', 'grille3']);
+  const s = faux();
+  ecrireAffichage('avenir', 'grille3', s); assert.equal(lireAffichage('avenir', s), 'grille3');
+  ecrireAffichage('sortis', 'grille3', s); assert.equal(lireAffichage('sortis', s), 'grille3');
+  assert.equal(lireAffichage('avenir', faux({ gt_affichage: 'grille' })), 'grille', 'un réglage d\'avant la grille à 3 colonnes se relit tel quel');
+  assert.equal(lireAffichage('sortis', faux({ gt_affichage_sortis: 'grille3' })), 'grille3');
 });
 
 test('affichage : la console n\'existe que dans « À venir », l\'agenda n\'existe plus, une valeur inconnue = défaut de l\'écran', () => {
