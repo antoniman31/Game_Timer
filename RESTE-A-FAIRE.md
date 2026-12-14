@@ -96,3 +96,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 **Barre du héros en mini-héros** (14/12/2026) : à regarder sur le S26 avec de vraies jaquettes, en sombre et en clair : le fond de jaquette gêne-t-il les blocs ? Avec un titre long, le titre coupé par « … » te suffit-il ? Le compteur reste-t-il toujours entier ? La barre, un peu plus haute (64 px), mange-t-elle trop de liste ? À 360 px elle ne montre que la jaquette et le compteur : est-ce acceptable ?
 
 **Haut du héros** (14/12/2026) : à regarder sur le S26 et le PC, en sombre et en clair, avec de vraies jaquettes : le fond presque net se lit-il sans gêner le titre (bloc tonal) et les pastilles de console ? La jaquette qui dépasse de 14 px te plaît-elle ? Le trait de couleur du bas manque-t-il ? Les trois cartes du carrousel restent-elles cohérentes ?
+
+**Réglages en accordéon** (14/12/2026) : à regarder sur le S26 : à chaque retour dans Réglages, seul Apparence est ouvert ; ouvrir un groupe ferme l'autre ; une alerte (webhook, liste abîmée) se voit-elle assez dans le résumé du groupe replié, ou veux-tu qu'elle rouvre son groupe ?

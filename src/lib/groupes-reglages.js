@@ -39,10 +39,9 @@ export function resumerGroupes({ libelleTheme, region, machines, relais, code, s
   };
 }
 
-// S'ouvrent d'office : une alerte (elle se voit sans rien toucher) et « Discord et relais » tant qu'il reste à le configurer
-// (c'est le premier réglage dont on a besoin). Les autres groupes en « neutre » (clé RAWG facultative, liste vide) restent repliés.
-export function ouverturesInitiales(resumes) {
-  const ouverts = {};
-  for (const g of GROUPES) ouverts[g] = resumes[g].etat === 'alerte' || (g === 'discord' && resumes[g].etat === 'neutre');
-  return ouverts;
-}
+// Réglages est un accordéon : un seul groupe ouvert à la fois, et à chaque arrivée dans l'écran seul « Apparence » l'est (demande d'Antoni,
+// 14/12/2026). Une alerte ne rouvre donc plus son groupe de force : le point d'état et le résumé de la carte repliée la montrent.
+// Un autre écran peut quand même envoyer vers un groupe précis (« Restaurer » ouvre Sauvegarde) ; un nom inconnu retombe sur Apparence.
+export const GROUPE_PAR_DEFAUT = 'apparence';
+export const groupeInitial = (demande) => (GROUPES.includes(demande) ? demande : GROUPE_PAR_DEFAUT);
+export const basculerGroupe = (ouvert, g) => (ouvert === g ? '' : g);

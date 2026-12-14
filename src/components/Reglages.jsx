@@ -5,7 +5,7 @@ import Sauvegarde from './Sauvegarde.jsx'
 import Segments from './Segments.jsx'
 import Groupe from './Groupe.jsx'
 import Pastille from './Pastille.jsx'
-import { GROUPES, NOMS, resumerGroupes, ouverturesInitiales } from '../lib/groupes-reglages.js'
+import { GROUPES, NOMS, resumerGroupes, groupeInitial, basculerGroupe } from '../lib/groupes-reglages.js'
 import { etatSauvegarde } from '../lib/sauvegarde.js'
 import { versionTexte } from '../lib/mention.js'
 import { CHOIX } from '../lib/theme.js'
@@ -28,15 +28,15 @@ export default function Reglages({ groupeAOuvrir, choixTheme, onTheme, machines,
   const [retourCode, setRetourCode] = useState('')
   const [enCours, setEnCours] = useState(false)
 
-  // Résumés et ouverture d'office calculés une fois à l'affichage : un groupe que tu replies ne se rouvre pas tout seul.
+  // Résumés calculés à chaque affichage ; le groupe ouvert est choisi une fois à l'arrivée (Réglages est remonté à chaque retour dans l'écran).
   const commit = typeof __COMMIT__ === 'string' ? __COMMIT__ : ''
   const version = versionTexte(commit, typeof __BUILD_DATE__ === 'string' ? __BUILD_DATE__ : '')
   const resumes = resumerGroupes({
     libelleTheme: LIBELLE[choixTheme], region, machines, relais, code, synchro, cleRawg, cleSgdb, nbJeux: jeux.length, derniere: derniereSauvegarde,
     avertirSauvegarde: etatSauvegarde({ derniere: derniereSauvegarde, nbJeux: jeux.length, maintenantMs: maintenant }).avertir, abimee, version,
   })
-  const [ouverts, setOuverts] = useState(() => ({ ...ouverturesInitiales(resumes), ...(groupeAOuvrir ? { [groupeAOuvrir]: true } : {}) }))
-  const basculer = (g) => setOuverts((o) => ({ ...o, [g]: !o[g] }))
+  const [ouvert, setOuvert] = useState(() => groupeInitial(groupeAOuvrir))
+  const basculer = (g) => setOuvert((o) => basculerGroupe(o, g))
 
   const generer = () => {
     const r = onCode(genererCode())
@@ -83,7 +83,7 @@ export default function Reglages({ groupeAOuvrir, choixTheme, onTheme, machines,
     try { await testerCleSgdb(relais, cleJaquettes.trim()); setRetourSgdb('SteamGridDB accepte cette clé.') } catch (e) { setRetourSgdb(e.message) }
   }
 
-  const groupe = (g, contenu) => <Groupe key={g} id={g} nom={NOMS[g]} resume={resumes[g]} ouvert={!!ouverts[g]} onBasculer={() => basculer(g)}>{contenu}</Groupe>
+  const groupe = (g, contenu) => <Groupe key={g} id={g} nom={NOMS[g]} resume={resumes[g]} ouvert={ouvert === g} onBasculer={() => basculer(g)}>{contenu}</Groupe>
   const unique = machines.length === 1 // une machine reste toujours active : sans machine, plus aucun jeu ne serait suivi
 
   const contenus = {
