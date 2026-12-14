@@ -6,7 +6,7 @@ import ImageGrande from './ImageGrande.jsx'
 import { Compteur } from './Compteur.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
 import { lignesJeu } from '../lib/lignes.js'
-import { consoleRetenue } from '../lib/plateformes.js'
+import { consoleRetenue, couleurDe } from '../lib/plateformes.js'
 import { prochainMessage, texteMessage } from '../lib/agenda.js'
 import { chargerJeux } from '../lib/api.js'
 import { urlTrailer } from '../lib/trailer.js'
@@ -145,6 +145,17 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
             {jeu.modifie && <p className="dim">Dates figées : IGDB ne les écrase plus.</p>}
           </div>
           <button type="button" className="bouton bouton--tonal bouton--icone" aria-label="Fermer" onClick={onFermer}><Icone nom="fermer" /></button>
+          {/* Une pastille par console avec sa date, visible quel que soit l'onglet (doublon voulu avec « Sorties », demande d'Antoni du 14/12/2026) ; après le bouton Fermer pour qu'il reste en haut à droite du titre ;
+              la console prévue est entourée (anneau de la couleur du texte : il se voit en clair comme en sombre) et annoncée aux lecteurs d'écran. */}
+          {parConsole.length > 0 && (
+            <ul className="fiche__consoles" aria-label="Sorties par console">
+              {parConsole.map((l) => (
+                <li key={l.cles[0]} className={`pastille${l.cles[0] === prevue ? ' pastille--prevue' : ''}`} style={{ '--console': couleurDe(l.cles[0]) }}>
+                  <span>{l.cles[0]}</span> <b>{libelleDate(l, maintenant)}</b>{l.cles[0] === prevue && <span className="cache"> (console prévue)</span>}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <div className="onglets" role="tablist" aria-label="Sections de la fiche">
           {ONGLETS.map(([cle, nom], i) => (

@@ -252,6 +252,14 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .fiche__contenu { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-4); min-height: 0; flex: 1; }
 .fiche__titre { flex: 1; min-width: 0; }
 .fiche__titre p { margin: var(--e-1) 0 0; }
+/* Les pastilles passent toujours après le titre (order 4 : le titre est à 0, ou à 3 quand la fiche est étroite). Elles sont une rangée à elles seules sous le titre (pas dans la colonne du titre, trop étroite à texte agrandi) ; le nom d'une console ne se coupe jamais. */
+.fiche__tete { flex-wrap: wrap; }
+.fiche__consoles { order: 4; flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: var(--e-2); margin: 0; padding: 0; list-style: none; }
+.fiche__consoles .pastille { display: inline-flex; flex-wrap: wrap; column-gap: var(--e-2); max-width: 100%; padding: 0 var(--e-2); font-weight: 600; }
+.fiche__consoles .pastille span { white-space: nowrap; }
+.fiche__consoles .pastille b { font-weight: 800; }
+/* Console prévue : un liseré du fond puis un anneau de la couleur du texte (sombre en clair, clair en sombre), au moins 3:1 contre le fond. */
+.fiche__consoles .pastille--prevue { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--text); }
 .fiche__compte { color: var(--text); }
 .jaquette--bouton { display: block; padding: 0; border: 0; cursor: pointer; }
 .jaquette--bouton img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -313,6 +321,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
     .fiche__tete--affiche .fiche__titre h2 { width: 100%; padding: var(--e-2) var(--e-3); background: var(--accent-conteneur); color: var(--sur-accent-conteneur); border-radius: var(--r-l); }
     .fiche__tete--affiche .fiche__titre p { margin: 0; padding: var(--e-1) var(--e-3); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-l); }
     .fiche__tete--affiche .fiche__titre .bandeau-report { justify-self: stretch; }
+    .fiche__tete--affiche .fiche__consoles { justify-content: center; flex: none; width: 100%; }
   }
 }
 

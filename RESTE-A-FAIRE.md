@@ -100,3 +100,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 **Réglages en accordéon** (14/12/2026) : à regarder sur le S26 : à chaque retour dans Réglages, seul Apparence est ouvert ; ouvrir un groupe ferme l'autre ; une alerte (webhook, liste abîmée) se voit-elle assez dans le résumé du groupe replié, ou veux-tu qu'elle rouvre son groupe ?
 
 **Billet du héros** (14/12/2026) : à regarder sur le S26 et le PC, en sombre et en clair, avec une sortie de l'année prochaine (l'année doit s'afficher à côté du jour de la semaine) : le mois à la verticale se lit-il bien sur le bandeau coloré ? Le billet est-il assez bas ?
+
+**Consoles dans l'en-tête de la fiche** (14/12/2026) : à regarder sur le S26, en sombre et en clair, avec un jeu sur 3 consoles ou plus : les pastilles tiennent-elles sur une ligne ou passent-elles proprement à la suivante ? L'anneau de la console choisie se voit-il bien dans les deux thèmes ? La hauteur de l'en-tête te gêne-t-elle ?
