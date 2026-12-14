@@ -49,6 +49,10 @@ test('lecture : un fichier qui n\'est pas du JSON ou pas une sauvegarde est refu
   assert.equal(lireSauvegarde(undefined).ok, false);
 });
 
+test('lecture : les refus nomment l\'appli « Game_Timer », comme l\'en-tête (choix d\'Antoni, 14/12/2026)', () => {
+  for (const texte of ['{pas du json', 'null', undefined]) assert.match(lireSauvegarde(texte).raison, /Game_Timer/, String(texte));
+});
+
 test('lecture : une autre version est refusée en le disant', () => {
   const r = lireSauvegarde(JSON.stringify({ format: FORMAT, version: 2, jeux: [jeu(1)] }));
   assert.equal(r.ok, false); assert.match(r.raison, /autre version/); assert.match(r.raison, /mets l'appli à jour/);

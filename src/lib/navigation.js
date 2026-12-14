@@ -24,5 +24,5 @@ export function actionHistorique(de, vers) {
 // Titre de l'onglet et du lecteur d'écran : dit la vue courante, que le focus laisse sur le bouton de navigation.
 export function titreVue(vue) {
   const v = TITRES[vue] ? vue : 'avenir'
-  return `${TITRES[v]} · Game Timer`
+  return `${TITRES[v]} · Game_Timer`
 }

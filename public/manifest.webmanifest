@@ -1,7 +1,7 @@
 {
   "id": "/Game_Timer/",
-  "name": "Game Timer",
-  "short_name": "Game Timer",
+  "name": "Game_Timer",
+  "short_name": "Game_Timer",
   "description": "Compte à rebours des sorties de jeux vidéo, console par console.",
   "lang": "fr",
   "start_url": "/Game_Timer/",

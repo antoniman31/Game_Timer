@@ -86,3 +86,6 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 **Délai de 20 s** (14/12/2026) : à essayer sur le S26 sur un réseau qui avale la requête (portail Wi-Fi sans connexion, par exemple) : l'actualisation affiche-t-elle l'erreur au bout de 20 s environ et le bouton redevient-il utilisable ? Les autres appels (recherche, copie de la liste) n'ont pas de délai : à ajouter si un blocage s'y produit.
 
 **Audit de robustesse, écarts acceptés** (14/12/2026) : le Worker ne contrôle que l'en-tête `Origin` ; une date `ajouteLe` illisible est rangée à 1970.
+
+**Nom « Game_Timer »** (14/12/2026) : à regarder sur le S26 : le nom sous l'icône de l'écran d'accueil ne change qu'après désinstallation et réinstallation de la PWA (limite d'Android, à vérifier). Le titre de l'onglet et l'en-tête changent tout de suite. Le prochain vrai message Discord (« Message TEST ») portera « Game_Timer » : regarde si le tiret bas s'affiche bien.
+

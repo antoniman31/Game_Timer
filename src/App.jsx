@@ -191,7 +191,7 @@ export default function App() {
     return { ok: true }
   }
 
-  // Toucher « Game Timer » remonte la page ; en douceur, sauf si le système demande de réduire les animations.
+  // Toucher « Game_Timer » remonte la page ; en douceur, sauf si le système demande de réduire les animations.
   const remonter = () => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 
   // Console d'achat prévue (choisie sur la fiche) : on enregistre puis on affiche ; un échec d'écriture se voit à l'écran.
@@ -312,7 +312,8 @@ export default function App() {
     <>
     <main className="page" data-barre={vue === 'avenir' && heros.length > 0 && heroHorsEcran ? 'oui' : undefined}>
       <header className="entete">
-        {/* Le titre est un bouton : il remonte la page. Le logo en fait partie (une seule cible de 48 px). */}
+        {/* Le titre est un bouton : il remonte la page. Le logo en fait partie (une seule cible de 48 px). Le nom accessible garde l'espace
+            (« Game Timer ») : un lecteur d'écran lirait le tiret bas à voix haute (« Game underscore Timer »). */}
         <h1>
           <button type="button" className="entete__marque" aria-label="Game Timer, remonter en haut de la page" onClick={remonter}>
             {/* Une image par thème (chronomètre blanc en sombre, noir en clair) : le thème se change aussi dans l'appli, une

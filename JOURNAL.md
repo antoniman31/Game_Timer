@@ -560,3 +560,9 @@ Demandé par Antoni (maquettes D3, K2, S4 puis éphéméride, vieux papier, coin
 - Audit, accepté par Antoni : le Worker ne vérifie que l'en-tête `Origin` (falsifiable avec `curl`), les routes IGDB et SteamGridDB peuvent donc consommer le quota ; appli à un seul utilisateur, pas de correctif gratuit simple. Date `ajouteLe` illisible rangée à 1970 : écart très faible, non corrigé.
 - Vérifié : 4 tests vus échouer sur l'ancien code (délai sur le réseau avalé, sur le corps avalé, sur la vérification de version, signal de l'appelant), puis lint propre, 295 tests, `verif:ui` complet « Rien à signaler ». Le délai lui-même n'a pas été éprouvé sur un vrai portail Wi-Fi ni sur le S26. Le minuteur de `AbortSignal.timeout` ne garde pas Node en vie : les tests ajoutent un minuteur de garde.
 
+### Nom « Game_Timer » partout — 14/12/2026
+- Question restée ouverte depuis la police de l'en-tête (13/12/2026) : Antoni choisit « Game_Timer » partout. Changés : manifeste (`name` et `short_name`), `<title>` de `index.html`, titre de chaque vue (« À venir · Game_Timer »), messages Discord du Worker (pied du message et « Ouvre Game_Timer pour tout voir. »), textes de l'appli qui nomment l'appli (refus d'un fichier de sauvegarde).
+- Exception : le nom accessible du bouton de l'en-tête reste « Game Timer, remonter en haut de la page » : un lecteur d'écran lirait le tiret bas à voix haute (« Game underscore Timer »). Non changés : l'historique (`JOURNAL.md`), `README.md` hors de cette mention, `CLAUDE.md`, le nom du paquet et le dépôt.
+- Discord : un seul tiret bas dans chaque chaîne, donc pas de mise en italique du Markdown. Le Worker se redéploie par la CI après la fusion ; aucun message réel n'a été envoyé.
+- Vérifié : quatre tests (manifeste, titres de vue, refus de sauvegarde, message Discord) et le contrôle `verif:ui` des titres vus échouer sur l'ancien code, puis lint propre, 296 tests, `verif:ui` complet « Rien à signaler ». Pas regardé sur le S26.
+

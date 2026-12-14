@@ -46,9 +46,9 @@ test('l\'historique ne dépasse jamais deux entrées, quelle que soit la suite d
 });
 
 test('chaque vue a son titre, avec le nom de l\'appli, et une valeur inconnue prend celui de « À venir »', () => {
-  assert.equal(titreVue('avenir'), 'À venir · Game Timer');
-  assert.equal(titreVue('sortis'), 'Sortis · Game Timer');
-  assert.equal(titreVue('reglages'), 'Réglages · Game Timer');
-  assert.equal(titreVue('nimporte'), 'À venir · Game Timer');
-  assert.equal(titreVue(undefined), 'À venir · Game Timer');
+  assert.equal(titreVue('avenir'), 'À venir · Game_Timer');
+  assert.equal(titreVue('sortis'), 'Sortis · Game_Timer');
+  assert.equal(titreVue('reglages'), 'Réglages · Game_Timer');
+  assert.equal(titreVue('nimporte'), 'À venir · Game_Timer');
+  assert.equal(titreVue(undefined), 'À venir · Game_Timer');
 });

@@ -126,13 +126,13 @@ export function message(resultat, { maintenantMs, test = false } = {}) {
   let gardes = embeds;
   if (embeds.length > LIMITES.embeds) {
     const reste = embeds.length - (LIMITES.embeds - 1);
-    gardes = [...embeds.slice(0, LIMITES.embeds - 1), { title: `… et ${reste} autres`, description: 'Ouvre Game Timer pour tout voir.', color: COULEURS.bleu }];
+    gardes = [...embeds.slice(0, LIMITES.embeds - 1), { title: `… et ${reste} autres`, description: 'Ouvre Game_Timer pour tout voir.', color: COULEURS.bleu }];
   }
   // Budget global des caractères : on retire les dernières cartes tant que le total dépasse 6000.
   const poids = (e) => e.title.length + e.description.length;
-  while (gardes.length > 1 && gardes.reduce((n, e) => n + poids(e), 0) > LIMITES.total) gardes = [...gardes.slice(0, -2), { title: '… et d\'autres', description: 'Ouvre Game Timer pour tout voir.', color: COULEURS.bleu }];
+  while (gardes.length > 1 && gardes.reduce((n, e) => n + poids(e), 0) > LIMITES.total) gardes = [...gardes.slice(0, -2), { title: '… et d\'autres', description: 'Ouvre Game_Timer pour tout voir.', color: COULEURS.bleu }];
   const date = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(maintenantMs));
-  const contenu = tronquer(`${test ? '**TEST** — essai manuel, rien n\'a changé. ' : ''}Game Timer · ${date}`, LIMITES.contenu);
+  const contenu = tronquer(`${test ? '**TEST** — essai manuel, rien n\'a changé. ' : ''}Game_Timer · ${date}`, LIMITES.contenu);
   return { content: contenu, embeds: gardes, allowed_mentions: { parse: [] } };
 }
 
