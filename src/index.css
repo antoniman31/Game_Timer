@@ -434,20 +434,23 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .hero--plusieurs .hero__tete { padding-right: calc(max(var(--tap), 2.4rem) + var(--e-4) - var(--e-3)); }
 .hero__titre { justify-self: stretch; max-width: 100%; padding: var(--e-2) var(--e-3); font-family: var(--police-marque); font-size: 1.125rem; overflow-wrap: anywhere; background: var(--accent-conteneur); color: var(--sur-accent-conteneur); border-radius: var(--r-l); text-decoration: none; }
 /* Billet : la feuille d'éphéméride, puis les tuiles du compte à rebours ; fond neutre, la couleur du palier reste sur les chiffres. */
-.billet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-3); min-width: 0; padding: var(--e-3); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); }
+.billet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-3); min-width: 0; padding: var(--e-2); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); }
 .billet__reste { display: flex; flex: 1 1 6rem; min-width: 0; justify-content: center; }
 .hero__jour { font-family: var(--police-marque); font-size: 1.15rem; color: var(--p-sorti); overflow-wrap: anywhere; }
 /* Feuille d'éphéméride : un objet en papier, donc clair dans les deux thèmes ; ses couleurs sont des jetons à part. */
 :root { --feuille-papier: #ecdfbd; --feuille-encre: #05080a; --feuille-an: #5a4a2c; --feuille-neutre: #4b5563; }
-.eph { position: relative; flex: none; display: grid; align-content: start; justify-items: center; width: max-content; min-width: 64px; padding: 0 2px var(--e-1);
+.eph { position: relative; flex: none; display: flex; align-items: stretch; gap: var(--e-2); min-width: 0; padding: 0 var(--e-3) 0 0; overflow: hidden;
   background-color: var(--feuille-papier); color: var(--feuille-encre); border: 2px solid var(--feuille-encre); border-radius: var(--r-m);
   box-shadow: inset 0 0 8px rgb(120 90 30 / 0.28); font-family: var(--police-marque); text-align: center; }
-/* Textes de 12 px au moins (seuil de l'outil) : la feuille se réduit par ses marges et ses interlignes, pas par la taille des lettres. */
-.eph__mois { justify-self: stretch; margin: 0 -2px; padding: 2px 0 1px; background: var(--bandeau); color: #ffffff; border-bottom: 2px solid var(--feuille-encre);
-  border-radius: 5px 5px 0 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; line-height: 1.2; }
-.eph__semaine { padding-top: 2px; font-size: 0.75rem; font-style: normal; font-weight: 700; letter-spacing: 0.08em; line-height: 1.15; }
-.eph__jour { font-size: 1.35rem; font-weight: 800; line-height: 1.05; }
-.eph__an { justify-self: stretch; margin: 2px 4px 0; border-top: 2px dotted var(--feuille-encre); padding-top: 1px; color: var(--feuille-an); font-size: 0.75rem; font-weight: 600; line-height: 1.15; text-align: center; }
+/* Textes de 12 px au moins (seuil de l'outil) : la feuille se réduit par ses marges et ses interlignes, pas par la taille des lettres.
+   Le mois se lit à la verticale (la rotation de 180° le fait monter), sur un bandeau de la couleur de la console. */
+.eph__mois { margin: 0; padding: var(--e-1) var(--e-2); display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; transform: rotate(180deg);
+  background: var(--bandeau); color: #ffffff; border-right: 2px solid var(--feuille-encre); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; line-height: 1.2; }
+.eph__col { display: grid; align-content: center; justify-items: center; padding: var(--e-1) 0; }
+.eph__jour { font-size: 1.5rem; font-weight: 800; line-height: 1; }
+.eph__sa { display: flex; gap: var(--e-1); align-items: baseline; }
+.eph__semaine { font-size: 0.75rem; font-style: normal; font-weight: 700; letter-spacing: 0.08em; line-height: 1.15; }
+.eph__an { color: var(--feuille-an); font-size: 0.75rem; font-weight: 600; line-height: 1.15; }
 /* Tuiles : un nombre et son unité sur la même ligne, aux couleurs du palier ; elles passent à la ligne plutôt que de déborder. */
 .tuiles { display: block; min-width: 0; }
 .tuiles__liste { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--e-1) var(--e-4); }

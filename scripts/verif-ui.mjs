@@ -419,6 +419,21 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     // Haut du héros : fond de jaquette presque net DANS la carte, jaquette qui n'en dépasse que d'un peu (14 px, 10 px sur petit écran),
     // titre en bloc tonal plein, plus de trait de couleur en bas de la carte (retiré à la demande d'Antoni). Tout texte du haut a un fond plein :
     // le titre, la ligne du signe de changement de date et les pastilles ne se lisent jamais sur l'image.
+    // Billet du héros (feuille C3b, 14/12/2026) : le mois se lit à la verticale sur le bord de la feuille, le jour est gros, et sous le jour la semaine
+    // et l'année (quand elle s'affiche) tiennent sur UNE ligne. Le billet doit être moins haut qu'avant : 92 px mesurés avec l'ancienne feuille en colonne
+    // (à 360, 412 et 900 px). L'année est absente des données de test (horloge de 2027, dates de 2027) : on en greffe une sur une copie de la feuille.
+    ['À venir · billet du héros', async () => {
+      await mode('Liste')();
+      const b = await page.evaluate(() => { const carte = document.querySelector('.hero__carte'); const bil = carte.querySelector('.billet'); const mois = carte.querySelector('.eph__mois');
+        const copie = carte.querySelector('.eph').cloneNode(true); const sa = copie.querySelector('.eph__sa'); const an = document.createElement('small'); an.className = 'eph__an'; an.textContent = '2027';
+        if (sa) sa.append(an); bil.append(copie); copie.style.position = 'absolute'; copie.style.visibility = 'hidden';
+        const s = copie.querySelector('.eph__semaine')?.getBoundingClientRect(); const a = an.getBoundingClientRect(); copie.remove();
+        return { haut: Math.round(bil.getBoundingClientRect().height), vertical: getComputedStyle(mois).writingMode.startsWith('vertical'), uneLigne: !!s && !!sa && Math.abs(a.top - s.top) < 4 }; });
+      const ou = `${taille} ${theme} · billet du héros`;
+      if (!b.vertical) signaler(ou, 'le mois de la feuille ne se lit pas à la verticale', []);
+      if (!b.uneLigne) signaler(ou, "la semaine et l'année ne tiennent pas sur une seule ligne sous le jour", []);
+      if (echelle === 1 && largeur >= 360 && b.haut >= 92) signaler(ou, `billet de ${b.haut} px de haut (moins de 92 px attendus : c'était 92 px avec la feuille en colonne)`, []);
+    }],
     ['À venir · haut du héros', async () => {
       await mode('Liste')();
       await page.evaluate(() => window.scrollTo(0, 0));
