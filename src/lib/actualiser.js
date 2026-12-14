@@ -8,7 +8,7 @@ export const CLE_ACTUALISE = 'gt_actualise';
 // 6 h : assez court pour qu'un report se voie dans la journée, assez long pour ne pas relire IGDB à chaque retour dans l'appli.
 export const DELAI_AUTO_MS = 6 * 60 * 60 * 1000;
 
-const MESSAGE_ECRITURE = "Date d'actualisation non enregistrée : stockage du navigateur plein ou bloqué. L'appli relira IGDB à la prochaine ouverture.";
+const MESSAGE_ECRITURE = "Date d'actualisation non enregistrée : stockage plein ou bloqué. IGDB sera relu à la prochaine ouverture.";
 
 export function lireActualisation(stockage = globalThis.localStorage) {
   try {
@@ -105,7 +105,7 @@ export function fusionnerDates(jeux, frais, { machines, jour }) {
 // « Reprendre les dates d'IGDB » (fiche d'un jeu figé) : les dates d'IGDB remplacent les siennes et le jeu est de nouveau relu.
 export function reprendreIgdb(jeu, f, { machines, jour }) {
   const r = appliquer(jeu, f, { machines, jour, degeler: true });
-  return r ? { ok: true, jeu: r.jeu } : { ok: false, raison: "Les dates d'IGDB sont absentes ou illisibles : réessaie plus tard." };
+  return r ? { ok: true, jeu: r.jeu } : { ok: false, raison: "Dates IGDB absentes ou illisibles : réessaie plus tard." };
 }
 
 const pluriel = (n, un, plusieurs = `${un}s`) => `${n} ${n > 1 ? plusieurs : un}`;
@@ -117,7 +117,7 @@ export function resumeMaj({ compte, details, verrouilles, relus }, maintenantMs 
   const lignes = parties.length ? [`Dates mises à jour : ${parties.join(', ')}.`] : [`Dates à jour : ${pluriel(relus, 'jeu relu', 'jeux relus')}.`];
   for (const d of details.slice(0, 3)) lignes.push(`${d.titre} : ${libelleDate(d.de, maintenantMs)} → ${libelleDate(d.vers, maintenantMs)}`);
   if (details.length > 3) lignes.push(`… et ${details.length - 3} de plus : ouvre les fiches.`);
-  if (verrouilles > 0) lignes.push(`${pluriel(verrouilles, 'jeu figé a', 'jeux figés ont')} une autre date chez IGDB : ouvre ${verrouilles > 1 ? 'leurs fiches' : 'sa fiche'}.`);
+  if (verrouilles > 0) lignes.push(`${pluriel(verrouilles, 'jeu figé', 'jeux figés')} : autre date chez IGDB, voir ${verrouilles > 1 ? 'les fiches' : 'la fiche'}.`);
   return lignes;
 }
 

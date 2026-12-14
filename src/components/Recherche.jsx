@@ -54,7 +54,7 @@ export default function Recherche({ relais, cleRawg, machines, onAjouter, onMain
   const confirmer = (jeu) => {
     const r = onAjouter(jeu, { quandMeme: true })
     setEnAttente(null)
-    setRetour(r.ok ? `« ${jeu.titre} » ajouté, même s'il ne sort pas sur tes machines.` : r.raison)
+    setRetour(r.ok ? `« ${jeu.titre} » ajouté (hors de tes machines).` : r.raison)
   }
 
   return (

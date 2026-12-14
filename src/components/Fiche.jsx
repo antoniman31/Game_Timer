@@ -55,7 +55,7 @@ function DatesFigees({ jeu, relais, maintenant, onReprendre }) {
     if (!relais) return undefined
     const ctrl = new AbortController()
     chargerJeux(relais, [jeu.igdbId], { signal: ctrl.signal }).then(
-      (liste) => setIgdb(liste[0]?.sorties?.length ? liste[0] : { erreur: "IGDB n'annonce aucune date pour ce jeu : garde les tiennes." }),
+      (liste) => setIgdb(liste[0]?.sorties?.length ? liste[0] : { erreur: "IGDB n'a aucune date : garde les tiennes." }),
       (e) => { if (e?.name !== 'AbortError') setIgdb({ erreur: e?.message ?? "IGDB injoignable : vérifie ta connexion et l'adresse du relais dans Réglages." }) },
     )
     return () => ctrl.abort()
@@ -64,7 +64,7 @@ function DatesFigees({ jeu, relais, maintenant, onReprendre }) {
   return (
     <section className="fiche__igdb" aria-label="Dates figées">
       <h3>Dates figées</h3>
-      {!relais && <p className="dim">Ajoute l'adresse du relais dans Réglages pour comparer avec IGDB.</p>}
+      {!relais && <p className="dim">Pas de relais : ajoute son adresse dans Réglages.</p>}
       {igdb === 'chargement' && <p className="dim" role="status">Lecture des dates d'IGDB…</p>}
       {igdb?.erreur && <p className="erreur" role="alert">{igdb.erreur}</p>}
       {igdb?.sorties && (
@@ -145,10 +145,10 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
           ))}
         </div>
         <div role="tabpanel" id="panneau-apropos" aria-labelledby="onglet-apropos" className="fiche__panneau" hidden={onglet !== 'apropos'}>
-          {jeu.fiche ? <FicheInfos fiche={jeu.fiche} /> : <p className="dim">Pas de description pour ce jeu. Ajoute-en une depuis Gérer › Modifier › Compléter la fiche.</p>}
+          {jeu.fiche ? <FicheInfos fiche={jeu.fiche} /> : <p className="dim">Pas de description. Ajoute-en une : Gérer › Modifier › Compléter la fiche.</p>}
           {urlTrailer(jeu.titre) && (
             <a className="bouton bouton--tonal bouton--avec-icone bouton--lien" href={urlTrailer(jeu.titre)} target="_blank" rel="noopener noreferrer">
-              <Icone nom="lecture" />Voir le trailer<span className="cache"> (s'ouvre sur YouTube, dans un nouvel onglet)</span>
+              <Icone nom="lecture" />Voir le trailer<span className="cache"> (nouvel onglet, YouTube)</span>
             </a>
           )}
         </div>
@@ -159,7 +159,7 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
               <Segments nom="Console prévue" valeur={prevue} onChoisir={(v) => onConsolePrevue(jeu, v)}
                 options={[{ valeur: '', libelle: 'Aucune' }, ...cles.map((c) => ({ valeur: c, libelle: c }))]} />
               {prevue ? <p className="dim">Les cartes montrent seulement la date de cette console.{autres.length > 0 && ` Autres sorties : ${autres.join(', ')}.`}</p>
-                : <p className="dim">Choisis la console où tu achèteras le jeu : les cartes n'afficheront que sa date.</p>}
+                : <p className="dim">Console d'achat : les cartes n'affichent que sa date.</p>}
             </div>
           )}
           <ul className="sorties">

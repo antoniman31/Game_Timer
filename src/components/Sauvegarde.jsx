@@ -71,7 +71,7 @@ export default function Sauvegarde({ jeux, machines, derniere, maintenant, prepa
     setApercu(null)
     if (!r.ok) { setRetour(r.raison); return }
     const reprise = r.reglages ? ', réglages repris' : ''
-    setRetour(r.ajoutes > 0 ? `${pluriel(r.ajoutes, 'jeu ajouté', 'jeux ajoutés')}${reprise}.` : r.reglages ? 'Réglages repris : tous les jeux du fichier étaient déjà dans ta liste.' : 'Rien à ajouter : tous les jeux du fichier sont déjà dans ta liste.')
+    setRetour(r.ajoutes > 0 ? `${pluriel(r.ajoutes, 'jeu ajouté', 'jeux ajoutés')}${reprise}.` : r.reglages ? 'Réglages repris ; jeux déjà dans ta liste.' : 'Rien à ajouter : jeux déjà dans ta liste.')
   }
 
   const { fusion, lecture } = apercu ?? {}
@@ -85,7 +85,7 @@ export default function Sauvegarde({ jeux, machines, derniere, maintenant, prepa
         <button type="button" className="bouton bouton--tonal bouton--avec-icone" onClick={() => champ.current?.click()}><Icone nom="televerser" taille={20} />Restaurer…</button>
         <input ref={champ} type="file" accept="application/json,.json" hidden onChange={choisir} />
       </div>
-      <p className="dim">Le fichier contient ta liste, tes fiches et tes réglages, jamais tes clés (RAWG, SteamGridDB) ni ton code. Restaurer ajoute les jeux qui manquent et ne remplace rien.</p>
+      <p className="dim">Liste, fiches et réglages, sans tes clés ni ton code. Restaurer ajoute les jeux manquants et ne remplace rien.</p>
       {apercu && (
         <div className="apercu" role="group" aria-label="Aperçu de la restauration" ref={apercuRef} tabIndex={-1}>
           <p><strong>{pluriel(fusion.ajoutes, 'jeu à ajouter', 'jeux à ajouter')}</strong> · {pluriel(fusion.presents, 'déjà présent (gardé tel quel)', 'déjà présents (gardés tels quels)')}{lecture.ignores > 0 && ` · ${pluriel(lecture.ignores, 'ignoré (illisible)', 'ignorés (illisibles)')}`}</p>
@@ -95,7 +95,7 @@ export default function Sauvegarde({ jeux, machines, derniere, maintenant, prepa
             <button type="button" className="bouton bouton--plein" onClick={appliquer} disabled={rienAFaire}>Appliquer</button>
             <button type="button" className="bouton bouton--tonal" onClick={() => setApercu(null)}>Annuler</button>
           </div>
-          {rienAFaire && <p className="dim">Tous les jeux du fichier sont déjà dans ta liste : rien à appliquer.</p>}
+          {rienAFaire && <p className="dim">Rien à appliquer : jeux déjà dans ta liste.</p>}
         </div>
       )}
       {abimee && (

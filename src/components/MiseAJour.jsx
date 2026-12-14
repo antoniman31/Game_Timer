@@ -9,8 +9,8 @@ import { comparerVersions } from '../lib/miseajour.js'
 const MESSAGES = {
   'a-jour': 'Tu as la dernière version.',
   nouvelle: 'Une nouvelle version est disponible.',
-  illisible: 'Réponse inattendue du site (portail Wi-Fi ou page d\u2019erreur ?). Réessaie sur un autre réseau.',
-  erreur: 'Impossible de vérifier : vérifie ta connexion, puis réessaie.',
+  illisible: 'Réponse inattendue (portail Wi-Fi ?) : réessaie sur un autre réseau.',
+  erreur: 'Vérification impossible : vérifie ta connexion.',
 }
 
 function fichiersActuels() {
