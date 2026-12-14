@@ -9,6 +9,14 @@ const MESSAGE_ABSENT = "Pas de relais : ajoute son adresse dans Réglages.";
 
 export class ErreurApi extends Error {}
 
+// Délai maximum d'une requête sans signal d'appelant. Une requête avalée par le réseau (portail Wi-Fi, connexion qui tombe) ne répond
+// jamais : sans délai, l'actualisation reste « en cours » et plus aucune ne part avant un rechargement, or une PWA reste ouverte des
+// jours. 20 s est un choix, pas une mesure. `AbortSignal.timeout` rejette avec une `TimeoutError` (doc MDN, disponible dans tous les
+// navigateurs depuis avril 2024) et compte le temps actif : le délai ne court pas quand la page est en pause.
+export const DELAI_RESEAU_MS = 20000;
+// Un signal donné par l'appelant garde la main (une recherche remplacée par la suivante s'annule elle-même).
+export const signalAvecDelai = (signal, ms = DELAI_RESEAU_MS) => signal ?? AbortSignal.timeout(ms);
+
 async function appeler(relais, chemin, corps, { signal, fetchFn = globalThis.fetch, cleSgdb = '' } = {}) {
   if (!relais) throw new ErreurApi(MESSAGE_ABSENT);
   let rep;
@@ -19,6 +27,8 @@ async function appeler(relais, chemin, corps, { signal, fetchFn = globalThis.fet
     throw new ErreurApi(MESSAGE_INJOIGNABLE);
   }
   const donnees = await rep.json().catch(() => null);
+  // Délai dépassé pendant la lecture du corps : sans ce contrôle, `null` deviendrait une liste vide prise pour un succès.
+  if (signal?.aborted && signal.reason?.name === 'TimeoutError') throw new ErreurApi(MESSAGE_INJOIGNABLE);
   if (!rep.ok) throw new ErreurApi(typeof donnees?.erreur === 'string' ? donnees.erreur : MESSAGE_INJOIGNABLE);
   return donnees;
 }
@@ -33,11 +43,12 @@ export async function chargerJeux(relais, ids, options) {
 
 // Relit des jeux par lots de 50 (limite de la route), avec 300 ms entre deux lots (IGDB accepte 4 requêtes par seconde). Un lot qui échoue
 // fait échouer l'ensemble : l'actualisation des dates est tout ou rien, jamais une liste à moitié mise à jour.
-export async function chargerJeuxParLots(relais, ids, options, { pause = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+export async function chargerJeuxParLots(relais, ids, options, { pause = (ms) => new Promise((r) => setTimeout(r, ms)), delaiMs = DELAI_RESEAU_MS } = {}) {
   const frais = new Map();
   for (let i = 0; i < ids.length; i += 50) {
     if (i > 0) await pause(300);
-    for (const jeu of await chargerJeux(relais, ids.slice(i, i + 50), options)) frais.set(jeu.igdbId, jeu);
+    // Un signal par lot : chaque requête a son propre délai, pas un délai partagé qui s'épuiserait sur un long chargement.
+    for (const jeu of await chargerJeux(relais, ids.slice(i, i + 50), { ...options, signal: signalAvecDelai(options?.signal, delaiMs) })) frais.set(jeu.igdbId, jeu);
   }
   return frais;
 }

@@ -192,3 +192,36 @@ test('un lot qui échoue fait échouer toute la relecture, sans résultat partie
   await assert.rejects(chargerJeuxParLots('https://relais.test', Array.from({ length: 70 }, (_, i) => i + 1), { fetchFn }, { pause: async () => {} }), /4 par seconde/);
   assert.equal((await chargerJeuxParLots('https://relais.test', [], { fetchFn }, { pause: async () => {} })).size, 0); // aucune requête pour une liste vide
 });
+
+// Une requête avalée par le réseau (portail Wi-Fi, connexion qui tombe) ne répond jamais : sans délai maximum, l'actualisation reste
+// « en cours » jusqu'au rechargement de l'appli. Ces faux `fetch` ne répondent que si leur signal s'abandonne ; sur un code sans délai,
+// ils restent en attente et le test échoue au bout de 2 s.
+// Le minuteur de `AbortSignal.timeout` ne garde pas Node en vie : sans minuteur de garde, la boucle d'événements se vide et le test est annulé.
+const attendreAbandon = (signal) => new Promise((_, rejeter) => {
+  const garde = setTimeout(() => {}, 1500);
+  signal?.addEventListener('abort', () => { clearTimeout(garde); rejeter(signal.reason); });
+});
+const avale = (_url, { signal } = {}) => attendreAbandon(signal);
+
+test('l\'actualisation s\'arrête au délai maximum quand le réseau avale la requête', { timeout: 2000 }, async () => {
+  await assert.rejects(
+    chargerJeuxParLots('https://relais.test', [1, 2], { fetchFn: avale }, { pause: async () => {}, delaiMs: 20 }),
+    (e) => e instanceof ErreurApi && /Relais injoignable/.test(e.message),
+  );
+});
+
+test('un corps de réponse qui ne vient jamais s\'arrête aussi au délai : pas de liste vide prise pour un succès', { timeout: 2000 }, async () => {
+  const corpsAvale = async (_url, { signal } = {}) => ({ ok: true, json: () => attendreAbandon(signal) });
+  await assert.rejects(
+    chargerJeuxParLots('https://relais.test', [1], { fetchFn: corpsAvale }, { pause: async () => {}, delaiMs: 20 }),
+    (e) => e instanceof ErreurApi && /Relais injoignable/.test(e.message),
+  );
+});
+
+test('un signal donné par l\'appelant garde la main : la recherche remplacée reste une annulation, pas une erreur', { timeout: 2000 }, async () => {
+  const c = new AbortController();
+  const p = chargerJeuxParLots('https://relais.test', [1], { fetchFn: avale, signal: c.signal }, { pause: async () => {}, delaiMs: 20 });
+  c.abort();
+  await assert.rejects(p, (e) => e?.name === 'AbortError');
+});
+

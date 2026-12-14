@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fichiersDe, comparerVersions } from './miseajour.js'
+import { fichiersDe, comparerVersions, lireSiteDeploye } from './miseajour.js'
 
 const PAGE = (js, css) => `<!doctype html><head>
 <script type="module" crossorigin src="/Game_Timer/assets/${js}"></script>
@@ -39,3 +39,27 @@ test('comparerVersions : un fichier de plus ou de moins côté déployé, c\'est
   assert.equal(comparerVersions(['a.js', 'b.css'], page), 'nouvelle')
   assert.equal(comparerVersions(['a.js', 'b.css', 'c.js', 'd.js'], page), 'nouvelle')
 })
+
+// La vérification de version lit la page déployée : si le réseau avale la requête, elle doit s'arrêter au délai (sinon le bouton reste
+// sur « Vérification… » jusqu'au rechargement). Le faux `fetch` ne répond que si son signal s'abandonne.
+test('lireSiteDeploye : rend le texte de la page, avec un paramètre unique pour passer outre le cache', async () => {
+  let appel;
+  const fetchFn = async (url, options) => { appel = { url, options }; return new Response('<html></html>', { status: 200 }); };
+  assert.equal(await lireSiteDeploye('/Game_Timer/', { fetchFn, maintenant: 42 }), '<html></html>');
+  assert.equal(appel.url, '/Game_Timer/?verif=42');
+  assert.equal(appel.options.cache, 'no-store');
+});
+
+test('lireSiteDeploye : une réponse en erreur lève une erreur', async () => {
+  await assert.rejects(lireSiteDeploye('/Game_Timer/', { fetchFn: async () => new Response('', { status: 503 }) }), /503/);
+});
+
+test('lireSiteDeploye : s\'arrête au délai maximum quand le réseau avale la requête', { timeout: 2000 }, async () => {
+  // Le minuteur de `AbortSignal.timeout` ne garde pas Node en vie : un minuteur de garde évite que le test soit annulé pour boucle vide.
+  const avale = (_url, { signal } = {}) => new Promise((_, rejeter) => {
+    const garde = setTimeout(() => {}, 1500);
+    signal?.addEventListener('abort', () => { clearTimeout(garde); rejeter(signal.reason); });
+  });
+  await assert.rejects(lireSiteDeploye('/Game_Timer/', { fetchFn: avale, delaiMs: 20 }), (e) => e?.name === 'TimeoutError');
+});
+
