@@ -52,8 +52,3 @@ Prévu par la spec : une PWA sur GitHub Pages (`antoniman31.github.io/Game_Timer
 - `RESTE-A-FAIRE.md` : par quoi reprendre.
 - `JOURNAL.md` : l'histoire du dépôt.
 - `CLAUDE.md` : les règles de travail.
-
-### Billet du héros : feuille C3b — 14/12/2026
-- Demande d'Antoni : le billet (feuille d'agenda et compte à rebours) du héros était trop haut. Maquettes (A à D, puis C, puis C3) : choix **C3b**, le billet garde son cadre.
-- `Ephemeride.jsx` : le mois passe dans un bandeau vertical sur le bord, le jour est gros, la semaine et l'année (hors année en cours) sont sur une seule ligne sous le jour ; `.eph` et `.billet` (marge de 8 px au lieu de 12) refaits dans `index.css`. Les textes restent à 12 px au moins (seuil de l'outil).
-- Vérifié : nouveau contrôle `verif:ui` « billet du héros » (mois vertical, semaine et année sur une ligne, billet de moins de 92 px, la hauteur d'avant mesurée) vu échouer sur l'ancien code, 3 constats ; l'année est absente des données de test, elle est greffée sur une copie de la feuille. Lint propre, 297 tests, `verif:ui` complet « Rien à signaler ». Rien regardé sur le S26.
