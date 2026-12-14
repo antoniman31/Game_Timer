@@ -82,3 +82,7 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 **Lien « Voir le trailer »** (14/12/2026) : à essayer sur le S26 : le bouton s'ouvre-t-il dans le navigateur ou dans l'appli YouTube, et la recherche ramène-t-elle bien le trailer du jeu ? Si un titre ambigu ramène autre chose, dis-moi le jeu : le lien direct d'IGDB serait alors à reprendre (demande d'accord pour le Worker).
 
 **Textes plus courts, deuxième passe** (14/12/2026) : à relire sur le S26 : un message te paraît-il maintenant trop sec ou ambigu (sauvegarde, fiche sans description, actualisation, mise à jour) ? Dis-moi lequel et je le rallonge.
+
+**Délai de 20 s** (14/12/2026) : à essayer sur le S26 sur un réseau qui avale la requête (portail Wi-Fi sans connexion, par exemple) : l'actualisation affiche-t-elle l'erreur au bout de 20 s environ et le bouton redevient-il utilisable ? Les autres appels (recherche, copie de la liste) n'ont pas de délai : à ajouter si un blocage s'y produit.
+
+**Audit de robustesse, écarts acceptés** (14/12/2026) : le Worker ne contrôle que l'en-tête `Origin` ; une date `ajouteLe` illisible est rangée à 1970.

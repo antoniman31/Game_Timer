@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Icone from './Icone.jsx'
-import { comparerVersions } from '../lib/miseajour.js'
+import { comparerVersions, lireSiteDeploye } from '../lib/miseajour.js'
 
 // Réglages › À propos : une PWA installée reste en mémoire, donc une nouvelle version n'arrive qu'après fermeture complète.
 // Ce bouton compare les fichiers hachés de la page qui tourne à ceux de la page déployée, et recharge sur demande d'Antoni.
@@ -28,9 +28,7 @@ export default function MiseAJour() {
   const verifier = async () => {
     setEtat('verif')
     try {
-      const rep = await fetch(`${import.meta.env.BASE_URL}?verif=${Date.now()}`, { cache: 'no-store' })
-      if (!rep.ok) throw new Error(String(rep.status))
-      setEtat(comparerVersions(fichiersActuels(), await rep.text()))
+      setEtat(comparerVersions(fichiersActuels(), await lireSiteDeploye(import.meta.env.BASE_URL)))
     } catch { setEtat('erreur') }
   }
 
