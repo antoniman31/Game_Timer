@@ -105,7 +105,7 @@ export default function App() {
     if (majRef.current) return
     const ids = [...new Set(jeuxRef.current.filter((j) => j.source === 'igdb').map((j) => j.igdbId))]
     if (!relais || ids.length === 0) {
-      if (!auto) setErreur(!relais ? "Pas de relais : ajoute son adresse dans Réglages › Sources de données." : "Aucun jeu IGDB à relire : les jeux ajoutés à la main gardent tes dates.")
+      if (!auto) setErreur(!relais ? "Pas de relais : ajoute son adresse dans Réglages › Sources de données." : "Aucun jeu IGDB à relire (jeux à la main exclus).")
       return
     }
     majRef.current = true
@@ -382,7 +382,7 @@ export default function App() {
                 <button type="button" className="bouton bouton--tonal bouton--avec-icone" onClick={ouvrirSauvegarde}><Icone nom="televerser" taille={20} />Restaurer une sauvegarde</button>
               </div>
             )}
-            {jeux.length > 0 && montres.length === 0 && <p className="vide">{onglet === 'sortis' ? "Aucun jeu n'est encore sorti sur toutes tes machines." : 'Aucun jeu à venir : touche « + » en haut pour en ajouter.'}</p>}
+            {jeux.length > 0 && montres.length === 0 && <p className="vide">{onglet === 'sortis' ? "Aucun jeu n'est encore sorti sur toutes tes machines." : 'Aucun jeu à venir : touche « + » pour en ajouter.'}</p>}
             {mode === 'console' && montres.length > 0 && consoleActive && <ParConsole entrees={entreesConsole} machines={machines} active={consoleActive} onChoisir={choisirFiltre} maintenant={maintenant} onOuvrir={setOuvert} />}
             {(mode === 'liste' || mode === 'grille') && montres.length > 0 && visibles.length === 0 && <p className="vide">Rien sur cette console. Filtres › Toutes.</p>}
             {(mode === 'liste' || mode === 'grille') && (
@@ -405,7 +405,7 @@ export default function App() {
       )}
       {feuille === 'manuel' && (
         <EditionJeu libelle="Ajouter à la main" initial={brouillonVide(machines, titreManuel)} machines={machines} cleRawg={cleRawg} cleSgdb={cleSgdb} relais={relais}
-          etiquette="Pour un jeu introuvable, ou sans relais. Discord le suit d'après tes dates."
+          etiquette="Jeu introuvable ou sans relais. Discord suit tes dates."
           onEnregistrer={ajouterManuel} onFermer={() => setFeuille(null)} />
       )}
       {edition && (

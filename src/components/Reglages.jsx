@@ -101,7 +101,7 @@ export default function Reglages({ groupeAOuvrir, choixTheme, onTheme, machines,
     ),
     machines: (
       <>
-        <p className="dim" id="t-machines">Les consoles dont tu suis les sorties (au moins une).</p>
+        <p className="dim" id="t-machines">Consoles suivies (au moins une).</p>
         <div className="interrupteurs">
           {CLES.map((cle) => {
             const active = machines.includes(cle)
@@ -114,7 +114,7 @@ export default function Reglages({ groupeAOuvrir, choixTheme, onTheme, machines,
             )
           })}
         </div>
-        {unique && <p className="dim" role="status">Au moins une machine : la dernière reste activée.</p>}
+        {unique && <p className="dim" role="status">La dernière reste activée.</p>}
       </>
     ),
     discord: (

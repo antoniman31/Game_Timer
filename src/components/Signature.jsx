@@ -14,7 +14,7 @@ export default function Signature({ version }) {
   return (
     <div className="signature">
       <button type="button" className="am31" data-couleur={origine ? "origine" : "app"} onClick={appui}
-        aria-label="Logo AM.31. Double appui : alterner la couleur de l'appli et le bleu d'origine.">
+        aria-label="Logo AM.31. Double appui : couleur de l'appli ou bleu d'origine.">
         <span className="am31__logo" aria-hidden="true"><i className="am31__c" /><i className="am31__r" /><i className="am31__l" /></span>
       </button>
       <p className="signature__texte">{MENTION.replace("AntoniMan31/Claude Code", "")}<b>AntoniMan31/Claude Code</b></p>

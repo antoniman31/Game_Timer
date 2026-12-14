@@ -465,7 +465,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['Fiche · console prévue choisie', async () => { await page.getByRole('radio', { name: 'Switch 2', exact: true }).click();
       await page.waitForSelector('.fiche__prevue:has-text("Les cartes montrent seulement la date de cette console.")'); }],
     ['Fiche · console prévue retirée', async () => { await page.getByRole('radio', { name: 'Aucune', exact: true }).click();
-      await page.waitForSelector('.fiche__prevue:has-text("Choisis la console où tu achèteras le jeu")'); await fermerTout(); await page.locator('.hero__titre').first().click(); }],
+      await page.waitForSelector(`.fiche__prevue:has-text("Console d'achat : les cartes n'affichent que sa date")`); await fermerTout(); await page.locator('.hero__titre').first().click(); }],
     // Image en grand : un second dialogue par-dessus la fiche ; Échap le ferme seul et la fiche reste ouverte dessous.
     ['Fiche · image en grand', async () => { await page.getByRole('tab', { name: 'Sorties' }).click(); await page.getByRole('button', { name: 'Agrandir la jaquette' }).click(); await page.waitForSelector('.image-grande[open] img'); }],
     ['Modifier la fiche', async () => { await page.keyboard.press('Escape'); await page.waitForSelector('.image-grande[open]', { state: 'detached' }); await page.getByRole('tab', { name: 'Gérer' }).click(); await page.getByRole('button', { name: 'Modifier', exact: true }).click(); }],
@@ -493,7 +493,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await page.reload();
       await mode('Liste')();
       await page.getByRole('button', { name: /^Actualiser les dates/ }).click();
-      await attendreMessage('1 jeu figé a une autre date chez IGDB : ouvre sa fiche.');
+      await attendreMessage('1 jeu figé : autre date chez IGDB, voir la fiche.');
       await page.getByRole('button', { name: 'OK', exact: true }).click();
       await page.locator('.jeux').getByRole('button', { name: /Alpha Quest/ }).first().click();
       await page.getByRole('tab', { name: 'Sorties' }).click();
@@ -534,7 +534,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       const motif = /\/Game_Timer\/\?verif=/;
       await page.route(motif, (r) => r.abort());
       await page.getByRole('button', { name: 'Vérifier les mises à jour' }).click();
-      await attendreMessage('Impossible de vérifier : vérifie ta connexion, puis réessaie.');
+      await attendreMessage('Vérification impossible : vérifie ta connexion.');
       await page.unroute(motif);
     }],
     // Sauvegarde : l'aperçu avec un jeu en plus, puis le parcours « liste vide → Restaurer → Appliquer », qui remet la liste de départ.

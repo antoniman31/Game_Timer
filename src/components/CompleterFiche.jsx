@@ -51,7 +51,7 @@ export default function CompleterFiche({ titre, cleRawg, cleSgdb, relais, onChoi
       }
       const lu = source === 'wikipedia' ? await lireWikipedia(r.titre, { signal }) : await lireRawg(cleRawg, r.id, { signal })
       setEtat('')
-      if (!lu.fiche) { setErreur(`${NOMS[source]} n'a pas de description pour « ${r.titre} » : choisis un autre résultat ou remplis la fiche à la main.`); return }
+      if (!lu.fiche) { setErreur(`Pas de description chez ${NOMS[source]} pour « ${r.titre} » : choisis un autre résultat ou remplis la fiche.`); return }
       onChoisir(lu.fiche)
       setResultats([])
       setFait(`Fiche remplie depuis ${NOMS[source]} : relis, puis enregistre.`)

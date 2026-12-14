@@ -80,3 +80,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 **Signe des changements de date** (13/12/2026) : à regarder sur le S26 et le PC, en sombre et en clair : après une actualisation qui trouve un report, la pastille violette est-elle lisible sur la liste, la grille, le héros ? La fiche affiche-t-elle le bandeau et l'ancienne date barrée dans Sorties ? La pastille disparaît-elle des cartes 30 jours après, sans quitter la fiche ?
 
 **Lien « Voir le trailer »** (14/12/2026) : à essayer sur le S26 : le bouton s'ouvre-t-il dans le navigateur ou dans l'appli YouTube, et la recherche ramène-t-elle bien le trailer du jeu ? Si un titre ambigu ramène autre chose, dis-moi le jeu : le lien direct d'IGDB serait alors à reprendre (demande d'accord pour le Worker).
+
+**Textes plus courts, deuxième passe** (14/12/2026) : à relire sur le S26 : un message te paraît-il maintenant trop sec ou ambigu (sauvegarde, fiche sans description, actualisation, mise à jour) ? Dis-moi lequel et je le rallonge.

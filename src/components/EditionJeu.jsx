@@ -115,7 +115,7 @@ export default function EditionJeu({ libelle, initial, machines, cleRawg, cleSgd
         ))}
         {erreurs.sorties && <p className="champ__erreur" role="alert">{erreurs.sorties}</p>}
         <button type="button" className="bouton bouton--tonal" onClick={ajouterLigne}>Ajouter une console</button>
-        {horsMachines && <p className="dim">Aucune console cochée dans Réglages : jeu rangé « Hors de tes machines ».</p>}
+        {horsMachines && <p className="dim">Aucune console cochée : jeu rangé « Hors de tes machines ».</p>}
         {echec && <p className="erreur" role="alert">{echec}</p>}
         {confirmer && (
           <div className="alerte" role="alertdialog" aria-labelledby="t-abandon">

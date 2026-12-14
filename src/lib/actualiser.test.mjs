@@ -123,7 +123,7 @@ test('le résumé dit ce qui a changé, avec le détail des trois premiers', () 
   const lignes = resumeMaj(r, MAINTENANT);
   assert.equal(lignes[0], 'Dates mises à jour : 1 report, 1 avance.');
   assert.ok(lignes.includes('Tomb Raider : 12/2/27 → 5/3/27'));
-  assert.ok(lignes.some((l) => /1 jeu figé a une autre date chez IGDB/.test(l)));
+  assert.ok(lignes.some((l) => /1 jeu figé : autre date chez IGDB, voir la fiche/.test(l)));
   assert.deepEqual(resumeMaj({ compte: { report: 0, avance: 0, vague: 0, precisee: 0, autre: 0 }, details: [], verrouilles: 0, relus: 3 }), ['Dates à jour : 3 jeux relus.']);
   assert.deepEqual(resumeMaj({ compte: { report: 0, avance: 0, vague: 0, precisee: 0, autre: 0 }, details: [], verrouilles: 0, relus: 1 }), ['Dates à jour : 1 jeu relu.']);
 });
