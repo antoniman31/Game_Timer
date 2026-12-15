@@ -813,6 +813,27 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       const ouverts = await page.locator('.groupe__bouton[aria-expanded="true"]').count();
       if (ouverts !== 1) signaler(`${taille} ${theme} · Réglages ${nom}`, `${ouverts} groupes ouverts après avoir ouvert « ${nom} » (attendu : un seul)`, []);
     }]),
+    // Mes machines : une carte par console, sur deux colonnes dès 16 rem (une seule en dessous), liseré de la couleur de la console,
+    // coche seulement sur les consoles suivies, 48 px de haut au moins, rien de coupé.
+    ['Réglages · machines en cartes', async () => {
+      await vue('Réglages')(); await ouvrirGroupe('Mes machines');
+      const m = await page.evaluate(() => {
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const cartes = [...document.querySelectorAll('#groupe-machines [role=switch]')].map((c) => ({ nom: c.getAttribute('aria-label'), suivie: c.getAttribute('aria-checked') === 'true', haut: Math.round(c.getBoundingClientRect().height), gauche: Math.round(c.getBoundingClientRect().left), lisere: parseFloat(getComputedStyle(c).borderLeftWidth), coche: !!c.querySelector('svg'), coupee: c.scrollWidth > c.clientWidth + 1 }));
+        return { cartes, rem: document.querySelector('.reglages').getBoundingClientRect().width / rem };
+      });
+      const ou = `${taille} ${theme} · Réglages · machines en cartes`;
+      if (m.cartes.length !== 7) signaler(ou, `${m.cartes.length} carte(s) de console (attendu : 7)`, []);
+      else {
+        const colonnes = new Set(m.cartes.map((c) => c.gauche)).size;
+        const attendu = m.rem >= 16 ? 2 : 1;
+        if (colonnes !== attendu) signaler(ou, `${colonnes} colonne(s) de cartes à ${m.rem.toFixed(1)} rem (attendu : ${attendu})`, []);
+        if (m.cartes.some((c) => c.haut < 48)) signaler(ou, `carte de console sous 48 px (${m.cartes.map((c) => c.haut).join(', ')})`, []);
+        if (m.cartes.some((c) => c.lisere < 4)) signaler(ou, 'une carte sans liseré de la couleur de la console', []);
+        if (m.cartes.some((c) => c.coche !== c.suivie)) signaler(ou, `coche et état ne concordent pas : ${m.cartes.filter((c) => c.coche !== c.suivie).map((c) => c.nom).join(', ')}`, []);
+        if (m.cartes.some((c) => c.coupee)) signaler(ou, `nom de console coupé : ${m.cartes.filter((c) => c.coupee).map((c) => c.nom).join(', ')}`, []);
+      }
+    }],
     // Mise à jour de la PWA (Réglages › À propos) : page déployée identique, puis page déployée avec un fichier haché différent, puis réseau coupé.
     // Chaque état attendu doit s'afficher, sinon c'est un constat (le bouton est aussi mesuré comme toutes les cibles de l'étape).
     ['Mise à jour · à jour', async () => { await vue('Réglages')(); await ouvrirGroupe('À propos'); await page.getByRole('button', { name: 'Vérifier les mises à jour' }).click(); await attendreMessage('Tu as la dernière version.'); }],

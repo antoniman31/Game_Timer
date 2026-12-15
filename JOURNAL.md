@@ -665,3 +665,11 @@ Demande d'Antoni après maquettes (A, B et C ensemble ; j'avais recommandé A et
 - `verif:ui` : étape « bandeau, icônes, vignettes » (bandeau seulement avec alerte, une ligne par alerte, une icône par groupe, trois cases radio de 48 px au moins, libellé qui ne déborde pas) et « Liste abîmée · bandeau » ; vues échouer d'abord. Le contrôle de débordement a trouvé « Système » qui dépassait sa vignette à 206 px (aperçu de 56 px) : ramené à 40 px.
 - Aucune logique métier touchée, ni Worker, ni CI, aucune dépendance.
 
+### Réglages › Mes machines en cartes à cocher, sur deux colonnes — 15/12/2026
+
+Demande d'Antoni, variante M1c choisie parmi cinq (liseré de couleur).
+- `Reglages.jsx` : chaque console est une carte `role="switch"` (même logique : la dernière reste activée, `aria-disabled`, nom accessible = la console) avec son nom écrit, un liseré de 6 px de la couleur de la console (`couleurDe`) et une coche seulement quand elle est suivie. Plus de pastille ni d'interrupteur glissant : les classes `.interrupteur*` sont supprimées, elles ne servaient qu'ici.
+- `index.css` : deux colonnes, une seule sous 16 rem (requête de conteneur sur `.reglages`, comme les vignettes).
+- `verif:ui` : étape « machines en cartes » (7 cartes, 2 colonnes dès 16 rem et 1 en dessous, 48 px au moins, liseré, coche = état, nom non coupé), vue échouer d'abord (22 constats sur l'ancien code).
+- Pas touché : la logique d'activation des machines, ni Worker, ni CI, aucune dépendance. Le contraste du nom sur chaque carte est mesuré par l'outil du dépôt (texte du thème sur fond du thème, pas sur la couleur de la console).
+

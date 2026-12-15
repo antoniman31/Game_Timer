@@ -363,7 +363,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
    teinté, disparaît. Un trait de couleur système (Highlight, jamais écrasée) le rend de nouveau visible. */
 @media (forced-colors: active) {
   .onglet[aria-selected='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
-  .segment[aria-checked='true'], .vignette[aria-checked='true'], .interrupteur-ligne[aria-checked='true'], .carte-sortie[aria-checked='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .segment[aria-checked='true'], .vignette[aria-checked='true'], .carte-machine[aria-checked='true'], .carte-sortie[aria-checked='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
   .bouton[aria-pressed='true'], .nav__item[aria-current='page'] .nav__icone { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 
@@ -610,7 +610,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 /* Le champ fichier est masqué (un vrai bouton l'ouvre), mais il garde la taille de texte de l'appli : un champ sous 16 px fait zoomer Safari iOS. */
 input[type='file'] { font-size: 1rem; }
 
-/* Réglages : groupes repliables, choix exclusif en barre découpée (S1), machines en interrupteurs (M1). */
+/* Réglages : groupes repliables, choix exclusif en barre découpée (S1), machines en cartes à cocher. */
 .cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .groupe { margin-bottom: var(--e-2); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); }
 .groupe__titre { margin: 0; font: inherit; }
@@ -691,12 +691,14 @@ input[type='file'] { font-size: 1rem; }
 /* Icônes seules (choix d'affichage, 3 ou 4 modes) : chaque segment garde au moins la zone tactile de 48 px, sans libellé à loger dessous. */
 .segments--seuls { grid-template-columns: repeat(auto-fit, minmax(var(--tap), 1fr)); }
 .segments--seuls .segment { padding: 0; min-height: var(--tap); }
-.interrupteurs { display: grid; gap: var(--e-2); }
-.interrupteur-ligne { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); width: 100%; min-height: 56px; padding: var(--e-1) var(--e-2); font: inherit; color: var(--text); text-align: left; background: none; border: 0; border-radius: var(--r-m); cursor: pointer; }
-.interrupteur { flex: none; position: relative; width: 52px; height: 32px; background: var(--elevated); border: 2px solid var(--bordure-champ); border-radius: var(--r-pilule); transition: background 160ms; }
-.interrupteur::after { content: ''; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--bordure-champ); transition: transform 160ms; }
-.interrupteur-ligne[aria-checked='true'] .interrupteur { background: var(--accent-fond); border-color: var(--accent-fond); }
-.interrupteur-ligne[aria-checked='true'] .interrupteur::after { background: var(--sur-accent-plein); transform: translateX(20px); }
-.interrupteur-ligne[aria-disabled='true'] { opacity: 0.6; cursor: not-allowed; }
-@media (hover: hover) { .groupe__bouton:hover, .segment:hover, .vignette:hover, .interrupteur-ligne:hover, .onglet:hover, .carte-sortie:hover, .jaquette--bouton:hover { box-shadow: inset 0 0 0 999px var(--survol); } }
-.groupe__bouton:active, .segment:active, .vignette:active, .interrupteur-ligne:active, .onglet:active, .carte-sortie:active, .jaquette--bouton:active { box-shadow: inset 0 0 0 999px var(--appui); }
+/* Mes machines : une carte à cocher par console (role=switch), liseré de la couleur de la console, coche quand elle est suivie. Deux colonnes
+   dès 16 rem ; en dessous les noms se couperaient, une seule. `.reglages` est le conteneur (voir le bandeau de statut). */
+.cartes-machines { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2); }
+@container (max-width: 16rem) { .cartes-machines { grid-template-columns: minmax(0, 1fr); } }
+.carte-machine { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); min-height: 56px; min-width: 0; padding: var(--e-1) var(--e-3); font: inherit; color: var(--text); text-align: left; background: var(--elevated); border: 1px solid var(--bordure-champ); border-left: 6px solid var(--console); border-radius: var(--r-m); cursor: pointer; }
+.carte-machine__nom { min-width: 0; font-weight: 700; font-size: 0.9375rem; overflow-wrap: anywhere; }
+.carte-machine__coche { flex: none; display: grid; width: 22px; height: 22px; }
+.carte-machine[aria-checked='true'] { background: var(--accent-conteneur); color: var(--sur-accent-conteneur); outline: 2px solid var(--accent); outline-offset: -2px; }
+.carte-machine[aria-disabled='true'] { opacity: 0.6; cursor: not-allowed; }
+@media (hover: hover) { .groupe__bouton:hover, .segment:hover, .vignette:hover, .carte-machine:hover, .onglet:hover, .carte-sortie:hover, .jaquette--bouton:hover { box-shadow: inset 0 0 0 999px var(--survol); } }
+.groupe__bouton:active, .segment:active, .vignette:active, .carte-machine:active, .onglet:active, .carte-sortie:active, .jaquette--bouton:active { box-shadow: inset 0 0 0 999px var(--appui); }
