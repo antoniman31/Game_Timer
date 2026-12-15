@@ -15,8 +15,11 @@ export default function Feuille({ libelle, onFermer, onDemandeFermeture, sansFer
   }, [])
   const demander = onDemandeFermeture ?? onFermer
   return (
-    <dialog ref={ref} className={`feuille${pied ? ' feuille--avec-pied' : ''}`} aria-label={libelle} onClose={onFermer}
-      onCancel={(e) => { if (onDemandeFermeture) { e.preventDefault(); onDemandeFermeture() } }}
+    <dialog ref={ref} className={`feuille${pied ? ' feuille--avec-pied' : ''}`} aria-label={libelle}
+      // `stopPropagation` : React fait remonter `cancel` et `close` d'une feuille jusqu'à la feuille qui la contient (la recherche de
+      // jaquettes est dans le formulaire). Sans cela, Échap sur la petite feuille déclenchait aussi la demande d'abandon du formulaire.
+      onClose={(e) => { e.stopPropagation(); onFermer() }}
+      onCancel={(e) => { e.stopPropagation(); if (onDemandeFermeture) { e.preventDefault(); onDemandeFermeture() } }}
       onClick={(e) => { if (e.target === ref.current) demander() }}>
       <div className="feuille__contenu">
         {children}

@@ -581,7 +581,14 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 /* Seulement le lien de la source : le bouton du trailer est maintenant dans ce bloc et garde sa couleur de bouton tonal. */
 .fiche__infos .dim a { color: var(--accent); display: inline-flex; align-items: center; min-height: 3rem; }
 /* Jaquettes SteamGridDB : miniatures verticales (600 × 900), chacune un bouton d'au moins 48 px */
-.completer__grilles { display: grid; grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); gap: var(--e-2); margin: 0; padding: 0; list-style: none; }
+.completer__grilles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-2); margin: 0; padding: 0; list-style: none; }
+/* Trois jaquettes par ligne dans la petite feuille ; deux sous 16 rem (206 px, texte 200 %), où trois feraient moins de 50 px chacune. */
+@container (max-width: 16rem) { .completer__grilles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Wikipédia, RAWG, Jaquette : trois colonnes égales sur une ligne, empilés sous 16 rem. Libellés courts : les longs (« Chercher sur
+   Wikipédia ») faisaient 187 px chacun sur 348 disponibles. Le nom complet reste l'aria-label. */
+.completer__actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--e-2); }
+.completer__actions .bouton { padding-inline: var(--e-2); min-width: 0; overflow-wrap: anywhere; }
+@container (max-width: 16rem) { .completer__actions { grid-auto-flow: row; grid-auto-columns: auto; } }
 .completer__grille { display: block; width: 100%; min-height: var(--tap); padding: 0; overflow: hidden; background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-m); cursor: pointer; }
 .completer__grille img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; }
 
