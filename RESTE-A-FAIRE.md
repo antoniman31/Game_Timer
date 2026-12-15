@@ -121,3 +121,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 
 **Logo AM.31 neutre** (15/12/2026) : à regarder sur le S26, en sombre et en clair : le logo (blanc ou gris) se voit-il assez sur le fond, contour compris ? Le double appui bascule-t-il bien vers le bleu d'origine puis revient ? Si le contour manque de relief, il reste la variante B (contour contrasté).
 
+**Mois du billet horizontal** (15/12/2026) : à regarder sur le S26, en sombre et en clair : « JAN. » se lit-il en entier dans le bandeau coloré ? Le billet te paraît-il assez bas ? À texte agrandi, rien n'est coupé ?
+

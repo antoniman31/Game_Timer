@@ -680,3 +680,10 @@ Demande d'Antoni : le logo gris en clair, blanc en sombre, en gardant l'easter e
 - Exception aux règles communes (« logo teinté à l'accent de l'appli »), décidée par Antoni et notée dans `CLAUDE.md` ; le bloc commun n'est pas modifié.
 - `verif:ui` : étape « logo AM.31 neutre » (couleur calculée par thème, double appui puis retour), vue échouer d'abord sur l'ancien CSS. Le contraste du logo n'est pas mesuré par l'outil (graphique, pas du texte).
 
+### Billet du héros : mois horizontal — 15/12/2026
+
+Antoni a signalé sur son S26 (capture) que le mois à la verticale se coupait sur le bord de la feuille (« NV » au lieu de « JAN »). Variante A choisie sur maquette : le mois devient un bandeau horizontal de la couleur de la console, au-dessus du jour.
+- `index.css` : `.eph` passe en colonne (plus de `writing-mode`, plus de rotation), bandeau `.eph__mois` pleine largeur, filet dessous.
+- `verif:ui` : le contrôle « billet du héros » exige désormais un bandeau horizontal au-dessus du jour, sur toute la largeur de la feuille et sans rognage ; vu échouer d'abord sur l'ancien CSS (2 constats). La limite de hauteur du billet (moins de 92 px) est inchangée et passe.
+- Je n'ai pas reproduit la coupure telle que ton S26 la rend (Chromium rend la police autrement) : le contrôle ne prouve donc que le nouveau dessin ; à constater sur le S26.
+
