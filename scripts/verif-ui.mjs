@@ -545,7 +545,14 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       if (o === 'hidden') signaler(`${taille} ${theme} · Fenêtre fermée · page libre`, '<html> reste en overflow-y hidden après la fermeture de la fenêtre (la page ne défilerait plus)', []);
       await page.getByRole('button', { name: /^Filtres/ }).click();
     }],
-    ['Recherche', async () => { await fermerTout(); await page.getByRole('button', { name: 'Ajouter un jeu' }).click(); }],
+    // Feuille « Ajouter un jeu » : le titre est AU-DESSUS des onglets « Chercher / À la main » (comme dans les autres feuilles), pas dessous.
+    ['Recherche', async () => {
+      await fermerTout(); await page.getByRole('button', { name: 'Ajouter un jeu' }).click();
+      const o = await page.evaluate(() => { const t = document.querySelector('dialog[open] #t-recherche'); const s = document.querySelector('dialog[open] [role=radiogroup]');
+        return t && s ? { titreAvant: t.getBoundingClientRect().bottom <= s.getBoundingClientRect().top + 1 } : null; });
+      if (!o) signaler(`${taille} ${theme} · Recherche`, 'le titre ou les onglets de la feuille « Ajouter un jeu » sont introuvables', []);
+      else if (!o.titreAvant) signaler(`${taille} ${theme} · Recherche`, 'le titre « Ajouter un jeu » est sous les onglets « Chercher / À la main » (attendu : au-dessus)', []);
+    }],
     ['Recherche · à la main', async () => { await page.getByRole('radio', { name: 'À la main', exact: true }).click(); }],
     ['Fiche d\'un jeu', async () => { await fermerTout(); await mode('Liste')(); await page.locator('.hero__titre').first().click(); }],
     // Un libellé d'onglet tient sur une ligne (« À propos » ne se coupe plus en « pro-po-s » à 206 px ou à texte 200 %).

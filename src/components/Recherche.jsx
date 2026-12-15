@@ -8,7 +8,7 @@ const DELAI_MS = 300
 
 // Recherche d'un jeu : 300 ms après la dernière frappe, la requête précédente est annulée, les suggestions sont de vrais
 // boutons. Un jeu qui ne sort sur aucune machine cochée demande un choix avant d'être ajouté.
-export default function Recherche({ relais, cleRawg, machines, onAjouter, onMain }) {
+export default function Recherche({ relais, cleRawg, machines, onAjouter, onMain, entete }) {
   const [q, setQ] = useState('')
   const [resultats, setResultats] = useState([])
   const [etat, setEtat] = useState('repos') // repos | chargement | erreur | vide
@@ -60,6 +60,8 @@ export default function Recherche({ relais, cleRawg, machines, onAjouter, onMain
   return (
     <section className="recherche" aria-labelledby="t-recherche">
       <h2 id="t-recherche">Ajouter un jeu</h2>
+      {/* Les onglets « Chercher / À la main » viennent de la feuille : sous le titre, comme dans les autres feuilles. */}
+      {entete}
       <label className="champ">
         <span className="champ__libelle">Nom du jeu</span>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck="false" />
