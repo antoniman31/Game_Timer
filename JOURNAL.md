@@ -695,3 +695,9 @@ Audit de design du 15/12/2026, point 1 : sur fond sombre, le liseré de PS5, PS4
 - Tests : `plateformes.test.mjs` exige 3:1 au moins (WCAG 1.4.11, graphique) du liseré contre `--elevated` et `--accent-conteneur` dans chaque thème, fonds lus dans `index.css` ; `verif:ui` mesure le même contraste sur les cartes réelles. Les deux sont vus échouer d'abord (PS5 1,7:1 ; 7 cartes sous 3:1 en sombre).
 - Teintes choisies par calcul, pas à l'œil : à regarder sur le S26.
 
+### « Ajouter un jeu » : titre avant les onglets — 15/12/2026
+
+Audit de design du 15/12/2026, point 2 : dans la feuille « Ajouter un jeu », les onglets « Chercher / À la main » étaient au-dessus du titre, à l'inverse des autres feuilles.
+- `Recherche.jsx` reçoit les onglets en prop `entete` et les rend sous le titre ; `App.jsx` les lui passe (même composant, mêmes options, même comportement).
+- `verif:ui` : l'étape « Recherche » exige le titre au-dessus des onglets ; vue échouer d'abord (1 constat sur l'ancien code).
+

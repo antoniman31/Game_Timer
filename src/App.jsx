@@ -400,9 +400,9 @@ export default function App() {
 
       {feuille === 'recherche' && (
         <Feuille libelle="Ajouter un jeu" onFermer={() => setFeuille(null)}>
-          <Segments nom="Façon d'ajouter" valeur="chercher" onChoisir={(v) => { if (v === 'main') { setTitreManuel(''); setFeuille('manuel') } }}
-            options={[{ valeur: 'chercher', libelle: 'Chercher', icone: 'chercher' }, { valeur: 'main', libelle: 'À la main', icone: 'modifier' }]} />
-          <Recherche relais={relais} cleRawg={cleRawg} machines={machines} onAjouter={ajouterJeu} onMain={(titre) => { setTitreManuel(titre); setFeuille('manuel') }} />
+          <Recherche relais={relais} cleRawg={cleRawg} machines={machines} onAjouter={ajouterJeu} onMain={(titre) => { setTitreManuel(titre); setFeuille('manuel') }}
+            entete={<Segments nom="Façon d'ajouter" valeur="chercher" onChoisir={(v) => { if (v === 'main') { setTitreManuel(''); setFeuille('manuel') } }}
+              options={[{ valeur: 'chercher', libelle: 'Chercher', icone: 'chercher' }, { valeur: 'main', libelle: 'À la main', icone: 'modifier' }]} />} />
         </Feuille>
       )}
       {feuille === 'manuel' && (
