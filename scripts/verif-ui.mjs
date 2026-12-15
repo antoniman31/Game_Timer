@@ -313,14 +313,11 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
   const groupeReglages = (nom) => page.locator('.groupe__bouton').filter({ hasText: nom });
   const ouvrirGroupe = async (nom) => { const b = groupeReglages(nom).first(); if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click(); };
   const attendreMessage = async (texte) => { try { await page.getByText(texte, { exact: true }).waitFor({ timeout: 4000 }); } catch { signaler(`${taille} ${theme} · mise à jour`, `message attendu absent : « ${texte} »`, []); } };
-  // Le bloc « Affichage » est replié par défaut (et son état mémorisé) : ses boutons n'existent à l'écran que déplié.
-  // Trouvé par ce qu'il contrôle : à 206 px l'étiquette « Affichage : » saute et le nom du bouton ne commence plus par ce mot.
-  const basculeAffichage = () => page.locator('button[aria-controls="choix-affichage"]');
-  const regler = async (ouvert) => { const b = basculeAffichage(); if ((await b.getAttribute('aria-expanded') === 'true') !== ouvert) await b.click(); };
+  // Le choix d'affichage est toujours visible (plus de bloc replié) : on clique ses boutons directement.
   const choixAffichage = () => page.getByRole('radiogroup', { name: 'Affichage' });
   // Les segments d'affichage sont des icônes seules : leur nom est un aria-label, innerText est vide.
   const nomsAffichage = () => choixAffichage().getByRole('radio').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
-  const mode = (m) => async () => { await fermerTout(); await navBouton('À venir').click(); await regler(true); await choixAffichage().getByRole('radio', { name: m, exact: true }).click(); };
+  const mode = (m) => async () => { await fermerTout(); await navBouton('À venir').click(); await choixAffichage().getByRole('radio', { name: m, exact: true }).click(); };
   // « Sortis » a son propre choix d'affichage (Liste ou Grille, pas de Console) ; l'étape vérifie les boutons proposés, sinon c'est un constat.
   // Contenu des repères du compte à rebours : languette des lignes, bandeau de la grille, billet du héros. Un repère absent, ou le compte
   // à rebours exact qui reste dans une ligne « À venir », est un constat (la mesure ne voit que la taille, pas ce qui est affiché).
@@ -369,7 +366,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
   const exigerAucun = async (etape, sel) => { const n = await page.locator(sel).count(); if (n) signaler(`${taille} ${theme} · ${etape}`, `${n} élément(s) ${sel} alors qu'il ne devrait y en avoir aucun`, []); };
   const exigerAuMoins = async (etape, sel) => { if (!(await page.locator(sel).count())) signaler(`${taille} ${theme} · ${etape}`, `aucun élément ${sel}`, []); };
   const modeSortis = (m, attendus) => async () => {
-    await fermerTout(); await navBouton('Sortis').click(); await regler(true);
+    await fermerTout(); await navBouton('Sortis').click();
     const proposes = await nomsAffichage();
     if (proposes.join('|') !== attendus.join('|')) signaler(`${taille} ${theme} · affichage`, `boutons proposés : ${proposes.join(', ')} (attendus : ${attendus.join(', ')})`, []);
     await choixAffichage().getByRole('radio', { name: m, exact: true }).click();
@@ -384,7 +381,6 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
   };
 
   const etapes = [
-    ['À venir · replié', async () => { await fermerTout(); await navBouton('À venir').click(); await regler(false); }],
     ['À venir · liste', async () => {
       await mode('Liste')();
       await exigerTextes('À venir · liste', '.liste .ligne-jeu__jalon', ['J-1', 'J-27', 'J-72', 'JOUR J', 'SEPT.', 'T4', '2028', 'TBD']);
@@ -436,22 +432,17 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       if (!b.uneLigne) signaler(ou, "la semaine et l'année ne tiennent pas sur une seule ligne sous le jour", []);
       if (echelle === 1 && largeur >= 360 && b.haut >= 92) signaler(ou, `billet de ${b.haut} px de haut (moins de 92 px attendus : c'était 92 px avec la feuille en colonne)`, []);
     }],
-    // Barre d'affichage : ouverte, les segments, le filtre et le bouton de repli tiennent sur UNE ligne (avant : segments sur une 2e ligne, 56 px de plus).
-    // Mesuré quand la barre a la place (412 px et plus, texte normal : la liste y mesure 346 px, il en faut 328) : en dessous (360 px : 294 px), elle garde sa
-    // mise en page empilée exprès. Le bouton de repli porte un nom qui dit le mode courant et ce qu'il fait, même quand son texte est caché.
+    // Barre d'affichage : les quatre icônes et le filtre sont toujours visibles, sans bouton de repli, et tiennent sur UNE ligne dès 360 px (la liste y mesure
+    // 294 px, il en faut 248 : quatre icônes de 48 px, le filtre de 48 px, un écart de 8 px). À 206 px, ou à texte 200 %, le filtre passe sous les icônes exprès.
     ['À venir · barre d\'affichage', async () => {
-      await mode('Liste')();
-      const m = await page.evaluate(() => { const r = (e) => { const b = e.getBoundingClientRect(); return { haut: b.top, bas: b.bottom }; };
-        const seg = document.querySelector('#choix-affichage'); const fil = document.querySelector('.bouton--filtres'); const bas = document.querySelector('.bouton--bascule');
-        return { seg: r(seg), fil: r(fil), bas: r(bas), nom: bas.getAttribute('aria-label') || '', ouvert: bas.getAttribute('aria-expanded') }; });
+      await fermerTout(); await navBouton('À venir').click();
+      const m = await page.evaluate(() => { const r = (e) => { const b = e.getBoundingClientRect(); return { haut: b.top, bas: b.bottom, visible: b.width > 0 && b.height > 0 }; };
+        const seg = document.querySelector('#choix-affichage'); const fil = document.querySelector('.bouton--filtres');
+        return { seg: seg && r(seg), fil: fil && r(fil), repli: document.querySelectorAll('.bouton--bascule, button[aria-controls="choix-affichage"]').length }; });
       const ou = `${taille} ${theme} · barre d'affichage`;
-      const memeLigne = (a, b) => a.haut < b.bas && b.haut < a.bas;
-      if (echelle === 1 && largeur >= 412) {
-        if (!memeLigne(m.seg, m.fil)) signaler(ou, 'les segments et le bouton Filtres ne sont pas sur la même ligne', []);
-        if (!memeLigne(m.seg, m.bas)) signaler(ou, 'les segments et le bouton de repli ne sont pas sur la même ligne', []);
-      }
-      if (m.ouvert !== 'true') signaler(ou, 'le bouton de repli ne dit pas que la barre est ouverte (aria-expanded)', []);
-      if (!/^Affichage : .+, replier$/.test(m.nom)) signaler(ou, `bouton de repli nommé « ${m.nom} » (attendu : « Affichage : <mode>, replier »)`, []);
+      if (m.repli) signaler(ou, `${m.repli} bouton(s) de repli dans la barre (attendu : aucun)`, []);
+      if (!m.seg || !m.seg.visible) signaler(ou, 'les icônes d\'affichage ne sont pas visibles sans rien toucher', []);
+      else if (m.fil && echelle === 1 && largeur >= 360 && !(m.seg.haut < m.fil.bas && m.fil.haut < m.seg.bas)) signaler(ou, 'les icônes d\'affichage et le bouton Filtres ne sont pas sur la même ligne', []);
     }],
     ['À venir · haut du héros', async () => {
       await mode('Liste')();

@@ -45,7 +45,6 @@ export const CLE_FILTRE = 'gt_filtre';
 export const CLE_REGION = 'gt_region';
 export const CLE_CLES = 'gt_keys';
 export const CLE_AFFICHAGE = 'gt_affichage';
-export const CLE_AFFICHAGE_OUVERT = 'gt_affichage_ouvert';
 export const CLE_AFFICHAGE_SORTIS = 'gt_affichage_sortis';
 export const CLE_SAUVEGARDE = 'gt_derniere_sauvegarde';
 
@@ -77,8 +76,6 @@ export const ecrireAffichage = (onglet, mode, stockage = globalThis.localStorage
 
 // Bloc « Affichage » de « À venir » : replié par défaut (il prenait deux lignes avant la liste), l'état est mémorisé. Seule la valeur
 // '1' l'ouvre : une valeur inconnue (stockage abîmé) laisse le bloc replié.
-export const lireAffichageOuvert = (stockage = globalThis.localStorage) => lire(CLE_AFFICHAGE_OUVERT, stockage) === '1';
-export const ecrireAffichageOuvert = (ouvert, stockage = globalThis.localStorage) => ecrire(CLE_AFFICHAGE_OUVERT, ouvert ? '1' : '', stockage);
 
 // Jour (civil, Paris) du dernier export de sauvegarde ; une valeur qui n'est pas un jour valide compte pour « jamais exporté ».
 export const lireDerniereSauvegarde = (stockage = globalThis.localStorage) => { const v = lire(CLE_SAUVEGARDE, stockage); return jourValide(v) ? v : ''; };
