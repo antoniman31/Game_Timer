@@ -1,7 +1,7 @@
 import Pastille from './Pastille.jsx'
 import Icone from './Icone.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
-import { couleurDe } from '../lib/plateformes.js'
+import { styleConsole } from '../lib/plateformes.js'
 import { aCompteARebours, compteur, dateNumerique, ilYa, jalon, libelleDate, repereVague, texteDate } from '../lib/dates.js'
 import { signeReport } from '../lib/actualiser.js'
 
@@ -21,7 +21,7 @@ export default function LigneJeu({ jeu, ligne, plus = 0, consoleUnique = '', not
   const anciennete = passee ? ilYa(ligne.date, maintenant) : null
   const signe = ligne ? signeReport(jeu, ligne, maintenant) : null
   return (
-    <li className="ligne-jeu etire" style={consoleUnique ? { '--console': couleurDe(consoleUnique) } : undefined}>
+    <li className="ligne-jeu etire" style={consoleUnique ? styleConsole(consoleUnique) : undefined}>
       <div className="jaquette jaquette--petite">{url ? <img src={url} alt="" loading="lazy" /> : null}</div>
       <div className="ligne-jeu__corps">
         <span className="ligne-jeu__t1">

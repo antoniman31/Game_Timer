@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleDepuisIgdb, machinesValides, MACHINES_DEFAUT, couleurDe, COULEUR_INCONNUE, PLATEFORMES } from './plateformes.js';
+import { readFileSync } from 'node:fs';
+import { cleDepuisIgdb, machinesValides, MACHINES_DEFAUT, couleurDe, lisereSombreDe, COULEUR_INCONNUE, PLATEFORMES } from './plateformes.js';
 
 test('les plateformes IGDB sont reconnues par leur nom ; Switch 2 ne se confond pas avec Switch', () => {
   assert.equal(cleDepuisIgdb({ name: 'Nintendo Switch 2' }), 'Switch 2');
@@ -29,3 +30,21 @@ test('chaque couleur de console est un aplat valide et distincte de la voisine d
   for (const p of PLATEFORMES) assert.match(p.couleur, /^#[0-9a-f]{6}$/i);
   assert.notEqual(couleurDe('PS5'), couleurDe('PS4'));
 });
+
+// Le liseré d'une console est un graphique : 3:1 au moins contre le fond des cartes (--elevated), et contre celui d'une carte cochée
+// (--accent-conteneur), dans chaque thème. Les fonds sont lus dans index.css (première occurrence = thème sombre, seconde = thème clair).
+const lum = (h) => { const n = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * n[0] + 0.7152 * n[1] + 0.0722 * n[2]; };
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+const lire = (jeton) => [...css.matchAll(new RegExp(`${jeton}: (#[0-9a-f]{6})`, 'gi'))].map((m) => m[1]);
+const [elevatedSombre, elevatedClair] = lire('--elevated');
+const [conteneurSombre, conteneurClair] = lire('--accent-conteneur');
+
+test('le liseré de chaque console se voit sur le fond des cartes en thème clair (3:1 au moins)', () => {
+  for (const p of PLATEFORMES) for (const fond of [elevatedClair, conteneurClair]) assert.ok(ratio(couleurDe(p.cle), fond) >= 3, `${p.cle} sur ${fond} : ${ratio(couleurDe(p.cle), fond).toFixed(1)}:1`);
+});
+
+test('le liseré de chaque console se voit sur le fond des cartes en thème sombre (3:1 au moins)', () => {
+  for (const cle of [...PLATEFORMES.map((p) => p.cle), 'Console inconnue']) for (const fond of [elevatedSombre, conteneurSombre]) assert.ok(ratio(lisereSombreDe(cle), fond) >= 3, `${cle} sur ${fond} : ${ratio(lisereSombreDe(cle), fond).toFixed(1)}:1`);
+});
+

@@ -687,3 +687,11 @@ Antoni a signalé sur son S26 (capture) que le mois à la verticale se coupait s
 - `verif:ui` : le contrôle « billet du héros » exige désormais un bandeau horizontal au-dessus du jour, sur toute la largeur de la feuille et sans rognage ; vu échouer d'abord sur l'ancien CSS (2 constats). La limite de hauteur du billet (moins de 92 px) est inchangée et passe.
 - Je n'ai pas reproduit la coupure telle que ton S26 la rend (Chromium rend la police autrement) : le contrôle ne prouve donc que le nouveau dessin ; à constater sur le S26.
 
+### Liseré de console visible en thème sombre — 15/12/2026
+
+Audit de design du 15/12/2026, point 1 : sur fond sombre, le liseré de PS5, PS4, Xbox One, Switch et PC se voyait à peine (1,3:1 à 2,4:1 mesurés contre `--elevated`, PS4 le pire).
+- `plateformes.js` : chaque console a un `lisereSombre` plus clair (et un gris pour une console inconnue) ; `styleConsole(cle)` donne `--console` (l'aplat, inchangé pour les pastilles : texte blanc dessus) et `--console-lisere-sombre`.
+- `index.css` : en thème sombre seulement, le liseré des lignes de liste et des cartes de machines prend cette variante. Thème clair inchangé.
+- Tests : `plateformes.test.mjs` exige 3:1 au moins (WCAG 1.4.11, graphique) du liseré contre `--elevated` et `--accent-conteneur` dans chaque thème, fonds lus dans `index.css` ; `verif:ui` mesure le même contraste sur les cartes réelles. Les deux sont vus échouer d'abord (PS5 1,7:1 ; 7 cartes sous 3:1 en sombre).
+- Teintes choisies par calcul, pas à l'œil : à regarder sur le S26.
+

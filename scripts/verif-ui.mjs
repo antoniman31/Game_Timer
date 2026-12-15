@@ -824,7 +824,12 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await vue('Réglages')(); await ouvrirGroupe('Mes machines');
       const m = await page.evaluate(() => {
         const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-        const cartes = [...document.querySelectorAll('#groupe-machines [role=switch]')].map((c) => ({ nom: c.getAttribute('aria-label'), suivie: c.getAttribute('aria-checked') === 'true', haut: Math.round(c.getBoundingClientRect().height), gauche: Math.round(c.getBoundingClientRect().left), lisere: parseFloat(getComputedStyle(c).borderLeftWidth), coche: !!c.querySelector('svg'), coupee: c.scrollWidth > c.clientWidth + 1 }));
+        // Contraste du liseré (un graphique : 3:1 au moins, WCAG 1.4.11) contre le fond réel de la carte ; les couleurs calculées sont en rgb() ou color(srgb).
+        const rgb = (s) => { const n = s.match(/-?[\d.]+/g).map(Number); return s.startsWith('color(') ? n.slice(0, 3).map((v) => v * 255) : n.slice(0, 3); };
+        const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        const ratio = (a, b) => { const [x, y] = [lum(rgb(a)), lum(rgb(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+        const cartes = [...document.querySelectorAll('#groupe-machines [role=switch]')].map((c) => ({ nom: c.getAttribute('aria-label'), suivie: c.getAttribute('aria-checked') === 'true', haut: Math.round(c.getBoundingClientRect().height), gauche: Math.round(c.getBoundingClientRect().left), lisere: parseFloat(getComputedStyle(c).borderLeftWidth), coche: !!c.querySelector('svg'), coupee: c.scrollWidth > c.clientWidth + 1,
+          contraste: ratio(getComputedStyle(c).borderLeftColor, getComputedStyle(c).backgroundColor) }));
         return { cartes, rem: document.querySelector('.reglages').getBoundingClientRect().width / rem };
       });
       const ou = `${taille} ${theme} · Réglages · machines en cartes`;
@@ -836,6 +841,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
         if (m.cartes.some((c) => c.haut < 48)) signaler(ou, `carte de console sous 48 px (${m.cartes.map((c) => c.haut).join(', ')})`, []);
         if (m.cartes.some((c) => c.lisere < 4)) signaler(ou, 'une carte sans liseré de la couleur de la console', []);
         if (m.cartes.some((c) => c.coche !== c.suivie)) signaler(ou, `coche et état ne concordent pas : ${m.cartes.filter((c) => c.coche !== c.suivie).map((c) => c.nom).join(', ')}`, []);
+        if (m.cartes.some((c) => c.contraste < 3)) signaler(ou, `liseré peu visible (moins de 3:1) : ${m.cartes.filter((c) => c.contraste < 3).map((c) => `${c.nom} ${c.contraste.toFixed(1)}:1`).join(', ')}`, []);
         if (m.cartes.some((c) => c.coupee)) signaler(ou, `nom de console coupé : ${m.cartes.filter((c) => c.coupee).map((c) => c.nom).join(', ')}`, []);
       }
     }],
