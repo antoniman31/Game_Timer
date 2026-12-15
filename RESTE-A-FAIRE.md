@@ -115,3 +115,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 
 **Page figée derrière une fenêtre** (15/12/2026) : à regarder sur le S26 : ouvre la fiche, un formulaire, les filtres, la petite feuille des jaquettes, glisse dans la fenêtre et sur le fond grisé : la liste derrière ne doit plus bouger, et elle doit retrouver sa position à la fermeture. Sur le PC : la page derrière saute-t-elle de la largeur de la barre de défilement à l'ouverture ?
 
+**Réglages : bandeau, icônes, vignettes** (15/12/2026) : à regarder sur le S26, en sombre et en clair : les icônes de groupe et leur badge se lisent-ils ? Un tap sur une ligne du bandeau ouvre-t-il le bon groupe et le fait-il défiler jusqu'à lui ? Les trois vignettes de thème se touchent-elles bien et montrent-elles bien le choix en cours ?
+

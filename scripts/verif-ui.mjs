@@ -784,6 +784,30 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       const ouverts = await page.locator('.groupe__bouton[aria-expanded="true"]').allTextContents();
       if (ouverts.length !== 1 || !/Apparence/.test(ouverts[0])) signaler(`${taille} ${theme} · Réglages à l'entrée`, `groupes ouverts : ${ouverts.map((t) => t.trim().slice(0, 20)).join(' | ') || 'aucun'} (attendu : Apparence seul)`, []);
     }],
+    // Bandeau de statut, icônes de groupe et thème en vignettes. Le bandeau n'existe que s'il y a une alerte, une ligne par groupe en alerte ;
+    // chaque groupe a son icône ; les trois thèmes sont trois vraies cases radio de 48 px au moins, une seule cochée.
+    ['Réglages · bandeau, icônes, vignettes', async () => {
+      await vue('Réglages')();
+      const m = await page.evaluate(() => ({
+        alertes: document.querySelectorAll('.groupe[data-etat="alerte"]').length,
+        bandeau: !!document.querySelector('.statut'),
+        lignes: document.querySelectorAll('.statut__liste button').length,
+        groupes: document.querySelectorAll('.groupe').length,
+        icones: document.querySelectorAll('.groupe__icone svg').length,
+        vignettes: [...document.querySelectorAll('[role=radiogroup][aria-label="Thème"] [role=radio]')].map((r) => ({ nom: r.textContent.trim(), coche: r.getAttribute('aria-checked') === 'true', haut: Math.round(r.getBoundingClientRect().height), apercu: !!r.querySelector('.vignette__apercu'), deborde: r.scrollWidth > r.clientWidth + 1 || [...r.querySelectorAll('.vignette__nom')].some((n) => n.getBoundingClientRect().right > r.getBoundingClientRect().right - 1) })),
+      }));
+      const ou = `${taille} ${theme} · Réglages · bandeau, icônes, vignettes`;
+      if (m.bandeau !== (m.alertes > 0)) signaler(ou, `bandeau ${m.bandeau ? 'affiché' : 'absent'} pour ${m.alertes} alerte(s) (attendu : affiché seulement s'il y en a)`, []);
+      if (m.bandeau && m.lignes !== m.alertes) signaler(ou, `${m.lignes} ligne(s) dans le bandeau pour ${m.alertes} groupe(s) en alerte`, []);
+      if (m.icones !== m.groupes) signaler(ou, `${m.icones} icône(s) pour ${m.groupes} groupes (attendu : une par groupe)`, []);
+      if (m.vignettes.length !== 3) signaler(ou, `${m.vignettes.length} vignette(s) de thème (attendu : 3)`, []);
+      else {
+        if (m.vignettes.filter((v) => v.coche).length !== 1) signaler(ou, `${m.vignettes.filter((v) => v.coche).length} thème(s) coché(s) (attendu : 1)`, []);
+        if (m.vignettes.some((v) => v.haut < 48)) signaler(ou, `vignette de thème sous 48 px (${m.vignettes.map((v) => v.haut).join(', ')})`, []);
+        if (m.vignettes.some((v) => !v.apercu)) signaler(ou, 'une vignette de thème sans aperçu de couleurs', []);
+        if (m.vignettes.some((v) => v.deborde)) signaler(ou, `libellé de thème qui déborde de sa vignette (${m.vignettes.filter((v) => v.deborde).map((v) => v.nom).join(', ')})`, []);
+      }
+    }],
     ...['Mes machines', 'Discord et relais', 'Sources de données', 'Sauvegarde', 'À propos'].map((nom) => [`Réglages · ${nom}`, async () => {
       await vue('Réglages')(); await ouvrirGroupe(nom);
       const ouverts = await page.locator('.groupe__bouton[aria-expanded="true"]').count();
@@ -814,6 +838,17 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['Sauvegarde · restaurée', async () => { await page.getByRole('button', { name: 'Appliquer', exact: true }).click(); await page.getByText(/jeux ajoutés/).waitFor(); }],
     // Liste abîmée : l'appli démarre sur un `gt_v1` illisible, garde le texte à côté, puis la liste de départ est remise pour la suite.
     ['Liste abîmée · copie gardée', async () => { await page.evaluate(() => { localStorage.setItem('gt_v1', '{pas du json'); localStorage.removeItem('gt_v1_abimee'); }); await page.reload(); await vue('Réglages')(); await ouvrirGroupe('Sauvegarde'); await page.getByText(/a été mise de côté/).waitFor(); }],
+    // Liste abîmée = une alerte « Sauvegarde » : le bandeau la liste, et sa ligne ouvre ce groupe (un seul ouvert) en y mettant le focus.
+    ['Liste abîmée · bandeau', async () => {
+      await ouvrirGroupe('Apparence');
+      const ou = `${taille} ${theme} · Liste abîmée · bandeau`;
+      const ligne = page.locator('.statut__liste button').filter({ hasText: 'Sauvegarde' });
+      if (!(await ligne.count())) { signaler(ou, 'aucune ligne « Sauvegarde » dans le bandeau avec une liste abîmée', []); return; }
+      await ligne.first().click(); await page.waitForTimeout(150);
+      const m = await page.evaluate(() => ({ ouverts: [...document.querySelectorAll('.groupe__bouton[aria-expanded="true"]')].map((b) => b.textContent), focus: document.activeElement?.closest('.groupe__bouton')?.textContent ?? '' }));
+      if (m.ouverts.length !== 1 || !/Sauvegarde/.test(m.ouverts[0])) signaler(ou, `groupes ouverts après la ligne du bandeau : ${m.ouverts.map((t) => t.trim().slice(0, 30)).join(' | ') || 'aucun'} (attendu : Sauvegarde seul)`, []);
+      if (!/Sauvegarde/.test(m.focus)) signaler(ou, 'le focus n\'est pas sur le groupe Sauvegarde après un tap sur sa ligne', []);
+    }],
     ['Liste abîmée · suppression à confirmer', async () => { await page.getByRole('button', { name: 'Supprimer la copie' }).click(); await page.getByRole('button', { name: 'Oui, supprimer' }).waitFor(); }],
     ['Liste remise', async () => { await page.evaluate((liste) => { localStorage.setItem('gt_v1', JSON.stringify(liste)); localStorage.removeItem('gt_v1_abimee'); }, LISTE); await page.reload(); await vue('Réglages')(); }],
   ];

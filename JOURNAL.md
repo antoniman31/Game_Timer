@@ -656,3 +656,12 @@ Signalé par Antoni : avec une fenêtre au premier plan, la page en arrière-pla
 - `verif:ui` : étape « Fenêtre ouverte · page figée » (`overflow` de `<html>` à `hidden`, et une molette sur la fenêtre ne déplace pas la page quand elle peut défiler) et « Fenêtre fermée · page libre ». Vues échouer d'abord sur l'ancien CSS : `overflow-y visible` et page déplacée de 400 px sous la molette.
 - `scrollbar-gutter: stable` essayé puis retiré : il réservait la place de la barre même masquée et rétrécissait la barre du bas, ce que le contrôle des éléments fixes a signalé. Sur PC (barre classique) la page derrière s'élargit de la barre à l'ouverture, sous le fond grisé : non regardé sur le PC.
 
+### Réglages : bandeau de statut, icônes de groupe, thème en vignettes — 15/12/2026
+
+Demande d'Antoni après maquettes (A, B et C ensemble ; j'avais recommandé A et B seulement : trois changements pour un réglage qu'on touche rarement, son choix).
+- Bandeau de statut (A) : `alertesReglages` (`groupes-reglages.js`, test vu échouer d'abord) ne garde que les groupes en alerte, dans l'ordre des groupes, jamais un « neutre ». Le bandeau n'apparaît que s'il y en a ; une ligne ouvre son groupe (sans bascule) et y met le focus.
+- Icônes (B) : une par groupe (Material Symbols, sept tracés de plus dans `Icone.jsx`), le point d'état devient un badge sur l'icône. `Groupe.jsx` : `id` sur le bouton pour le focus.
+- Thème en vignettes (C) : nouveau `Vignettes.jsx` (vraies cases radio, flèches comme `Segments`), aperçu aux couleurs de chaque thème par des jetons à part. Empilées sous 16 rem, aperçu de 40 px.
+- `verif:ui` : étape « bandeau, icônes, vignettes » (bandeau seulement avec alerte, une ligne par alerte, une icône par groupe, trois cases radio de 48 px au moins, libellé qui ne déborde pas) et « Liste abîmée · bandeau » ; vues échouer d'abord. Le contrôle de débordement a trouvé « Système » qui dépassait sa vignette à 206 px (aperçu de 56 px) : ramené à 40 px.
+- Aucune logique métier touchée, ni Worker, ni CI, aucune dépendance.
+

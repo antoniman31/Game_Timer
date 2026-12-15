@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resumerGroupes, groupeInitial, basculerGroupe } from './groupes-reglages.js';
+import { resumerGroupes, groupeInitial, basculerGroupe, alertesReglages, GROUPES } from './groupes-reglages.js';
 
 const base = { libelleTheme: 'Système', region: 'europe', machines: ['Switch 2', 'PC'], relais: 'https://r.test', code: 'ABC', synchro: 'ok', cleRawg: 'k', nbJeux: 3, derniere: '2026-12-10', avertirSauvegarde: false, abimee: null, version: 'v1' };
 
@@ -50,3 +50,16 @@ test('un seul groupe ouvert à la fois : en ouvrir un ferme le précédent, reto
   assert.equal(basculerGroupe('discord', 'discord'), '');
   assert.equal(basculerGroupe('', 'machines'), 'machines');
 });
+
+test('bandeau de statut : seulement les alertes, dans l\'ordre des groupes, jamais un « neutre »', () => {
+  assert.deepEqual(alertesReglages(resumerGroupes(base)), [], 'tout est en ordre : rien à lister');
+  const sansRelais = resumerGroupes({ ...base, relais: '', cleRawg: '' }); // Discord et clés « neutre » : réglages facultatifs, pas des alertes
+  assert.deepEqual(alertesReglages(sansRelais), []);
+  const deux = resumerGroupes({ ...base, synchro: 'webhook', derniere: '', avertirSauvegarde: true });
+  assert.deepEqual(alertesReglages(deux), [
+    { id: 'discord', nom: 'Discord et relais', texte: 'Webhook Discord refusé' },
+    { id: 'sauvegarde', nom: 'Sauvegarde', texte: 'Jamais sauvegardé' },
+  ]);
+  assert.ok(alertesReglages(deux).every((a) => GROUPES.includes(a.id)), 'chaque ligne mène à un groupe qui existe');
+});
+
