@@ -127,3 +127,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 
 **Grille 3 sans secondes** (15/12/2026) : à regarder sur le S26 (412 px) : les compteurs de la grille à 3 colonnes (« 11 h 59 min ») tiennent-ils sur une ligne ? Un titre long coupé par « … » reste-t-il reconnaissable ? Les secondes restent visibles en Liste, Grille 2 et dans le héros.
 
+**Jaquette de la fiche à 128 px** (15/12/2026) : à regarder sur le S26, en sombre et en clair : l'affiche reste-t-elle assez grande pour reconnaître le jeu ? Le contenu de l'onglet remonte-t-il assez ? Le fond presque net et le bloc tonal du titre sont inchangés.
+

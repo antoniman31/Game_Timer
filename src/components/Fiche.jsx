@@ -111,7 +111,7 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
       <Icone nom="lecture" />Voir le trailer<span className="cache"> (nouvel onglet, YouTube)</span>
     </a>
   )
-  // `cover_big_2x` (528 px de large, mesuré) et non `cover_big` (264 px) : la jaquette de l'en-tête s'affiche à 168 px CSS, soit 500 px et plus
+  // `cover_big_2x` (528 px de large, mesuré) et non `cover_big` (264 px) : la jaquette de l'en-tête s'affiche à 128 px CSS, soit 380 px et plus
   // sur un écran dense, où la petite taille serait floue. Le zoom garde la taille 1080p.
   const url = jaquetteDe(jeu, 'cover_big_2x')
   // IGDB propose une taille « 1080p » (1920 × 1080, doc « Images ») : la jaquette y est rendue à 1080 px de haut. Les autres sources n'ont qu'une image.
