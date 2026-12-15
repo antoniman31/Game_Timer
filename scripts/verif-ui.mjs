@@ -525,6 +525,14 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       const attendu = largeur >= 900 ? 4 : echelle === 1 && largeur >= 360 ? 3 : 2;
       if (n !== attendu) signaler(`${taille} ${theme} · grille 3`, `${n} colonne(s) (attendu : ${attendu})`, []);
       await exigerTextes('À venir · grille 3', '.grille__bandeau b', ['J-1', 'J-27', 'J-72', 'JOUR J', 'Septembre 2027', 'T4 2027', '2028', 'TBD']);
+      // Grille aérée (audit de design du 15/12/2026, point 7) : jamais de secondes (« 11 h 59 min 56 s » se coupait sur deux lignes), et un titre long
+      // se limite à deux lignes. Le titre long est greffé sur la première carte : la liste de test n'en a pas.
+      const g = await page.evaluate(() => { const t = document.querySelector('.grille--3 .grille__titre'); t.textContent = 'Tomb Raider: Legacy of Atlantis, édition complète du réalisateur';
+        const lignes = Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight));
+        return { secondes: [...document.querySelectorAll('.grille--3 .compteur')].map((c) => c.textContent).filter((x) => / s$/.test(x)), lignes }; });
+      const ou = `${taille} ${theme} · grille 3`;
+      if (g.secondes.length) signaler(ou, `secondes dans la grille 3 : ${g.secondes.join(', ')} (attendu : aucune)`, []);
+      if (g.lignes > 2) signaler(ou, `un titre long prend ${g.lignes} lignes (attendu : 2 au plus)`, []);
     }],
     // Fiche d'un jeu reporté : le bandeau dit tout, la ligne de la console concernée montre l'ancienne date barrée et l'écart.
     ['Fiche · report', async () => { await fermerTout(); await mode('Liste')(); await page.locator('.jeux').getByRole('button', { name: /Bravo Racing/ }).first().click(); await page.getByRole('tab', { name: 'Sorties' }).click();

@@ -193,7 +193,8 @@ export function dateRetenue(sorties, { preferMonde = false } = {}) {
 // Paliers : mois ≥ 1 mois civil ; semaine 7 j à 1 mois ; jours 24 h à 7 j ; heures 1 h à 24 h ; minutes < 1 h ; sorti.
 export const PALIERS = ['mois', 'semaine', 'jours', 'heures', 'minutes', 'sorti'];
 
-export function compteur(iso, maintenantMs) {
+// `sansSecondes` (grille à 3 colonnes, où le texte se coupait) : mêmes paliers, sans la fin « 56 s » ; sous une minute, « < 1 min ».
+export function compteur(iso, maintenantMs, { sansSecondes = false } = {}) {
   const cible = minuitParis(iso);
   const reste = cible - maintenantMs;
   const aujourdhui = aujourdhuiParis(maintenantMs);
@@ -210,6 +211,7 @@ export function compteur(iso, maintenantMs) {
   const s = Math.floor((reste % 60000) / 1000);
   if (reste >= 7 * MS_J) return { palier: 'semaine', texte: `${j} j ${h} h`, secondes: false };
   if (reste >= MS_J) return { palier: 'jours', texte: `${j} j ${h} h ${deux(min)} min`, secondes: false };
+  if (sansSecondes) return reste >= MS_H ? { palier: 'heures', texte: `${h} h ${deux(min)} min`, secondes: false } : { palier: 'minutes', texte: min > 0 ? `${min} min` : '< 1 min', secondes: false };
   if (reste >= MS_H) return { palier: 'heures', texte: `${h} h ${deux(min)} min ${deux(s)} s`, secondes: true };
   return { palier: 'minutes', texte: `${min} min ${deux(s)} s`, secondes: true };
 }

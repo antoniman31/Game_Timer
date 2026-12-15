@@ -267,6 +267,8 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .grille__bandeau--vague { background: color-mix(in srgb, var(--panel) 94%, transparent); color: var(--text); border-top: 2px dashed var(--bordure-champ); }
 .grille__bandeau--tbd { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--text) 16%, var(--panel)) 0 6px, var(--panel) 6px 12px); color: var(--text); }
 .grille__titre { overflow-wrap: anywhere; }
+/* Grille à 3 colonnes : un titre long se limite à deux lignes (nom complet dans le nom accessible du bouton). */
+.grille--3 .grille__titre { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .grille__sortie { display: grid; gap: 0; font-size: 0.8125rem; }
 .fiche { width: min(32rem, calc(100% - var(--e-4))); max-height: calc(100dvh - var(--e-4)); padding: 0; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); }
 .fiche::backdrop { background: color-mix(in srgb, var(--bg) 70%, transparent); }

@@ -708,3 +708,10 @@ Audit de design du 15/12/2026, point 4 : un titre de jeu était en JetBrains Mon
 - `verif:ui` : l'étape « Titres de jeu · même police » compare la police calculée du héros, de la barre et de la fiche à celle de la liste ; vue échouer d'abord (3 constats).
 - Note : la police « sans » de l'appli est la police système (`system-ui`), pas Inter comme je l'avais écrit en proposant ce point.
 
+### Grille à 3 colonnes plus aérée — 15/12/2026
+
+Audit de design du 15/12/2026, point 7 : dans la grille à 3 colonnes, « 11 h 59 min 56 s » se coupait sur deux lignes et un titre long prenait trois lignes ou plus.
+- `compteur()` accepte `{ sansSecondes }` : mêmes paliers, sans la fin « 56 s » (sous une minute : « < 1 min »). `Compteur` et `CarteGrille` le relaient (`dense`), App le passe seulement en grille 3.
+- `index.css` : dans la grille 3, le titre se limite à deux lignes (`line-clamp`) ; le nom complet reste dans le nom accessible du bouton.
+- Tests : un test unitaire de `compteur` sans secondes (vu échouer) et un contrôle `verif:ui` (aucune seconde dans la grille 3 ; un titre long greffé sur la première carte ne dépasse pas deux lignes, 7 lignes avant). L'horloge de la page bat toujours à la seconde quand une carte est à moins de 24 h : pas touchée.
+

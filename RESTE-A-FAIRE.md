@@ -125,3 +125,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 
 **Titres de jeu en police système** (15/12/2026) : à regarder sur le S26 : le titre du héros, de la barre du héros et de la fiche, désormais comme la liste, se lit-il bien ? Un titre long tient-il mieux (la police système est moins large que le mono) ?
 
+**Grille 3 sans secondes** (15/12/2026) : à regarder sur le S26 (412 px) : les compteurs de la grille à 3 colonnes (« 11 h 59 min ») tiennent-ils sur une ligne ? Un titre long coupé par « … » reste-t-il reconnaissable ? Les secondes restent visibles en Liste, Grille 2 et dans le héros.
+
