@@ -42,6 +42,8 @@
   --ok: #3fb950; --avert: #e3a008; /* points d'état de Réglages, décoratifs : l'état est aussi dit en texte */
   --logo-contour: #2464c0;
   --logo-remplissage: #4aabff;
+  /* Logo AM.31 par défaut : neutre selon le thème (exception de ce dépôt aux règles communes, 15/12/2026), blanc en sombre. */
+  --logo-neutre: #ffffff;
   /* Changement de date (maquette du 13/12/2026) : violet pour un report (le rouge est celui de la Switch 2 et de J-1), vert pour une sortie
      avancée. Texte sur fond : 6,5:1 et 7,6:1 ; le contour reprend la couleur du texte. */
   --report: #b79cff; --report-fond: #2a2050; --avance: #5fd68a; --avance-fond: #143222;
@@ -65,6 +67,7 @@
   --danger: #b91c1c;
   --sur-accent-plein: #ffffff; /* texte sur l'accent plein : 5,7:1 */
   --ok: #1a7f37; --avert: #b45309;
+  --logo-neutre: #566b7e; /* gris du texte secondaire (--dim) */
   --report: #4b2fb0; --report-fond: #ece6ff; --avance: #0f6a3a; --avance-fond: #dff5e8; /* 7,4:1 et 5,8:1 */
 }
 :root {
@@ -139,7 +142,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .signature p { margin: 0; max-width: 100%; text-align: center; overflow-wrap: anywhere; }
 .signature__texte b { color: var(--accent); font-weight: 700; }
 .signature__version { font-size: 0.75rem; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: var(--dim); }
-.am31 { --am31-contour: color-mix(in srgb, var(--accent-fond) 58%, black); --am31-remplissage: color-mix(in srgb, var(--accent-fond) 72%, white);
+.am31 { --am31-contour: color-mix(in srgb, var(--logo-neutre) 58%, black); --am31-remplissage: color-mix(in srgb, var(--logo-neutre) 72%, white);
   display: grid; place-items: center; min-width: 130px; min-height: var(--tap); padding: 0; background: none; border: 0; border-radius: var(--r-m); cursor: pointer; }
 .am31[data-couleur='origine'] { --am31-contour: var(--logo-contour); --am31-remplissage: var(--logo-remplissage); }
 .am31__logo { position: relative; display: block; width: 106px; height: 34px; }

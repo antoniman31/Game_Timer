@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import { MENTION, versionTexte, estDoubleClic } from "../lib/mention.js";
 
 // Logo AM.31, mention et version (règle commune « Interface », 25/11/2026). Le logo est un vrai bouton : un double appui alterne la couleur
-// de l'appli (son accent) et le bleu d'origine. Rien n'est mémorisé : à chaque ouverture, la couleur de l'appli.
+// « de l'appli » et le bleu d'origine ; dans ce dépôt, « de l'appli » est un neutre qui suit le thème (blanc en sombre, gris en clair),
+// exception décidée par Antoni le 15/12/2026 (voir CLAUDE.md). Rien n'est mémorisé : à chaque ouverture, le neutre.
 export default function Signature({ version }) {
   const [origine, setOrigine] = useState(false);
   const dernier = useRef(0);

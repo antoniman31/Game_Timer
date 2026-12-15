@@ -55,6 +55,8 @@ liste, grille/fiche/Sortis, Discord) sont fusionnées ; reste la mise en service
 - Une seule horloge pour la page : une seconde seulement si une carte visible est à moins de 24 h, une minute sinon, arrêtée
   onglet caché.
 - Style de gta6-backend (jetons, deux thèmes, JetBrains Mono), couleurs de console de game-library.
+- **Exception au bloc commun (Antoni, 15/12/2026)** : le logo AM.31 n'est pas teinté à l'accent bleu ; sa couleur « de l'appli » est un neutre
+  qui suit le thème (blanc en sombre, gris `--dim` en clair, jeton `--logo-neutre`). Le double clic alterne toujours avec le bleu d'origine.
 
 ## Limites de sécurité
 

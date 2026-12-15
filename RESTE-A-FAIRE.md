@@ -119,3 +119,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 
 **Mes machines en cartes** (15/12/2026) : à regarder sur le S26, en sombre et en clair : les deux colonnes se touchent-elles bien ? Le liseré de couleur se voit-il assez sur le fond sombre (PS4 et Xbox One sont des teintes foncées) ? Désactiver la dernière console suivie est-il toujours refusé avec le message « La dernière reste activée » ?
 
+**Logo AM.31 neutre** (15/12/2026) : à regarder sur le S26, en sombre et en clair : le logo (blanc ou gris) se voit-il assez sur le fond, contour compris ? Le double appui bascule-t-il bien vers le bleu d'origine puis revient ? Si le contour manque de relief, il reste la variante B (contour contrasté).
+
