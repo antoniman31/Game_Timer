@@ -649,3 +649,10 @@ Demande d'Antoni : refaire l'esthétique du formulaire, variante V2 (onglets) av
 - Défaut trouvé en route : React fait remonter `cancel` et `close` d'une feuille jusqu'à celle qui la contient ; Échap sur la petite feuille déclenchait la demande d'abandon du formulaire et celle-ci restait ouverte. `Feuille.jsx` arrête maintenant la propagation de ces deux événements. Contrôle `verif:ui` « Échap ferme la feuille seule » vu échouer avant le correctif (2 feuilles ouvertes au lieu d'1).
 - `verif:ui` : trois nouvelles étapes (trois boutons sur une ligne dès 16 rem, grille dans la feuille du dessus, jaquette choisie qui referme la feuille et remplit l'adresse) et l'étape Échap ; toutes vues échouer d'abord.
 
+### Page figée derrière une fenêtre ouverte — 15/12/2026
+
+Signalé par Antoni : avec une fenêtre au premier plan, la page en arrière-plan monte ou descend quand on glisse. Cause : rien ne verrouillait son défilement (seul `overscroll-behavior-y: contain` sur `html`, qui ne concerne que le rechargement par tirage).
+- `index.css` : `html:has(dialog[open]) { overflow: hidden }` et `overscroll-behavior: contain` sur toute fenêtre ouverte et son contenu.
+- `verif:ui` : étape « Fenêtre ouverte · page figée » (`overflow` de `<html>` à `hidden`, et une molette sur la fenêtre ne déplace pas la page quand elle peut défiler) et « Fenêtre fermée · page libre ». Vues échouer d'abord sur l'ancien CSS : `overflow-y visible` et page déplacée de 400 px sous la molette.
+- `scrollbar-gutter: stable` essayé puis retiré : il réservait la place de la barre même masquée et rétrécissait la barre du bas, ce que le contrôle des éléments fixes a signalé. Sur PC (barre classique) la page derrière s'élargit de la barre à l'ouverture, sous le fond grisé : non regardé sur le PC.
+

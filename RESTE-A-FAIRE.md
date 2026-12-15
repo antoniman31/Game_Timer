@@ -113,3 +113,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 
 **Formulaire « Modifier la fiche » en onglets** (15/12/2026) : à regarder sur le S26, en sombre et en clair : la barre « Annuler / Enregistrer » reste-t-elle collée en bas quand le clavier est ouvert ? Les trois onglets et les champs par deux se lisent-ils sans se couper à texte agrandi ? L'aperçu de la jaquette suit-il l'adresse collée ? Une erreur de titre saisie depuis l'onglet Sorties te ramène-t-elle sur Infos ? Les boutons Wikipédia / RAWG / Jaquette tiennent-ils sur une ligne ? La feuille des jaquettes se ferme-t-elle d'un tap sur une jaquette, et Échap ne ferme-t-il qu'elle ?
 
+**Page figée derrière une fenêtre** (15/12/2026) : à regarder sur le S26 : ouvre la fiche, un formulaire, les filtres, la petite feuille des jaquettes, glisse dans la fenêtre et sur le fond grisé : la liste derrière ne doit plus bouger, et elle doit retrouver sa position à la fermeture. Sur le PC : la page derrière saute-t-elle de la largeur de la barre de défilement à l'ouverture ?
+
