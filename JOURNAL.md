@@ -721,3 +721,9 @@ Audit de design du 15/12/2026, point 3 : l'en-tête de la fiche prenait la moiti
 - `index.css` : `.fiche__tete--affiche .jaquette { width: 128px }` ; le compact (64 px) et le seuil de 650 px de haut ne changent pas.
 - `verif:ui` : l'étape « affiche » attend 128 px (vue échouer sur l'ancien CSS : 168 px). L'image reste `cover_big_2x` : 528 px pour 128 px CSS, soit assez pour un écran à 4 pixels par pixel CSS.
 
+### « Actualiser » dans l'en-tête de Réglages — 15/12/2026
+
+Audit de design du 15/12/2026, point 6 : l'en-tête changeait d'un écran à l'autre (À venir : Actualiser et « + » ; Sortis : Actualiser ; Réglages : rien). Option B choisie : Actualiser sur les trois écrans, « + » seulement sur À venir.
+- `App.jsx` : le bloc d'actions s'affiche sur « À venir » ou dès que la liste n'est pas vide ; Actualiser s'affiche quand la liste n'est pas vide (comme avant), « Ajouter un jeu » seulement sur « À venir ».
+- `verif:ui` : l'étape « Réglages · en-tête » (un Actualiser, pas de « + ») est vue échouer d'abord ; un contrôle « liste vide » exige que « Ajouter un jeu » reste dans l'en-tête quand la liste est vide (c'est le seul moyen d'ajouter le premier jeu) et qu'Actualiser n'y soit pas : vu échouer sur une première version du changement qui retirait le « + » d'une liste vide.
+

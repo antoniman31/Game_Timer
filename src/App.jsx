@@ -328,14 +328,12 @@ export default function App() {
             <span>Game<span className="entete__us">_</span>Timer</span>
           </button>
         </h1>
-        {/* Actualiser est dans l'en-tête, à gauche de « Ajouter un jeu » ; sur Sortis il n'y a que lui. */}
-        {(vue === 'avenir' || vue === 'sortis') && (
+        {/* Actualiser est dans l'en-tête des trois écrans (même place partout), à gauche de « Ajouter un jeu » qui n'existe que sur « À venir ». */}
+        {(vue === 'avenir' || jeux.length > 0) && (
           <div className="entete__actions">
-            {jeux.length > 0 && (
-              <button type="button" className={`bouton bouton--icone bouton--actualiser${majEnCours ? ' bouton--charge' : ''}`} aria-busy={majEnCours}
+            {jeux.length > 0 && <button type="button" className={`bouton bouton--icone bouton--actualiser${majEnCours ? ' bouton--charge' : ''}`} aria-busy={majEnCours}
                 aria-label={majEnCours ? 'Actualisation des dates en cours' : `Actualiser les dates${derniereMaj ? `, dernière actualisation le ${jourCourtParis(derniereMaj, maintenant)}` : ''}`}
-                onClick={() => actualiserDates()}><Icone nom="actualiser" /></button>
-            )}
+                onClick={() => actualiserDates()}><Icone nom="actualiser" /></button>}
             {vue === 'avenir' && <button type="button" className="bouton bouton--plein bouton--icone" aria-label="Ajouter un jeu" onClick={() => setFeuille('recherche')}><Icone nom="ajouter" /></button>}
           </div>
         )}

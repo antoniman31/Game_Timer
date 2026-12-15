@@ -813,6 +813,15 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await exigerAuMoins('Sortis · liste', '.ligne-jeu .dim:has-text("10/5 · il y a 22 j")');
     }],
     ['Réglages', vue('Réglages')],
+    // En-tête identique sur les trois écrans (audit de design du 15/12/2026, point 6) : « Actualiser » partout, « Ajouter un jeu » seulement sur « À venir ».
+    ['Réglages · en-tête', async () => {
+      await vue('Réglages')();
+      const ou = `${taille} ${theme} · Réglages · en-tête`;
+      const maj = await page.locator('.entete').getByRole('button', { name: /^Actualiser les dates/ }).count();
+      const ajout = await page.locator('.entete').getByRole('button', { name: 'Ajouter un jeu' }).count();
+      if (maj !== 1) signaler(ou, `${maj} bouton(s) Actualiser dans l'en-tête de Réglages (attendu : 1)`, []);
+      if (ajout !== 0) signaler(ou, `${ajout} bouton « Ajouter un jeu » dans l'en-tête de Réglages (attendu : aucun)`, []);
+    }],
     // Accordéon : à l'entrée seul « Apparence » est ouvert, et en ouvrir un autre ferme le précédent. Chaque groupe est mesuré ouvert, un par étape.
     ['Réglages · à l\'entrée', async () => {
       await vue('Réglages')();
@@ -917,7 +926,12 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     }],
     // Sauvegarde : l'aperçu avec un jeu en plus, puis le parcours « liste vide → Restaurer → Appliquer », qui remet la liste de départ.
     ['Sauvegarde · aperçu', async () => { await vue('Réglages')(); await ouvrirGroupe('Sauvegarde'); await choisirSauvegarde(true); }],
-    ['À venir · liste vide', async () => { await page.evaluate(() => localStorage.setItem('gt_v1', '[]')); await page.reload(); await navBouton('À venir').click(); await page.waitForSelector('.vide'); }],
+    ['À venir · liste vide', async () => { await page.evaluate(() => localStorage.setItem('gt_v1', '[]')); await page.reload(); await navBouton('À venir').click(); await page.waitForSelector('.vide');
+      // Liste vide : « Ajouter un jeu » reste dans l'en-tête (c'est le seul moyen d'ajouter le premier jeu) ; Actualiser n'a rien à relire.
+      const ou = `${taille} ${theme} · liste vide · en-tête`;
+      if ((await page.locator('.entete').getByRole('button', { name: 'Ajouter un jeu' }).count()) !== 1) signaler(ou, 'plus de bouton « Ajouter un jeu » dans l\'en-tête quand la liste est vide', []);
+      if ((await page.locator('.entete').getByRole('button', { name: /^Actualiser les dates/ }).count()) !== 0) signaler(ou, 'Actualiser proposé alors que la liste est vide', []);
+    }],
     ['Sauvegarde · liste vide, aperçu', async () => { await page.getByRole('button', { name: 'Restaurer une sauvegarde' }).click(); await choisirSauvegarde(false); }],
     ['Sauvegarde · restaurée', async () => { await page.getByRole('button', { name: 'Appliquer', exact: true }).click(); await page.getByText(/jeux ajoutés/).waitFor(); }],
     // Liste abîmée : l'appli démarre sur un `gt_v1` illisible, garde le texte à côté, puis la liste de départ est remise pour la suite.
