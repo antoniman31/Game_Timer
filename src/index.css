@@ -273,6 +273,8 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .fiche[open] { display: flex; flex-direction: column; overflow: hidden; }
 .fiche__contenu { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-4); min-height: 0; flex: 1; }
 .fiche__titre { flex: 1; min-width: 0; }
+/* Un titre de jeu est en police de texte comme dans la liste (le mono reste pour les chiffres et les en-têtes de section). */
+.fiche__titre h2 { font-family: var(--police); }
 .fiche__titre p { margin: var(--e-1) 0 0; }
 /* Les pastilles passent toujours après le titre (order 4 : le titre est à 0, ou à 3 quand la fiche est étroite). Elles sont une rangée à elles seules sous le titre (pas dans la colonne du titre, trop étroite à texte agrandi) ; le nom d'une console ne se coupe jamais. */
 .fiche__tete { flex-wrap: wrap; }
@@ -454,7 +456,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .hero__tete { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-1); align-content: start; min-width: 0; padding-left: calc(var(--jaq) + 14px); min-height: calc(var(--jaq) * 374 / 264 - var(--depasse) - var(--e-3) + var(--e-2)); }
 /* À texte agrandi la pastille « 3/3 » devient plus large que 48 px : la place réservée à droite suit (mesuré à 412 px ×2 : elle touchait le titre à 0,5 px et sortait de la carte). */
 .hero--plusieurs .hero__tete { padding-right: calc(max(var(--tap), 2.4rem) + var(--e-4) - var(--e-3)); }
-.hero__titre { justify-self: stretch; max-width: 100%; padding: var(--e-2) var(--e-3); font-family: var(--police-marque); font-size: 1.125rem; overflow-wrap: anywhere; background: var(--accent-conteneur); color: var(--sur-accent-conteneur); border-radius: var(--r-l); text-decoration: none; }
+.hero__titre { justify-self: stretch; max-width: 100%; padding: var(--e-2) var(--e-3); font-size: 1.125rem; overflow-wrap: anywhere; background: var(--accent-conteneur); color: var(--sur-accent-conteneur); border-radius: var(--r-l); text-decoration: none; }
 /* Billet : la feuille d'éphéméride, puis les tuiles du compte à rebours ; fond neutre, la couleur du palier reste sur les chiffres. */
 .billet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-3); min-width: 0; padding: var(--e-2); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); }
 .billet__reste { display: flex; flex: 1 1 6rem; min-width: 0; justify-content: center; }
@@ -498,7 +500,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .barre-heros > * { position: relative; z-index: 2; }
 .barre-heros > .barre-heros__fond { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(4px); transform: scale(1.4); }
 .barre-heros__mini { flex: none; width: 36px; aspect-ratio: 264 / 374; border-radius: var(--r-s); object-fit: cover; box-shadow: 0 4px 12px rgb(0 0 0 / 0.55); }
-.barre-heros__titre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: var(--e-2) var(--e-3); font-family: var(--police-marque); font-size: 0.9375rem; background: var(--accent-conteneur); color: var(--sur-accent-conteneur); border-radius: var(--r-l); }
+.barre-heros__titre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: var(--e-2) var(--e-3); font-size: 0.9375rem; background: var(--accent-conteneur); color: var(--sur-accent-conteneur); border-radius: var(--r-l); }
 .barre-heros__puce { flex: none; margin-left: auto; padding: var(--e-1) var(--e-3); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-l); }
 /* Texte à 200 % ou zoom 200 % : le titre ne garderait qu'une lettre devant les points de suspension. Mieux vaut le compteur seul
    (le titre reste dans le nom accessible du bouton et dans le héros juste au-dessus). Requête de conteneur plutôt que de média :

@@ -123,3 +123,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 
 **Mois du billet horizontal** (15/12/2026) : à regarder sur le S26, en sombre et en clair : « JAN. » se lit-il en entier dans le bandeau coloré ? Le billet te paraît-il assez bas ? À texte agrandi, rien n'est coupé ?
 
+**Titres de jeu en police système** (15/12/2026) : à regarder sur le S26 : le titre du héros, de la barre du héros et de la fiche, désormais comme la liste, se lit-il bien ? Un titre long tient-il mieux (la police système est moins large que le mono) ?
+
