@@ -7,13 +7,13 @@
 
 // Couleurs de console de game-library : aplat plein, texte blanc seulement (contrastes mesurés dans tasks/spec.md).
 export const PLATEFORMES = [
-  { cle: 'PS5', famille: 'PlayStation', couleur: '#0b3d91', motif: /^playstation 5$|^ps5$/i, slugs: ['ps5'] },
-  { cle: 'PS4', famille: 'PlayStation', couleur: '#082c6b', motif: /^playstation 4$|^ps4$/i, slugs: ['ps4--1', 'ps4'] },
-  { cle: 'Xbox Series', famille: 'Xbox', couleur: '#107C10', motif: /xbox series/i, slugs: ['xbox-series-x-s'] },
-  { cle: 'Xbox One', famille: 'Xbox', couleur: '#0a5c0a', motif: /^xbox one$/i, slugs: ['xboxone'] },
-  { cle: 'Switch 2', famille: 'Nintendo', couleur: '#e4000f', motif: /switch 2/i, slugs: ['nintendo-switch-2'] },
-  { cle: 'Switch', famille: 'Nintendo', couleur: '#b3000c', motif: /^nintendo switch$/i, slugs: ['switch'] },
-  { cle: 'PC', famille: 'PC', couleur: '#4b5563', motif: /^pc( \(microsoft windows\))?$|^windows$/i, slugs: ['win'] },
+  { cle: 'PS5', famille: 'PlayStation', couleur: '#0b3d91', lisereSombre: '#7aa8f7', motif: /^playstation 5$|^ps5$/i, slugs: ['ps5'] },
+  { cle: 'PS4', famille: 'PlayStation', couleur: '#082c6b', lisereSombre: '#4e7dd5', motif: /^playstation 4$|^ps4$/i, slugs: ['ps4--1', 'ps4'] },
+  { cle: 'Xbox Series', famille: 'Xbox', couleur: '#107C10', lisereSombre: '#4fcb4f', motif: /xbox series/i, slugs: ['xbox-series-x-s'] },
+  { cle: 'Xbox One', famille: 'Xbox', couleur: '#0a5c0a', lisereSombre: '#3a9d3a', motif: /^xbox one$/i, slugs: ['xboxone'] },
+  { cle: 'Switch 2', famille: 'Nintendo', couleur: '#e4000f', lisereSombre: '#e9333f', motif: /switch 2/i, slugs: ['nintendo-switch-2'] },
+  { cle: 'Switch', famille: 'Nintendo', couleur: '#b3000c', lisereSombre: '#d1666d', motif: /^nintendo switch$/i, slugs: ['switch'] },
+  { cle: 'PC', famille: 'PC', couleur: '#4b5563', lisereSombre: '#8a94a3', motif: /^pc( \(microsoft windows\))?$|^windows$/i, slugs: ['win'] },
 ];
 
 export const COULEUR_INCONNUE = '#4b5563';
@@ -23,6 +23,13 @@ export const CLES = PLATEFORMES.map((p) => p.cle);
 // Les machines proposées dans les réglages : les sept connues.
 export const parCle = (cle) => PLATEFORMES.find((p) => p.cle === cle) || null;
 export const couleurDe = (cle) => parCle(cle)?.couleur ?? COULEUR_INCONNUE;
+
+// Les couleurs d'aplat (pastilles, texte blanc dessus) sont trop sombres pour un simple trait sur fond sombre : PS5, PS4, Xbox One, Switch et PC
+// y font moins de 3:1 (WCAG 1.4.11, mesuré dans plateformes.test.mjs). Le liseré prend donc une variante plus claire en thème sombre seulement.
+export const COULEUR_INCONNUE_LISERE_SOMBRE = '#8a94a3';
+export const lisereSombreDe = (cle) => parCle(cle)?.lisereSombre ?? COULEUR_INCONNUE_LISERE_SOMBRE;
+// Variables CSS d'une console pour un élément à liseré : l'aplat (--console) et sa variante de liseré en thème sombre.
+export const styleConsole = (cle) => ({ '--console': couleurDe(cle), '--console-lisere-sombre': lisereSombreDe(cle) });
 export const familleDe = (cle) => parCle(cle)?.famille ?? '';
 
 // Reconnaît une plateforme IGDB ({ name, slug }) ; renvoie la clé canonique, ou le nom IGDB tel quel si inconnue.
