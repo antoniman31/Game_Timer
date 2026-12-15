@@ -449,6 +449,21 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       if (!m.seg || !m.seg.visible) signaler(ou, 'les icônes d\'affichage ne sont pas visibles sans rien toucher', []);
       else if (m.fil && echelle === 1 && largeur >= 360 && !(m.seg.haut < m.fil.bas && m.fil.haut < m.seg.bas)) signaler(ou, 'les icônes d\'affichage et le bouton Filtres ne sont pas sur la même ligne', []);
     }],
+    // Police des titres de jeu : la même (celle du texte) dans la liste, le héros, la barre du héros et la fiche ; le mono reste pour les chiffres et les
+    // en-têtes de section (audit de design du 15/12/2026, point 4).
+    ['Titres de jeu · même police', async () => {
+      await mode('Liste')(); await page.evaluate(() => window.scrollTo(0, 0));
+      const police = (sel) => page.evaluate((s) => { const e = document.querySelector(s); return e ? getComputedStyle(e).fontFamily : null; }, sel);
+      const liste = await police('.ligne-jeu__titre'); const hero = await police('.hero__titre');
+      await page.evaluate(() => window.scrollTo(0, 700)); try { await page.waitForSelector('.barre-heros__titre', { timeout: 4000 }); } catch { /* signalé par l'étape de la barre */ }
+      const barre = await police('.barre-heros__titre');
+      await page.evaluate(() => window.scrollTo(0, 0)); await page.locator('.ligne-jeu__titre').first().click(); await page.waitForSelector('#t-fiche');
+      const fiche = await police('#t-fiche');
+      const ou = `${taille} ${theme} · titres de jeu`;
+      if (!liste) signaler(ou, 'aucun titre de ligne de liste trouvé', []);
+      else for (const [nom, f] of [['héros', hero], ['barre du héros', barre], ['fiche', fiche]]) if (f !== liste) signaler(ou, `le titre du ${nom} est en « ${f} » (attendu, comme la liste : « ${liste} »)`, []);
+      await fermerTout();
+    }],
     ['À venir · haut du héros', async () => {
       await mode('Liste')();
       await page.evaluate(() => window.scrollTo(0, 0));

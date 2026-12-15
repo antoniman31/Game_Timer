@@ -701,3 +701,10 @@ Audit de design du 15/12/2026, point 2 : dans la feuille « Ajouter un jeu », l
 - `Recherche.jsx` reçoit les onglets en prop `entete` et les rend sous le titre ; `App.jsx` les lui passe (même composant, mêmes options, même comportement).
 - `verif:ui` : l'étape « Recherche » exige le titre au-dessus des onglets ; vue échouer d'abord (1 constat sur l'ancien code).
 
+### Titres de jeu dans la même police — 15/12/2026
+
+Audit de design du 15/12/2026, point 4 : un titre de jeu était en JetBrains Mono dans le héros, la barre du héros et la fiche, et en police de texte dans la liste. Antoni a choisi le sans partout.
+- `index.css` : `.hero__titre` et `.barre-heros__titre` n'ont plus de `font-family` (ils prennent celle du texte, `--police`, la police système) ; `.fiche__titre h2` la redéclare (les `h2` sont en mono par défaut, pour les en-têtes de section, qui ne changent pas).
+- `verif:ui` : l'étape « Titres de jeu · même police » compare la police calculée du héros, de la barre et de la fiche à celle de la liste ; vue échouer d'abord (3 constats).
+- Note : la police « sans » de l'appli est la police système (`system-ui`), pas Inter comme je l'avais écrit en proposant ce point.
+
