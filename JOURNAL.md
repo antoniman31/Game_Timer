@@ -715,3 +715,9 @@ Audit de design du 15/12/2026, point 7 : dans la grille à 3 colonnes, « 11 h 5
 - `index.css` : dans la grille 3, le titre se limite à deux lignes (`line-clamp`) ; le nom complet reste dans le nom accessible du bouton.
 - Tests : un test unitaire de `compteur` sans secondes (vu échouer) et un contrôle `verif:ui` (aucune seconde dans la grille 3 ; un titre long greffé sur la première carte ne dépasse pas deux lignes, 7 lignes avant). L'horloge de la page bat toujours à la seconde quand une carte est à moins de 24 h : pas touchée.
 
+### Fiche : jaquette de l'en-tête à 128 px — 15/12/2026
+
+Audit de design du 15/12/2026, point 3 : l'en-tête de la fiche prenait la moitié de l'écran avant le contenu. Variante B1 choisie sur maquette : même mise en page (affiche centrée, fond presque net), jaquette de 168 px ramenée à 128 px.
+- `index.css` : `.fiche__tete--affiche .jaquette { width: 128px }` ; le compact (64 px) et le seuil de 650 px de haut ne changent pas.
+- `verif:ui` : l'étape « affiche » attend 128 px (vue échouer sur l'ancien CSS : 168 px). L'image reste `cover_big_2x` : 528 px pour 128 px CSS, soit assez pour un écran à 4 pixels par pixel CSS.
+

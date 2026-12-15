@@ -321,7 +321,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
   .fiche__titre { order: 3; flex: 1 1 100%; }
   .fiche__tete > .bouton--icone { margin-left: auto; }
 }
-/* Affiche (demande d'Antoni, 13/12/2026) : avec une jaquette, l'en-tête devient une affiche centrée de 168 px sur un fond tiré de la même
+/* Affiche (demande d'Antoni, 13/12/2026) : avec une jaquette, l'en-tête devient une affiche centrée (168 px, puis 128 px le 15/12/2026 : l'en-tête mangeait la moitié de l'écran) sur un fond tiré de la même
    image, floutée. Elle ne s'applique que s'il y a la place : fiche d'au moins 16 rem de large (requête de conteneur, qui suit le texte
    agrandi) et écran d'au moins 650 px de haut, faute de quoi l'en-tête compact d'avant reste (jaquette de 64 px) et le contenu garde la place.
    Seuil : l'affiche mesure 340 px, les onglets 49 px, plus 2 × 12 px d'écart et 16 px de marge basse, soit 429 px avant le contenu ; la
@@ -338,7 +338,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
     .fiche__tete--affiche::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(rgb(0 0 0 / 0.1), var(--panel) 100%); }
     .fiche__tete--affiche > * { position: relative; z-index: 2; }
     .fiche__tete--affiche .fiche__fond { display: block; position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(4px); transform: scale(1.06); }
-    .fiche__tete--affiche .jaquette { width: 168px; box-shadow: 0 10px 28px rgb(0 0 0 / 0.55); }
+    .fiche__tete--affiche .jaquette { width: 128px; box-shadow: 0 10px 28px rgb(0 0 0 / 0.55); }
     .fiche__tete--affiche > .bouton--icone { position: absolute; top: var(--e-2); right: var(--e-2); margin: 0; }
     .fiche__tete--affiche .fiche__titre { order: 0; flex: none; width: 100%; }
     /* Le fond est presque net (flou 4 px, voile 10 %, choix d'Antoni) : du texte posé dessus se lirait mal. Le titre est dans un bloc tonal

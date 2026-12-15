@@ -581,12 +581,12 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     // Un libellé d'onglet tient sur une ligne (« À propos » ne se coupe plus en « pro-po-s » à 206 px ou à texte 200 %).
     ['Fiche · à propos', async () => { await page.getByRole('tab', { name: 'À propos' }).click();
       const hauteurs = await page.locator('.onglet').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
-      // Affiche : jaquette de 168 px et fond flou quand la fiche mesure au moins 16 rem de large (écran de 800 px de haut ici, au-dessus du
+      // Affiche : jaquette de 128 px (168 px jusqu'au 15/12/2026 : l'en-tête mangeait la moitié de l'écran) et fond flou quand la fiche mesure au moins 16 rem de large (écran de 800 px de haut ici, au-dessus du
       // seuil de 650 px), jaquette compacte de 64 px sinon (206 px, ou texte à 200 %) ; avec l'affiche, 200 px de contenu au moins.
       const aff = await page.evaluate(() => ({ jaquette: Math.round(document.querySelector('.fiche__tete .jaquette').getBoundingClientRect().width), fond: document.querySelector('.fiche__fond') ? getComputedStyle(document.querySelector('.fiche__fond')).display : 'absent',
         rem: document.querySelector('.fiche').getBoundingClientRect().width / parseFloat(getComputedStyle(document.documentElement).fontSize), libre: Math.round(innerHeight - 16 - (document.getElementById('panneau-apropos').getBoundingClientRect().top - document.querySelector('.fiche').getBoundingClientRect().top) - 16) }));
       const large = aff.rem >= 16;
-      if (aff.jaquette !== (large ? 168 : 64) || aff.fond !== (large ? 'block' : 'none')) signaler(`${taille} ${theme} · affiche`, `jaquette de ${aff.jaquette} px et fond « ${aff.fond} » pour une fiche de ${aff.rem.toFixed(1)} rem (attendu : ${large ? '168 px et block' : '64 px et none'})`, []);
+      if (aff.jaquette !== (large ? 128 : 64) || aff.fond !== (large ? 'block' : 'none')) signaler(`${taille} ${theme} · affiche`, `jaquette de ${aff.jaquette} px et fond « ${aff.fond} » pour une fiche de ${aff.rem.toFixed(1)} rem (attendu : ${large ? '128 px et block' : '64 px et none'})`, []);
       // Place libre pour le contenu : écran moins 16 px de marge, moins tout ce qui est au-dessus du panneau, moins 16 px de marge basse (la hauteur du panneau lui-même ne dit rien : elle suit son texte).
       // Titre et compte à rebours dans des blocs tonals : sur un fond presque net, du texte posé directement sur l'image se lit mal. Chaque
       // texte de l'en-tête (titre, ligne du compte à rebours, notes) a donc un fond plein (opacité 1) ; le contraste du texte sur ce fond
