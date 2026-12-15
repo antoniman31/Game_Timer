@@ -461,14 +461,14 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .hero__jour { font-family: var(--police-marque); font-size: 1.15rem; color: var(--p-sorti); overflow-wrap: anywhere; }
 /* Feuille d'éphéméride : un objet en papier, donc clair dans les deux thèmes ; ses couleurs sont des jetons à part. */
 :root { --feuille-papier: #ecdfbd; --feuille-encre: #05080a; --feuille-an: #5a4a2c; --feuille-neutre: #4b5563; }
-.eph { position: relative; flex: none; display: flex; align-items: stretch; gap: var(--e-2); min-width: 0; padding: 0 var(--e-3) 0 0; overflow: hidden;
+.eph { position: relative; flex: none; display: flex; flex-direction: column; align-items: stretch; min-width: 92px; padding: 0; overflow: hidden;
   background-color: var(--feuille-papier); color: var(--feuille-encre); border: 2px solid var(--feuille-encre); border-radius: var(--r-m);
   box-shadow: inset 0 0 8px rgb(120 90 30 / 0.28); font-family: var(--police-marque); text-align: center; }
 /* Textes de 12 px au moins (seuil de l'outil) : la feuille se réduit par ses marges et ses interlignes, pas par la taille des lettres.
-   Le mois se lit à la verticale (la rotation de 180° le fait monter), sur un bandeau de la couleur de la console. */
-.eph__mois { margin: 0; padding: var(--e-1) var(--e-2); display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; transform: rotate(180deg);
-  background: var(--bandeau); color: #ffffff; border-right: 2px solid var(--feuille-encre); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; line-height: 1.2; }
-.eph__col { display: grid; align-content: center; justify-items: center; padding: var(--e-1) 0; }
+   Le mois est un bandeau horizontal de la couleur de la console, au-dessus du jour : le texte vertical se coupait sur le S26 d'Antoni (15/12/2026). */
+.eph__mois { margin: 0; padding: 2px var(--e-2); display: flex; align-items: center; justify-content: center;
+  background: var(--bandeau); color: #ffffff; border-bottom: 2px solid var(--feuille-encre); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; line-height: 1.2; }
+.eph__col { display: grid; align-content: center; justify-items: center; padding: var(--e-1) var(--e-3); }
 .eph__jour { font-size: 1.5rem; font-weight: 800; line-height: 1; }
 .eph__sa { display: flex; gap: var(--e-1); align-items: baseline; }
 .eph__semaine { font-size: 0.75rem; font-style: normal; font-weight: 700; letter-spacing: 0.08em; line-height: 1.15; }
