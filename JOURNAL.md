@@ -673,3 +673,10 @@ Demande d'Antoni, variante M1c choisie parmi cinq (liseré de couleur).
 - `verif:ui` : étape « machines en cartes » (7 cartes, 2 colonnes dès 16 rem et 1 en dessous, 48 px au moins, liseré, coche = état, nom non coupé), vue échouer d'abord (22 constats sur l'ancien code).
 - Pas touché : la logique d'activation des machines, ni Worker, ni CI, aucune dépendance. Le contraste du nom sur chaque carte est mesuré par l'outil du dépôt (texte du thème sur fond du thème, pas sur la couleur de la console).
 
+### Logo AM.31 neutre selon le thème — 15/12/2026
+
+Demande d'Antoni : le logo gris en clair, blanc en sombre, en gardant l'easter egg. Variante A choisie (même formule que l'ancien logo teinté, sur un neutre).
+- `--logo-neutre` (blanc en sombre, `#566b7e` en clair, le gris de `--dim`) remplace `--accent-fond` dans la formule de `.am31` ; le double appui alterne toujours avec le bleu d'origine (`--logo-contour`, `--logo-remplissage`).
+- Exception aux règles communes (« logo teinté à l'accent de l'appli »), décidée par Antoni et notée dans `CLAUDE.md` ; le bloc commun n'est pas modifié.
+- `verif:ui` : étape « logo AM.31 neutre » (couleur calculée par thème, double appui puis retour), vue échouer d'abord sur l'ancien CSS. Le contraste du logo n'est pas mesuré par l'outil (graphique, pas du texte).
+

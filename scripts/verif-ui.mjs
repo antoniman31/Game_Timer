@@ -834,6 +834,28 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
         if (m.cartes.some((c) => c.coupee)) signaler(ou, `nom de console coupé : ${m.cartes.filter((c) => c.coupee).map((c) => c.nom).join(', ')}`, []);
       }
     }],
+    // Logo AM.31 (exception de ce dépôt aux règles communes, 15/12/2026) : par défaut neutre selon le thème (blanc en sombre, gris en clair),
+    // jamais l'accent bleu ; le double appui bascule vers le bleu d'origine et revient. Mesuré sur la couleur calculée, pas sur le jeton.
+    ['Réglages · logo AM.31 neutre', async () => {
+      await vue('Réglages')(); await ouvrirGroupe('À propos');
+      const neutre = theme === 'dark' ? '#ffffff' : '#566b7e';
+      const lire = () => page.evaluate((neutre) => {
+        const b = document.querySelector('.am31'); const c = (sel) => getComputedStyle(b.querySelector(sel)).backgroundColor;
+        const sonde = (css) => { const e = document.createElement('i'); e.style.background = css; document.body.append(e); const v = getComputedStyle(e).backgroundColor; e.remove(); return v; };
+        return { etat: b.dataset.couleur, contour: c('.am31__c'), remplissage: c('.am31__r'),
+          attenduContour: sonde(`color-mix(in srgb, ${neutre} 58%, black)`), attenduRemplissage: sonde(`color-mix(in srgb, ${neutre} 72%, white)`),
+          origineContour: sonde('#2464c0'), origineRemplissage: sonde('#4aabff') };
+      }, neutre);
+      const a = await lire();
+      if (a.etat !== 'app') signaler(`${taille} ${theme} · logo AM.31`, `état initial « ${a.etat} » au lieu de « app »`, []);
+      if (a.contour !== a.attenduContour || a.remplissage !== a.attenduRemplissage) signaler(`${taille} ${theme} · logo AM.31`, `logo par défaut ${a.contour} / ${a.remplissage} au lieu du neutre ${a.attenduContour} / ${a.attenduRemplissage}`, []);
+      await page.locator('.am31').dblclick();
+      const o = await lire();
+      if (o.etat !== 'origine' || o.contour !== o.origineContour || o.remplissage !== o.origineRemplissage) signaler(`${taille} ${theme} · logo AM.31`, `double appui : état « ${o.etat} », ${o.contour} / ${o.remplissage} au lieu du bleu d'origine ${o.origineContour} / ${o.origineRemplissage}`, []);
+      await page.locator('.am31').dblclick();
+      const r = await lire();
+      if (r.etat !== 'app' || r.contour !== r.attenduContour) signaler(`${taille} ${theme} · logo AM.31`, `second double appui : état « ${r.etat} », le neutre ne revient pas`, []);
+    }],
     // Mise à jour de la PWA (Réglages › À propos) : page déployée identique, puis page déployée avec un fichier haché différent, puis réseau coupé.
     // Chaque état attendu doit s'afficher, sinon c'est un constat (le bouton est aussi mesuré comme toutes les cibles de l'étape).
     ['Mise à jour · à jour', async () => { await vue('Réglages')(); await ouvrirGroupe('À propos'); await page.getByRole('button', { name: 'Vérifier les mises à jour' }).click(); await attendreMessage('Tu as la dernière version.'); }],
