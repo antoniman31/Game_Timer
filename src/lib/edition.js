@@ -102,3 +102,23 @@ export function nouveauJeuManuel(valeurs, jeux, maintenant = Date.now()) {
 }
 
 export const brouillonModifie = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
+
+// Onglets du formulaire : un seul panneau visible à la fois pour que la barre d'actions tienne
+// à l'écran sans défilement. Une erreur peut donc tomber dans un onglet caché : ces fonctions disent
+// lequel, pour y renvoyer l'utilisateur au lieu de le laisser devant un « Enregistrer » qui ne fait rien.
+export const ONGLETS_EDITION = [['infos', 'Infos'], ['fiche', 'Fiche'], ['sorties', 'Sorties']];
+
+export function ongletDeErreur(cle) {
+  if (cle === 'titre' || cle === 'jaquette') return 'infos';
+  if (cle === 'sorties' || cle.startsWith('sortie-')) return 'sorties';
+  return 'fiche';
+}
+
+export const ongletsEnErreur = (erreurs) => new Set(Object.keys(erreurs).map(ongletDeErreur));
+
+// L'ordre des onglets décide, pas celui des erreurs : l'utilisateur lit de gauche à droite.
+export function premierOngletEnErreur(erreurs) {
+  const en = ongletsEnErreur(erreurs);
+  const trouve = ONGLETS_EDITION.find(([cle]) => en.has(cle));
+  return trouve ? trouve[0] : null;
+}

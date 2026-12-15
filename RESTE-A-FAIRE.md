@@ -110,3 +110,6 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 **Repères de période** (14/12/2026) : à regarder sur le S26 avec ta vraie liste : « Aujourd'hui / Cette semaine / mois » aident-ils à lire, ou la liste est-elle trop hachée ? Le seuil « Cette semaine » (1 à 7 jours) te convient-il ? Les dates vagues sous « Date à préciser » en fin de liste.
 
 **Barre d'affichage permanente** (15/12/2026) : à regarder sur le S26 (412 px et, si tu as un petit écran, 360 px) : les quatre icônes et le filtre tiennent-ils sur une ligne ? Sans le nom écrit du mode, reconnais-tu Liste, Grille 2, Grille 3 et Console au premier coup d'œil ?
+
+**Formulaire « Modifier la fiche » en onglets** (15/12/2026) : à regarder sur le S26, en sombre et en clair : la barre « Annuler / Enregistrer » reste-t-elle collée en bas quand le clavier est ouvert ? Les trois onglets et les champs par deux se lisent-ils sans se couper à texte agrandi ? L'aperçu de la jaquette suit-il l'adresse collée ? Une erreur de titre saisie depuis l'onglet Sorties te ramène-t-elle sur Infos ? Les boutons Wikipédia / RAWG / Jaquette tiennent-ils sur une ligne ? La feuille des jaquettes se ferme-t-elle d'un tap sur une jaquette, et Échap ne ferme-t-il qu'elle ?
+

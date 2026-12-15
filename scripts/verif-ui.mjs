@@ -616,9 +616,100 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     // Image en grand : un second dialogue par-dessus la fiche ; Échap le ferme seul et la fiche reste ouverte dessous.
     ['Fiche · image en grand', async () => { await page.getByRole('tab', { name: 'Sorties' }).click(); await page.getByRole('button', { name: 'Agrandir la jaquette' }).click(); await page.waitForSelector('.image-grande[open] img'); }],
     ['Modifier la fiche', async () => { await page.keyboard.press('Escape'); await page.waitForSelector('.image-grande[open]', { state: 'detached' }); await page.getByRole('tab', { name: 'Gérer' }).click(); await page.getByRole('button', { name: 'Modifier', exact: true }).click(); }],
+    // « Compléter la fiche » : Wikipédia, RAWG et Jaquette sur une seule ligne dès que le formulaire fait 16 rem ou plus ; en dessous ils s'empilent.
+    ['Compléter · trois boutons', async () => {
+      await page.getByRole('tab', { name: 'Infos', exact: true }).click();
+      const m = await page.evaluate(() => {
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const f = document.querySelector('.feuille[open] .formulaire');
+        const b = [...document.querySelectorAll('.feuille[open] .completer button')].filter((x) => ['Wikipédia', 'RAWG', 'Jaquette'].includes(x.textContent.trim()));
+        return { rem: f ? f.getBoundingClientRect().width / rem : 0, noms: b.map((x) => x.textContent.trim()), hauts: b.map((x) => Math.round(x.getBoundingClientRect().top)), rognes: b.filter((x) => x.scrollWidth > x.clientWidth + 1).length };
+      });
+      const ou = `${taille} ${theme} · Compléter · trois boutons`;
+      if (m.noms.length !== 3) signaler(ou, `boutons trouvés : ${m.noms.join(', ') || 'aucun'} (attendu : Wikipédia, RAWG, Jaquette)`, []);
+      else {
+        const memeLigne = new Set(m.hauts).size === 1;
+        if (m.rem >= 16 && !memeLigne) signaler(ou, `les trois boutons ne tiennent pas sur une ligne à ${m.rem.toFixed(1)} rem (hauts : ${m.hauts.join(', ')})`, []);
+        if (m.rem < 16 && memeLigne) signaler(ou, `les trois boutons restent côte à côte à ${m.rem.toFixed(1)} rem au lieu de s'empiler`, []);
+        if (m.rognes) signaler(ou, `${m.rognes} libellé(s) rogné(s) dans les boutons`, []);
+      }
+    }],
     ['Compléter · Wikipédia', async () => { await page.getByRole('button', { name: 'Chercher sur Wikipédia' }).click(); await page.waitForSelector('.completer__resultats li'); }],
     ['Compléter · fiche remplie', async () => { await page.locator('.completer__resultats li button').first().click(); await page.waitForSelector('.completer [role=status]:has-text("Fiche remplie")'); }],
     ['Compléter · jaquettes', async () => { await page.getByRole('button', { name: 'Chercher une jaquette' }).click(); await page.waitForSelector('.completer__resultats li'); await page.locator('.completer__resultats li button').first().click(); await page.waitForSelector('.completer__grille'); }],
+    // Les jaquettes de SteamGridDB s'ouvrent dans une petite feuille par-dessus le formulaire ; un tap sur une jaquette la choisit et referme la feuille.
+    ['Compléter · feuille des jaquettes', async () => {
+      const m = await page.evaluate(() => {
+        const ouverts = [...document.querySelectorAll('dialog.feuille[open]')];
+        const grille = document.querySelector('.completer__grilles');
+        const g = grille ? grille.closest('dialog') : null;
+        const gauches = [...document.querySelectorAll('.completer__grille')].map((x) => Math.round(x.getBoundingClientRect().left));
+        return { ouverts: ouverts.length, grilleDansLaDerniere: !!g && g === ouverts[ouverts.length - 1], colonnes: new Set(gauches).size };
+      });
+      const ou = `${taille} ${theme} · Compléter · feuille des jaquettes`;
+      if (m.ouverts !== 2) signaler(ou, `${m.ouverts} feuille(s) ouverte(s) (attendu : le formulaire et la feuille des jaquettes)`, []);
+      if (!m.grilleDansLaDerniere) signaler(ou, 'la grille des jaquettes n\'est pas dans la feuille ouverte par-dessus le formulaire', []);
+      if (m.colonnes < 2) signaler(ou, `${m.colonnes} colonne(s) de jaquettes (attendu : 2 au moins)`, []);
+    }],
+    ['Compléter · jaquette choisie', async () => {
+      await page.locator('.completer__grille').first().click();
+      await page.waitForFunction(() => document.querySelectorAll('dialog.feuille[open]').length === 1, null, { timeout: 3000 }).catch(() => {});
+      const m = await page.evaluate(() => ({ ouverts: document.querySelectorAll('dialog.feuille[open]').length, adresse: document.querySelector('#edition-panneau-infos input[type=url]')?.value ?? '' }));
+      const ou = `${taille} ${theme} · Compléter · jaquette choisie`;
+      if (m.ouverts !== 1) signaler(ou, `${m.ouverts} feuille(s) ouverte(s) après le choix (attendu : 1, le formulaire)`, []);
+      if (!m.adresse.startsWith('https://')) signaler(ou, `adresse de jaquette « ${m.adresse} » après le choix (attendu : une adresse https)`, []);
+    }],
+    ['Compléter · Échap ferme la feuille seule', async () => {
+      await page.getByRole('button', { name: 'Chercher une jaquette' }).click();
+      await page.waitForSelector('.completer__resultats li');
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(200);
+      const ouverts = await page.evaluate(() => document.querySelectorAll('dialog.feuille[open]').length);
+      if (ouverts !== 1) signaler(`${taille} ${theme} · Compléter · Échap ferme la feuille seule`, `${ouverts} feuille(s) ouverte(s) après Échap (attendu : 1, le formulaire reste ouvert)`, []);
+    }],
+    // Formulaire d'édition : trois onglets (Infos, Fiche, Sorties) et une barre d'actions fixe en pied de feuille, donc
+    // « Enregistrer » et « Annuler » restent à l'écran quel que soit l'onglet. Une erreur dans un onglet caché renvoie sur lui.
+    ['Édition · barre d\'actions', async () => {
+      await page.getByRole('tab', { name: 'Infos', exact: true }).click();
+      const m = await page.evaluate(() => {
+        const dansEcran = (nom) => { const b = [...document.querySelectorAll('.feuille[open] button')].find((x) => x.textContent.trim() === nom); if (!b) return false;
+          const r = b.getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.bottom <= window.innerHeight + 1; };
+        return { pied: !!document.querySelector('.feuille[open] .feuille__pied'), enregistrer: dansEcran('Enregistrer'), annuler: dansEcran('Annuler') };
+      });
+      const ou = `${taille} ${theme} · Édition · barre d'actions`;
+      if (!m.pied) signaler(ou, 'pas de barre d\'actions fixe (.feuille__pied) sous le formulaire', []);
+      if (!m.enregistrer || !m.annuler) signaler(ou, `« Enregistrer » ${m.enregistrer ? 'visible' : 'hors écran'}, « Annuler » ${m.annuler ? 'visible' : 'hors écran'} (attendu : les deux visibles sans défiler)`, []);
+    }],
+    ['Édition · aperçu de la jaquette', async () => {
+      await page.getByRole('tab', { name: 'Infos', exact: true }).click();
+      const m = await page.evaluate(() => { const i = document.querySelector('.feuille[open] .visuel img'); return { present: !!i, charge: !!i && i.complete && i.naturalWidth > 0, largeur: i ? Math.round(i.getBoundingClientRect().width) : 0 }; });
+      const ou = `${taille} ${theme} · Édition · aperçu de la jaquette`;
+      if (!m.present) signaler(ou, 'aucun aperçu de la jaquette à côté du champ d\'adresse', []);
+      else if (!m.charge) signaler(ou, 'l\'aperçu de la jaquette n\'est pas chargé', []);
+    }],
+    ['Édition · onglet Fiche', async () => {
+      await page.getByRole('tab', { name: 'Fiche', exact: true }).click();
+      await page.getByLabel('Description').waitFor({ state: 'visible', timeout: 3000 });
+    }],
+    ['Édition · onglet Sorties', async () => {
+      await page.getByRole('tab', { name: 'Sorties', exact: true }).click();
+      await page.getByRole('button', { name: 'Ajouter une console' }).waitFor({ state: 'visible', timeout: 3000 });
+    }],
+    ['Édition · erreur dans un autre onglet', async () => {
+      await page.getByRole('tab', { name: 'Infos', exact: true }).click();
+      // Par le panneau et non par le libellé : une fois l'erreur affichée, le message fait partie du libellé du champ.
+      const titre = page.locator('#edition-panneau-infos input[type=text]').first();
+      const valeur = await titre.inputValue();
+      await titre.fill('');
+      await page.getByRole('tab', { name: 'Sorties', exact: true }).click();
+      await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+      const ou = `${taille} ${theme} · Édition · erreur dans un autre onglet`;
+      const bascule = await page.getByRole('tab', { name: /^Infos/ }).getAttribute('aria-selected');
+      if (bascule !== 'true') signaler(ou, 'une erreur de titre n\'a pas renvoyé sur l\'onglet Infos', []);
+      const visible = await page.getByText('Écris le titre du jeu.').isVisible().catch(() => false);
+      if (!visible) signaler(ou, 'le message « Écris le titre du jeu. » n\'est pas visible après l\'enregistrement', []);
+      await titre.fill(valeur);
+    }],
     // Actualisation des dates : IGDB annonce un report d'Alpha Quest (PC, 2/6 → 15/7/2027). Le bilan doit le dire, la fiche
     // montrer « Reporté du … au … » ; puis, pour un jeu figé, la fiche montre la date d'IGDB et « Reprendre ». La liste de départ est remise.
     ['Actualiser · report', async () => {

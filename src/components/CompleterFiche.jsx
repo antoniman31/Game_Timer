@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import Feuille from './Feuille.jsx'
 import { chercherWikipedia, lireWikipedia, rechercherRawg, lireRawg, chercherJaquettes, lireJaquettes } from '../lib/api.js'
 
 const NOMS = { wikipedia: 'Wikipédia', rawg: 'RAWG', sgdb: 'SteamGridDB' }
@@ -14,6 +15,7 @@ export default function CompleterFiche({ titre, cleRawg, cleSgdb, relais, onChoi
   const [image, setImage] = useState(null)
   const [fait, setFait] = useState('')
   const [grilles, setGrilles] = useState([])
+  const [feuille, setFeuille] = useState(false) // la recherche de jaquettes vit dans une petite feuille par-dessus le formulaire
   const annulation = useRef(null)
 
   const demarrer = () => {
@@ -28,6 +30,7 @@ export default function CompleterFiche({ titre, cleRawg, cleSgdb, relais, onChoi
     const q = titre.trim()
     if (!q) { setSource(nom); setErreur('Écris d’abord le titre.'); return }
     setSource(nom); setEtat('cherche')
+    if (nom === 'sgdb') setFeuille(true)
     const signal = demarrer()
     try {
       const liste = nom === 'wikipedia' ? await chercherWikipedia(q, { signal })
@@ -36,6 +39,12 @@ export default function CompleterFiche({ titre, cleRawg, cleSgdb, relais, onChoi
       setResultats(liste.slice(0, 5)); setEtat('')
       if (!liste.length) setErreur(`Rien sur ${NOMS[nom]} pour « ${q} » : change de titre ou remplis à la main.`)
     } catch (e) { echec(e) }
+  }
+
+  // Fermer la feuille abandonne la recherche en cours ; l'adresse déjà choisie reste dans le formulaire.
+  const fermerFeuille = () => {
+    annulation.current?.abort()
+    setFeuille(false); setEtat(''); setErreur(''); setResultats([]); setGrilles([]); setFait('')
   }
 
   const choisir = async (r) => {
@@ -59,15 +68,10 @@ export default function CompleterFiche({ titre, cleRawg, cleSgdb, relais, onChoi
     } catch (e) { echec(e) }
   }
 
-  return (
-    <fieldset className="completer">
-      <legend>Compléter la fiche</legend>
-      <div className="choix">
-        <button type="button" className="bouton bouton--tonal" onClick={() => chercher('wikipedia')} disabled={etat !== ''}>Chercher sur Wikipédia</button>
-        {cleRawg && <button type="button" className="bouton bouton--tonal" onClick={() => chercher('rawg')} disabled={etat !== ''}>Chercher sur RAWG</button>}
-        {relais && <button type="button" className="bouton bouton--tonal" onClick={() => chercher('sgdb')} disabled={etat !== ''}>Chercher une jaquette</button>}
-      </div>
-      {!cleRawg && <p className="dim">Pour RAWG, ajoute ta clé dans Réglages.</p>}
+  const dansFeuille = feuille && source === 'sgdb'
+  // État, erreur, résultats et message de la recherche en cours : sous les boutons pour Wikipédia et RAWG, dans la feuille pour les jaquettes.
+  const suivi = (
+    <>
       {etat && <p className="dim" role="status">{etat === 'cherche' ? 'Recherche…' : 'Chargement de la fiche…'}</p>}
       {erreur && <p className="champ__erreur" role="alert">{erreur}</p>}
       {resultats.length > 0 && (
@@ -76,18 +80,37 @@ export default function CompleterFiche({ titre, cleRawg, cleSgdb, relais, onChoi
         </ul>
       )}
       {fait && <p className="dim" role="status">{fait}</p>}
-      {grilles.length > 0 && (
-        <ul className="completer__grilles" aria-label="Jaquettes SteamGridDB">
-          {grilles.map((g, i) => (
-            <li key={g.url}>
-              <button type="button" className="completer__grille" aria-label={`Utiliser la jaquette ${i + 1} sur ${grilles.length}`} onClick={() => { onChoisir(null, g.url); setGrilles([]); setFait('Jaquette choisie : enregistre pour la garder.') }}>
-                <img src={g.thumb} alt="" loading="lazy" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+    </>
+  )
+
+  return (
+    <fieldset className="completer">
+      <legend>Compléter la fiche</legend>
+      <div className="completer__actions">
+        <button type="button" className="bouton bouton--tonal" onClick={() => chercher('wikipedia')} disabled={etat !== ''} aria-label="Chercher sur Wikipédia">Wikipédia</button>
+        {cleRawg && <button type="button" className="bouton bouton--tonal" onClick={() => chercher('rawg')} disabled={etat !== ''} aria-label="Chercher sur RAWG">RAWG</button>}
+        {relais && <button type="button" className="bouton bouton--tonal" onClick={() => chercher('sgdb')} disabled={etat !== ''} aria-label="Chercher une jaquette">Jaquette</button>}
+      </div>
+      {!cleRawg && <p className="dim">Pour RAWG, ajoute ta clé dans Réglages.</p>}
+      {!dansFeuille && suivi}
       {image && <button type="button" className="bouton bouton--tonal" onClick={() => { onChoisir(null, image.url); setImage(null) }}>Utiliser l’image de {image.nom} comme jaquette</button>}
+      {dansFeuille && (
+        <Feuille libelle="Choisir une jaquette" onFermer={fermerFeuille}>
+          <h2>Choisir une jaquette</h2>
+          {suivi}
+          {grilles.length > 0 && (
+            <ul className="completer__grilles" aria-label="Jaquettes SteamGridDB">
+              {grilles.map((g, i) => (
+                <li key={g.url}>
+                  <button type="button" className="completer__grille" aria-label={`Utiliser la jaquette ${i + 1} sur ${grilles.length}`} onClick={() => { onChoisir(null, g.url); setGrilles([]); setFait('Jaquette choisie : enregistre pour la garder.'); setFeuille(false) }}>
+                    <img src={g.thumb} alt="" loading="lazy" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Feuille>
+      )}
     </fieldset>
   )
 }
