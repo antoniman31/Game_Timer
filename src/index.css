@@ -142,7 +142,6 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .am31__l { background: color-mix(in srgb, var(--am31-remplissage) 30%, white); -webkit-mask-image: url('/logo/am31-masque-reflets.png'); mask-image: url('/logo/am31-masque-reflets.png'); }
 
 @media (prefers-reduced-motion: reduce) {
-  .bouton--bascule__chevron { transition: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 
@@ -239,7 +238,6 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 
 /* Onglets, grille, fiche. */
 /* minmax(0, 1fr) : sans lui la colonne prend la largeur du contenu et pousse la page hors de l'écran (texte à 200 % ou zoom). */
-.barre-vue { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); margin-bottom: var(--e-3); }
 .grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-3); }
 @media (min-width: 600px) { .grille { grid-template-columns: repeat(3, minmax(0, 1fr)); } } /* le rail est là : trois colonnes, comme la maquette */
 /* Grille à 3 colonnes (« Grille 3 ») : une colonne de plus que l'autre grille, 4 quand le rail est là. Trois colonnes seulement si la liste a la place :
@@ -377,30 +375,10 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 /* Un lien qui a l'allure d'un bouton (le trailer s'ouvre hors de l'appli) : pas de soulignement, même zone tactile. */
 .bouton--lien { text-decoration: none; }
 .choix--segments .bouton--avec-icone { flex-direction: column; gap: 2px; line-height: 1.2; font-size: 0.875rem; }
-/* Wrap : à 200 % le bouton « Filtres » passe sous celui de l'affichage au lieu de pousser la page hors de l'écran. */
-.barre-vue__ligne { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
-.bouton--bascule { flex: 1 1 12rem; min-width: 0; display: flex; align-items: center; gap: var(--e-2); padding: 0 var(--e-4); text-align: left; }
-/* Le libellé retourne à la ligne plutôt que d'être coupé : « Affichage : … » cachait l'affichage courant, justement ce qu'il rappelle. */
-.bouton--bascule__texte { flex: 1; min-width: 0; overflow-wrap: break-word; }
-/* Zoom à 200 % sur un écran étroit : le mot « Affichage » ne tient plus à côté de l'icône et du chevron. Le mode courant (« Liste »)
-   est ce qu'il faut garder, l'étiquette seule saute. Requête de conteneur : le rem y suit la taille de texte de la page. */
-.barre-vue { container-type: inline-size; }
-@container (max-width: 9rem) {
-  .bouton--bascule__texte .dim { display: none; }
-}
-.bouton--bascule__chevron { display: grid; transition: transform 160ms; }
-.bouton--bascule[aria-expanded='true'] .bouton--bascule__chevron { transform: rotate(180deg); }
-/* Barre ouverte avec assez de place : les segments passent sur la ligne du filtre au lieu d'une 2e ligne (56 px de moins), et le bouton de repli se réduit
-   à son chevron, à l'extrémité (le mode courant est déjà marqué par les segments). Seuil : quatre segments en icône seule de 48 px + deux boutons de
-   48 px + deux écarts de 8 px = 304 px (la requête n'accepte pas `var()`, d'où la valeur écrite). En dessous (360 px, texte à 200 %), la barre
-   garde sa mise en page empilée d'avant : le bouton montre son texte et les segments passent sur leur ligne. */
-.barre-vue__ligne > #choix-affichage { flex: 1 1 100%; min-width: 0; order: 3; }
-@container (min-width: 304px) {
-  .barre-vue--ouverte #choix-affichage { flex: 1 1 calc(4 * var(--tap)); min-width: 0; order: 0; }
-  .barre-vue--ouverte .bouton--filtres { order: 1; margin-left: 0; }
-  .barre-vue--ouverte .bouton--bascule { order: 2; flex: none; width: var(--tap); padding: 0; justify-content: center; }
-  .barre-vue--ouverte .bouton--bascule__texte, .barre-vue--ouverte .bouton--bascule > svg { display: none; }
-}
+/* Barre d'affichage : les quatre icônes puis le filtre, toujours visibles, sur une ligne dès 360 px (quatre icônes de 48 px + le filtre de 48 px + un écart de 8 px
+   = 248 px pour 294 px de liste). `flex-wrap` : à 206 px ou à texte 200 %, le filtre passe sous les icônes au lieu de pousser la page hors de l'écran. */
+.barre-vue { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); margin-bottom: var(--e-3); }
+.barre-vue #choix-affichage { flex: 1 1 calc(4 * var(--tap)); min-width: 0; }
 .choix--segments[hidden] { display: none; }
 /* « Filtres » en icône seule sur la ligne de l'en-tête : avec son texte il passait sur une 2e ligne. La pastille de compte déborde du coin. */
 .bouton--filtres { position: relative; flex: none; margin-left: auto; }

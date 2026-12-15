@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AFFICHAGES, lireAffichage, ecrireAffichage, lireAffichageOuvert, ecrireAffichageOuvert, lireDerniereSauvegarde, ecrireDerniereSauvegarde, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, ecrireCleRawg, lireCleSgdb, ecrireCleSgdb, lireMachines, ecrireMachines, adresseRelaisValide, ecrireRelais, lireRelais, CLE_MACHINES } from './reglages.js';
+import { AFFICHAGES, lireAffichage, ecrireAffichage, lireDerniereSauvegarde, ecrireDerniereSauvegarde, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, ecrireCleRawg, lireCleSgdb, ecrireCleSgdb, lireMachines, ecrireMachines, adresseRelaisValide, ecrireRelais, lireRelais, CLE_MACHINES } from './reglages.js';
 import { MACHINES_DEFAUT } from './plateformes.js';
 
 const faux = (init = {}) => { const m = new Map(Object.entries(init)); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -107,15 +107,6 @@ test('affichage : la console n\'existe que dans « À venir », l\'agenda n\'exi
   assert.equal(lireAffichage('avenir', faux({ gt_affichage: 'mosaique' })), 'liste');
   assert.equal(lireAffichage('sortis', faux({ gt_affichage_sortis: 'console' })), 'grille');
   ecrireAffichage('avenir', 'inconnu', s); assert.equal(lireAffichage('avenir', s), 'liste');
-});
-
-test('bloc affichage : replié par défaut, ouvert mémorisé, valeur inconnue = replié', () => {
-  const s = faux();
-  assert.equal(lireAffichageOuvert(s), false);
-  ecrireAffichageOuvert(true, s); assert.equal(lireAffichageOuvert(s), true);
-  ecrireAffichageOuvert(false, s); assert.equal(s.getItem('gt_affichage_ouvert'), null);
-  assert.equal(lireAffichageOuvert(faux({ gt_affichage_ouvert: 'oui' })), false);
-  assert.equal(ecrireAffichageOuvert(true, { setItem() { throw new Error('x'); } }).ok, false);
 });
 
 test('dernière sauvegarde : un jour valide est mémorisé, tout le reste compte pour « jamais »', () => {

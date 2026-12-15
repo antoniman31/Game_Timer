@@ -108,3 +108,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 **Grille à 3 colonnes** (14/12/2026) : à regarder sur le S26 (412 px), en sombre et en clair, avec une vraie liste : les titres et le bandeau de date des cartes de 3 colonnes se lisent-ils ? Les deux icônes de grille (2×2 et 3×2) se distinguent-elles sans libellé ? La barre ouverte tient-elle sur une ligne (4 icônes, filtre, chevron) ?
 
 **Repères de période** (14/12/2026) : à regarder sur le S26 avec ta vraie liste : « Aujourd'hui / Cette semaine / mois » aident-ils à lire, ou la liste est-elle trop hachée ? Le seuil « Cette semaine » (1 à 7 jours) te convient-il ? Les dates vagues sous « Date à préciser » en fin de liste.
+
+**Barre d'affichage permanente** (15/12/2026) : à regarder sur le S26 (412 px et, si tu as un petit écran, 360 px) : les quatre icônes et le filtre tiennent-ils sur une ligne ? Sans le nom écrit du mode, reconnais-tu Liste, Grille 2, Grille 3 et Console au premier coup d'œil ?

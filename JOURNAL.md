@@ -629,3 +629,10 @@ Demandé par Antoni (maquettes D3, K2, S4 puis éphéméride, vieux papier, coin
 - `index.css` : `.periode` reprend le style h3 existant (capitales, atténué), un filet derrière, le nombre à droite ; aucune zone tactile.
 - Tests (vus échouer d'abord) : groupes, ordre conservé, liste vide, passages à l'heure d'été (28/3/2027) et d'hiver (31/10/2027) à 23 h 30 la veille ; contrôle `verif:ui` (repères attendus sur les données de test, absents en grille et dans Sortis, vu échouer sans le rendu).
 
+### Barre d'affichage permanente, sans repli — 15/12/2026
+- Demande d'Antoni (captures du S26) : supprimer le chevron et le bouton « Affichage : Liste », ne garder que les quatre boutons d'affichage en permanence plus le filtre. Cela annule son choix du 14/12 (« garder le repli »), il le sait : le plan et la contrepartie lui ont été donnés avant le code.
+- `App.jsx` : la barre est les quatre segments puis le bouton Filtres, sans état de repli. `index.css` : barre en `flex-wrap` (une ligne dès 360 px : quatre icônes de 48 px + le filtre + un écart de 8 px = 248 px pour 294 px de liste ; à 206 px le filtre passe sous les icônes), règles de la barre ouverte, du bouton et du chevron supprimées.
+- `reglages.js` : `lireAffichageOuvert`, `ecrireAffichageOuvert` et la clé `gt_affichage_ouvert` supprimées, avec leur test. Une clé déjà écrite dans un navigateur reste, inerte : rien ne la relit.
+- Contrepartie : le nom du mode courant n'est plus écrit, seule l'icône colorée le montre ; TalkBack lit toujours le nom (aria-label).
+- `verif:ui` : le contrôle « barre d'affichage » devient « icônes visibles sans rien toucher, aucun bouton de repli, icônes et filtre sur la même ligne dès 360 px » (vu échouer sur l'ancien code) ; l'étape « replié » et l'aide `regler` disparaissent.
+
