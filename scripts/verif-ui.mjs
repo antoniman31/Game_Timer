@@ -519,6 +519,27 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     // Troisième carte du héros : sa hauteur diffère de la première, la piste doit la suivre.
     ['À venir · héros, 3e carte', async () => { await mode('Liste')(); const suivante = page.getByRole('button', { name: /^Sortie suivante/ }); await suivante.click(); await page.waitForTimeout(500); await suivante.click(); await page.waitForTimeout(500); }],
     ['Filtres', async () => { await fermerTout(); await mode('Liste')(); await page.getByRole('button', { name: /^Filtres/ }).click(); }],
+    // Une fenêtre ouverte (ici Filtres) fige la page derrière : sans cela, un glissement dans la fenêtre faisait défiler la liste en
+    // arrière-plan. On vérifie le verrou (`overflow` de <html>) et, si la page est assez haute pour défiler, qu'une molette sur la
+    // fenêtre ne la déplace pas ; puis, fenêtre fermée, que la page redevient libre.
+    ['Fenêtre ouverte · page figée', async () => {
+      const m = await page.evaluate(() => ({ overflow: getComputedStyle(document.documentElement).overflowY, defile: document.documentElement.scrollHeight > window.innerHeight + 60 }));
+      const ou = `${taille} ${theme} · Fenêtre ouverte · page figée`;
+      if (m.overflow !== 'hidden') signaler(ou, `<html> en overflow-y ${m.overflow} avec une fenêtre ouverte (attendu : hidden, la page derrière ne doit pas défiler)`, []);
+      if (m.defile) {
+        const avant = await page.evaluate(() => window.scrollY);
+        await page.mouse.move(Math.round(page.viewportSize().width / 2), Math.round(page.viewportSize().height - 40));
+        await page.mouse.wheel(0, 400); await page.waitForTimeout(250);
+        const apres = await page.evaluate(() => window.scrollY);
+        if (apres !== avant) signaler(ou, `la page derrière a défilé de ${apres - avant} px sous la molette (fenêtre ouverte)`, []);
+      }
+    }],
+    ['Fenêtre fermée · page libre', async () => {
+      await fermerTout();
+      const o = await page.evaluate(() => getComputedStyle(document.documentElement).overflowY);
+      if (o === 'hidden') signaler(`${taille} ${theme} · Fenêtre fermée · page libre`, '<html> reste en overflow-y hidden après la fermeture de la fenêtre (la page ne défilerait plus)', []);
+      await page.getByRole('button', { name: /^Filtres/ }).click();
+    }],
     ['Recherche', async () => { await fermerTout(); await page.getByRole('button', { name: 'Ajouter un jeu' }).click(); }],
     ['Recherche · à la main', async () => { await page.getByRole('radio', { name: 'À la main', exact: true }).click(); }],
     ['Fiche d\'un jeu', async () => { await fermerTout(); await mode('Liste')(); await page.locator('.hero__titre').first().click(); }],

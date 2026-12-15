@@ -82,6 +82,13 @@
 * { box-sizing: border-box; }
 /* contain : tirer vers le bas en haut de page ne recharge pas la PWA installée (MDN : overscroll-behavior retire le « pull to refresh »). */
 html { background: var(--bg); overscroll-behavior-y: contain; }
+/* Une fenêtre ouverte (fiche, feuille, filtres, recherche) fige la page derrière : sans cela, un glissement dans la fenêtre ou sur le fond
+   grisé faisait défiler la liste en arrière-plan (mesuré : 400 px sous une molette). `contain` sur tout ce qui est dans une fenêtre arrête
+   aussi le chaînage de défilement en bout de course. Pas de `scrollbar-gutter` : essayé, il réservait la place de la barre même masquée
+   et rétrécissait la barre du bas de la largeur d'une barre ; sur PC la page derrière s'élargit donc de la barre à l'ouverture, sous le
+   fond grisé (non regardé sur le PC). */
+html:has(dialog[open]) { overflow: hidden; }
+dialog[open], dialog[open] * { overscroll-behavior: contain; }
 body {
   margin: 0; min-height: 100dvh; background: var(--bg); color: var(--text);
   font-family: var(--police); font-size: 0.9375rem; line-height: 1.5;
