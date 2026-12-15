@@ -363,6 +363,26 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     else if (!m.famille.includes('Pixelify Sans')) signaler(`${taille} ${theme} · ${etape}`, `titre d'en-tête en ${m.famille} (attendu : Pixelify Sans)`, []);
     else if (!m.chargee) signaler(`${taille} ${theme} · ${etape}`, 'police Pixelify Sans non chargée', []);
   };
+  // Fonds des paliers (languette de la liste, bandeau de la grille) : les mêmes couleurs vives dans les deux thèmes, texte noir dessus.
+  // Avant, le thème clair assombrissait les fonds (orange de J-1 devenu rouille) avec du texte blanc : un palier ne se reconnaissait plus
+  // d'un thème à l'autre. Mesuré sur les couleurs calculées ; les valeurs attendues sont les teintes du thème sombre.
+  const fondsPaliers = async (etape, sel) => {
+    const attendu = { mois: '#8c9aa6', semaine: '#e6b422', jours: '#f59a2b', heures: '#f2703a', minutes: '#ef4565', sorti: '#22c55e' };
+    const m = await page.evaluate((selecteur) => {
+      const rgb = (c) => { const n = c.match(/-?[\d.]+/g).map(Number); return c.startsWith('color(') ? n.slice(0, 3).map((v) => Math.round(v * 255)) : n.slice(0, 3); };
+      const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+      return [...document.querySelectorAll(selecteur)].map((e) => { const st = getComputedStyle(e); const fond = rgb(st.backgroundColor), texte = rgb(st.color);
+        return { palier: [...e.classList].find((c) => c.startsWith('palier--'))?.slice(8) || '', fond, contraste: ratio(fond, texte) }; });
+    }, sel);
+    const ou = `${taille} ${theme} · ${etape}`;
+    if (!m.length) { signaler(ou, `aucun palier mesuré (${sel})`, []); return; }
+    const hex = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+    const faux = m.filter((x) => attendu[x.palier] && hex(x.fond) !== attendu[x.palier]);
+    if (faux.length) signaler(ou, `fond de palier différent du thème sombre : ${[...new Set(faux.map((x) => `${x.palier} ${hex(x.fond)} (attendu ${attendu[x.palier]})`))].join(', ')}`, []);
+    const faibles = m.filter((x) => x.contraste < 4.5);
+    if (faibles.length) signaler(ou, `texte de palier sous 4,5:1 : ${[...new Set(faibles.map((x) => `${x.palier} ${x.contraste.toFixed(2)}:1`))].join(', ')}`, []);
+  };
   const exigerAucun = async (etape, sel) => { const n = await page.locator(sel).count(); if (n) signaler(`${taille} ${theme} · ${etape}`, `${n} élément(s) ${sel} alors qu'il ne devrait y en avoir aucun`, []); };
   const exigerAuMoins = async (etape, sel) => { if (!(await page.locator(sel).count())) signaler(`${taille} ${theme} · ${etape}`, `aucun élément ${sel}`, []); };
   const modeSortis = (m, attendus) => async () => {
@@ -385,6 +405,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await mode('Liste')();
       await exigerTextes('À venir · liste', '.liste .ligne-jeu__jalon', ['J-1', 'J-27', 'J-72', 'JOUR J', 'SEPT.', 'T4', '2028', 'TBD']);
       await exigerAucun('À venir · liste', '.liste .ligne-jeu .compteur');
+      await fondsPaliers('À venir · liste', '.liste .ligne-jeu__jalon[class*="palier--"]');
       await jaquetteDeLigne('À venir · liste');
       await jaquetteDuHero('À venir · liste');
       await logoEntete('À venir · liste');
@@ -507,6 +528,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await mode('Grille 2')();
       await exigerTextes('À venir · grille', '.grille__bandeau b', ['J-1', 'J-27', 'J-72', 'JOUR J', 'Septembre 2027', 'T4 2027', '2028', 'TBD']);
       await exigerAuMoins('À venir · grille', '.grille__sortie .compteur');
+      await fondsPaliers('À venir · grille', '.grille__bandeau[class*="palier--"]');
       await exigerTextes('À venir · grille', '.grille__signe', ['+15 j', 'vague']);
     }],
     // Repères de période de la liste « À venir » triée par date (horloge du 1/6/2027) : un titre h3 par groupe, avec le nombre de jeux. Aucun dans la grille.

@@ -727,3 +727,8 @@ Audit de design du 15/12/2026, point 6 : l'en-tête changeait d'un écran à l'a
 - `App.jsx` : le bloc d'actions s'affiche sur « À venir » ou dès que la liste n'est pas vide ; Actualiser s'affiche quand la liste n'est pas vide (comme avant), « Ajouter un jeu » seulement sur « À venir ».
 - `verif:ui` : l'étape « Réglages · en-tête » (un Actualiser, pas de « + ») est vue échouer d'abord ; un contrôle « liste vide » exige que « Ajouter un jeu » reste dans l'en-tête quand la liste est vide (c'est le seul moyen d'ajouter le premier jeu) et qu'Actualiser n'y soit pas : vu échouer sur une première version du changement qui retirait le « + » d'une liste vide.
 
+### Rampe des paliers identique dans les deux thèmes — 15/12/2026
+
+Audit de design du 15/12/2026, point 5 : en clair, la languette « J-1 » et les bandeaux de la grille prenaient des fonds assombris (orange devenu rouille) avec du texte blanc, si bien qu'un palier ne se reconnaissait plus d'un thème à l'autre. Choix d'Antoni : mêmes fonds vifs dans les deux thèmes, texte noir dessus.
+- `index.css` : nouveaux jetons `--p-fond-*` (valeurs du thème sombre, définis une fois, donc partagés) et `--sur-palier` (#05080a) ; `.palier--*` pose `--c` depuis ces jetons ; `.ligne-jeu__jalon` et `.grille__bandeau` prennent `--sur-palier`. Les jetons `--p-*` restent la couleur du texte des compteurs, des tuiles et du jour du héros (assombris en clair).
+- `verif:ui` : `fondsPaliers` compare le fond calculé de chaque languette et bandeau aux teintes attendues et exige 4,5:1 pour le texte ; vu échouer d'abord en clair (sorti, heures, semaine, mois) sur l'ancien CSS.

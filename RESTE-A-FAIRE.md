@@ -32,7 +32,8 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 - **Données de `verif:ui`** : « Bravo Racing » porte la plateforme `Xbox Series X|S`, qui n'est pas une clé valide (`Xbox Series`) ;
   il n'apparaît donc jamais dans les mesures. Écart repéré le 12/12/2026, pas corrigé (une PR, un sujet).
 - **Contraste des compteurs en clair** : la spec prévoit un trait de contour de 1,5 px sur les chiffres colorés ; il ne se mesure pas
-  avec l'outil du dépôt, donc le thème clair utilise des couleurs de palier assombries (4,5:1 mesuré à la main).
+  avec l'outil du dépôt, donc le thème clair utilise des couleurs de palier assombries (4,5:1 mesuré à la main) pour le texte coloré des
+  compteurs ; les fonds des languettes et bandeaux, eux, sont les mêmes qu'en sombre depuis le 15/12/2026.
 - **Horloge** : « carte visible » est approché par « carte de la liste » (la page n'a qu'une horloge ; l'IntersectionObserver ne sert
   qu'à la barre réduite du héros).
 - **Jeux modifiés** : un jeu IGDB dont les dates ont été corrigées à la main garde ses dates (le cron ne le relit plus) ; sa fiche
