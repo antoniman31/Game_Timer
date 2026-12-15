@@ -129,3 +129,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 
 **Jaquette de la fiche à 128 px** (15/12/2026) : à regarder sur le S26, en sombre et en clair : l'affiche reste-t-elle assez grande pour reconnaître le jeu ? Le contenu de l'onglet remonte-t-il assez ? Le fond presque net et le bloc tonal du titre sont inchangés.
 
+**Actualiser dans Réglages** (15/12/2026) : à regarder sur le S26 : le bouton est-il à la même place sur À venir, Sortis et Réglages ? Un tap dans Réglages relit-il bien les dates (par exemple après avoir saisi une clé) ?
+
