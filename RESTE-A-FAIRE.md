@@ -117,3 +117,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 
 **Réglages : bandeau, icônes, vignettes** (15/12/2026) : à regarder sur le S26, en sombre et en clair : les icônes de groupe et leur badge se lisent-ils ? Un tap sur une ligne du bandeau ouvre-t-il le bon groupe et le fait-il défiler jusqu'à lui ? Les trois vignettes de thème se touchent-elles bien et montrent-elles bien le choix en cours ?
 
+**Mes machines en cartes** (15/12/2026) : à regarder sur le S26, en sombre et en clair : les deux colonnes se touchent-elles bien ? Le liseré de couleur se voit-il assez sur le fond sombre (PS4 et Xbox One sont des teintes foncées) ? Désactiver la dernière console suivie est-il toujours refusé avec le message « La dernière reste activée » ?
+

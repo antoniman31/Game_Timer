@@ -6,12 +6,11 @@ import Segments from './Segments.jsx'
 import Vignettes from './Vignettes.jsx'
 import Icone from './Icone.jsx'
 import Groupe from './Groupe.jsx'
-import Pastille from './Pastille.jsx'
 import { GROUPES, NOMS, ICONES, resumerGroupes, groupeInitial, basculerGroupe, alertesReglages } from '../lib/groupes-reglages.js'
 import { etatSauvegarde } from '../lib/sauvegarde.js'
 import { versionTexte } from '../lib/mention.js'
 import { CHOIX } from '../lib/theme.js'
-import { CLES } from '../lib/plateformes.js'
+import { CLES, couleurDe } from '../lib/plateformes.js'
 import { ecrireRelais, ecrireCleRawg, ecrireCleSgdb } from '../lib/reglages.js'
 import { testerCleRawg, testerCleSgdb } from '../lib/api.js'
 import { genererCode, normaliserCode } from '../lib/synchro.js'
@@ -107,14 +106,14 @@ export default function Reglages({ groupeAOuvrir, choixTheme, onTheme, machines,
     machines: (
       <>
         <p className="dim" id="t-machines">Consoles suivies (au moins une).</p>
-        <div className="interrupteurs">
+        <div className="cartes-machines">
           {CLES.map((cle) => {
             const active = machines.includes(cle)
             const derniere = active && unique
             return (
-              <button key={cle} type="button" role="switch" className="interrupteur-ligne" aria-checked={active} aria-disabled={derniere} aria-label={cle} onClick={() => !derniere && onMachines(active ? machines.filter((m) => m !== cle) : [...machines, cle])}>
-                <Pastille cle={cle} />
-                <span className="interrupteur" aria-hidden="true" />
+              <button key={cle} type="button" role="switch" className="carte-machine" style={{ '--console': couleurDe(cle) }} aria-checked={active} aria-disabled={derniere} aria-label={cle} onClick={() => !derniere && onMachines(active ? machines.filter((m) => m !== cle) : [...machines, cle])}>
+                <span className="carte-machine__nom">{cle}</span>
+                <span className="carte-machine__coche" aria-hidden="true">{active && <Icone nom="coche" />}</span>
               </button>
             )
           })}
