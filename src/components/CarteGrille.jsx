@@ -9,7 +9,7 @@ import { detailReport, signeReport } from '../lib/actualiser.js'
 // « J-46 » + date courte pour une sortie à venir, plein vert « SORTI » + date courte pour une sortie passée, pointillé « Mars 2027 » pour
 // une date vague, hachuré « TBD » sans date ; puis le titre, avec « +N consoles » et, pour une sortie à venir seulement, le compte à
 // rebours exact. Toute la carte est UN bouton qui ouvre la fiche (son nom accessible est celui de l'`aria-label`).
-export default function CarteGrille({ jeu, machines, region, filtre, maintenant, onOuvrir }) {
+export default function CarteGrille({ jeu, machines, region, filtre, maintenant, onOuvrir, dense = false }) {
   const lignes = lignesJeu(jeu, machines, { preferMonde: region === 'monde', filtre })
   const aujourdhui = aujourdhuiParis(maintenant)
   const proche = lignes.find((l) => aCompteARebours(l) && l.date >= aujourdhui) || lignes[0]
@@ -39,7 +39,7 @@ export default function CarteGrille({ jeu, machines, region, filtre, maintenant,
         {proche ? (
           <span className="grille__sortie">
             {suite && <span>{suite}</span>}
-            {repere && <Compteur iso={proche.date} maintenant={maintenant} />}
+            {repere && <Compteur iso={proche.date} maintenant={maintenant} sansSecondes={dense} />}
           </span>
         ) : <span className="dim">Aucune sortie sur tes machines</span>}
       </button>

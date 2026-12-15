@@ -390,7 +390,7 @@ export default function App() {
                     ...g.jeux.map((jeu) => <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onOuvrir={setOuvert} />),
                   ])
                   : visibles.map((jeu) => (enGrille
-                    ? <CarteGrille key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onOuvrir={setOuvert} />
+                    ? <CarteGrille key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onOuvrir={setOuvert} dense={mode === 'grille3'} />
                     : <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onOuvrir={setOuvert} />))}
               </ul>
             )}

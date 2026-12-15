@@ -1,8 +1,8 @@
 import { compteur, unites } from '../lib/dates.js'
 
 // Compte à rebours à unités progressives ; la couleur dépend du palier (jetons --p-*), jamais d'une valeur écrite ici.
-export function Compteur({ iso, maintenant }) {
-  const c = compteur(iso, maintenant)
+export function Compteur({ iso, maintenant, sansSecondes = false }) {
+  const c = compteur(iso, maintenant, { sansSecondes })
   return <span className={`compteur compteur--${c.palier}`}>{c.texte}</span>
 }
 

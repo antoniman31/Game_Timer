@@ -285,3 +285,15 @@ test('joursEntre compte des jours civils, sans glisser les nuits de changement d
   assert.equal(joursEntre('2027-03-27', '2027-03-29'), 2); // nuit du passage à l'heure d'été (28/3/2027, 23 h dans la journée)
   assert.equal(joursEntre('2027-10-30', '2027-11-01'), 2); // nuit du passage à l'heure d'hiver (31/10/2027, 25 h dans la journée)
 });
+
+test('compteur sans secondes (grille à 3 colonnes) : mêmes paliers, jamais de « s »', () => {
+  const sans = (ms) => compteur(cible, avant(ms), { sansSecondes: true });
+  assert.equal(sans(12 * J + 4 * H).texte, '12 j 4 h', 'sans effet hors du dernier jour');
+  assert.equal(sans(3 * H + 20 * 60000 + 7000).texte, '3 h 20 min');
+  assert.equal(sans(3 * H + 20 * 60000 + 7000).palier, 'heures', 'le palier ne change pas');
+  assert.equal(sans(3 * H + 20 * 60000 + 7000).secondes, false);
+  assert.equal(sans(42 * 60000 + 9000).texte, '42 min');
+  assert.equal(sans(30000).texte, '< 1 min', 'moins d\'une minute : pas « 0 min »');
+  assert.equal(compteur(cible, avant(30000)).texte, '00 min 30 s'.replace('00 min', '0 min'), 'avec secondes : inchangé');
+});
+
