@@ -3,9 +3,11 @@ import Signature from './Signature.jsx'
 import MiseAJour from './MiseAJour.jsx'
 import Sauvegarde from './Sauvegarde.jsx'
 import Segments from './Segments.jsx'
+import Vignettes from './Vignettes.jsx'
+import Icone from './Icone.jsx'
 import Groupe from './Groupe.jsx'
 import Pastille from './Pastille.jsx'
-import { GROUPES, NOMS, resumerGroupes, groupeInitial, basculerGroupe } from '../lib/groupes-reglages.js'
+import { GROUPES, NOMS, ICONES, resumerGroupes, groupeInitial, basculerGroupe, alertesReglages } from '../lib/groupes-reglages.js'
 import { etatSauvegarde } from '../lib/sauvegarde.js'
 import { versionTexte } from '../lib/mention.js'
 import { CHOIX } from '../lib/theme.js'
@@ -37,6 +39,9 @@ export default function Reglages({ groupeAOuvrir, choixTheme, onTheme, machines,
   })
   const [ouvert, setOuvert] = useState(() => groupeInitial(groupeAOuvrir))
   const basculer = (g) => setOuvert((o) => basculerGroupe(o, g))
+  // Une ligne du bandeau ouvre son groupe (jamais de bascule : un second tap ne le referme pas) et y met le focus, qui fait aussi défiler.
+  const aller = (g) => { setOuvert(g); requestAnimationFrame(() => document.getElementById(`bouton-groupe-${g}`)?.focus()) }
+  const alertes = alertesReglages(resumes)
 
   const generer = () => {
     const r = onCode(genererCode())
@@ -83,7 +88,7 @@ export default function Reglages({ groupeAOuvrir, choixTheme, onTheme, machines,
     try { await testerCleSgdb(relais, cleJaquettes.trim()); setRetourSgdb('SteamGridDB accepte cette clé.') } catch (e) { setRetourSgdb(e.message) }
   }
 
-  const groupe = (g, contenu) => <Groupe key={g} id={g} nom={NOMS[g]} resume={resumes[g]} ouvert={ouvert === g} onBasculer={() => basculer(g)}>{contenu}</Groupe>
+  const groupe = (g, contenu) => <Groupe key={g} id={g} nom={NOMS[g]} icone={ICONES[g]} resume={resumes[g]} ouvert={ouvert === g} onBasculer={() => basculer(g)}>{contenu}</Groupe>
   const unique = machines.length === 1 // une machine reste toujours active : sans machine, plus aucun jeu ne serait suivi
 
   const contenus = {
@@ -91,7 +96,7 @@ export default function Reglages({ groupeAOuvrir, choixTheme, onTheme, machines,
       <>
         <div className="reglage">
           <p className="reglage__nom" id="t-theme">Thème</p>
-          <Segments nom="Thème" valeur={choixTheme} options={CHOIX.map((c) => ({ valeur: c, libelle: LIBELLE[c] }))} onChoisir={onTheme} />
+          <Vignettes nom="Thème" valeur={choixTheme} options={CHOIX.map((c) => ({ valeur: c, libelle: LIBELLE[c], apercu: c }))} onChoisir={onTheme} />
         </div>
         <div className="reglage">
           <p className="reglage__nom" id="t-region">Région prioritaire</p>
@@ -185,6 +190,14 @@ export default function Reglages({ groupeAOuvrir, choixTheme, onTheme, machines,
   return (
     <section className="reglages" aria-labelledby="t-reglages">
       <h2 id="t-reglages">Réglages</h2>
+      {alertes.length > 0 && (
+        <div className="statut" role="status">
+          <p className="statut__titre"><Icone nom="avertissement" /><b>{alertes.length === 1 ? '1 point à regarder' : `${alertes.length} points à regarder`}</b></p>
+          <ul className="statut__liste">
+            {alertes.map((a) => <li key={a.id}><button type="button" onClick={() => aller(a.id)}><span>{a.nom} : {a.texte}</span><Icone nom="suivant" /></button></li>)}
+          </ul>
+        </div>
+      )}
       {GROUPES.map((g) => groupe(g, contenus[g]))}
     </section>
   )

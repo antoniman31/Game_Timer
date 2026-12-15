@@ -1,6 +1,8 @@
 // Réglages en cartes repliables : le résumé et l'état de chaque groupe, et ceux qui s'ouvrent d'office. Logique pure.
 // Un état n'est jamais porté par la couleur seule : le texte du résumé dit lui-même le problème (« Webhook refusé »).
 export const GROUPES = ['apparence', 'machines', 'discord', 'donnees', 'sauvegarde', 'apropos'];
+// Une icône Material Symbols par groupe (voir Icone.jsx) : un repère, jamais le seul porteur du sens (le nom du groupe est écrit).
+export const ICONES = { apparence: 'palette', machines: 'console', discord: 'notification', donnees: 'donnees', sauvegarde: 'sauvegarde', apropos: 'info' };
 export const NOMS = { apparence: 'Apparence', machines: 'Mes machines', discord: 'Discord et relais', donnees: 'Sources de données', sauvegarde: 'Sauvegarde', apropos: 'À propos' };
 
 const jourFr = (jour) => jour.split('-').reverse().join('/');
@@ -38,6 +40,10 @@ export function resumerGroupes({ libelleTheme, region, machines, relais, code, s
     apropos: { etat: 'ok', texte: version || 'Version inconnue' },
   };
 }
+
+// Bandeau de statut : une ligne par groupe EN ALERTE, dans l'ordre des groupes. « neutre » (pas encore configuré, facultatif) n'en est
+// jamais une : le bandeau ne dit que ce qui est cassé ou en retard, et n'existe pas quand tout va bien.
+export const alertesReglages = (resumes) => GROUPES.filter((g) => resumes[g]?.etat === 'alerte').map((id) => ({ id, nom: NOMS[id], texte: resumes[id].texte }));
 
 // Réglages est un accordéon : un seul groupe ouvert à la fois, et à chaque arrivée dans l'écran seul « Apparence » l'est (demande d'Antoni,
 // 14/12/2026). Une alerte ne rouvre donc plus son groupe de force : le point d'état et le résumé de la carte repliée la montrent.

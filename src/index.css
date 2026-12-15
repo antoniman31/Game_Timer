@@ -363,7 +363,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
    teinté, disparaît. Un trait de couleur système (Highlight, jamais écrasée) le rend de nouveau visible. */
 @media (forced-colors: active) {
   .onglet[aria-selected='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
-  .segment[aria-checked='true'], .interrupteur-ligne[aria-checked='true'], .carte-sortie[aria-checked='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .segment[aria-checked='true'], .vignette[aria-checked='true'], .interrupteur-ligne[aria-checked='true'], .carte-sortie[aria-checked='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
   .bouton[aria-pressed='true'], .nav__item[aria-current='page'] .nav__icone { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 
@@ -619,12 +619,54 @@ input[type='file'] { font-size: 1rem; }
 .groupe__nom { font-weight: 700; }
 .groupe__resume { color: var(--dim); font-size: 0.875rem; overflow-wrap: anywhere; }
 .groupe[data-etat='alerte'] .groupe__resume { color: var(--text); font-weight: 700; }
-.groupe__point { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--bordure-champ); }
-.groupe[data-etat='ok'] .groupe__point { background: var(--ok); }
-.groupe[data-etat='alerte'] .groupe__point { background: var(--avert); }
+.groupe__icone { position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-m); background: var(--accent-conteneur); color: var(--sur-accent-conteneur); }
+.groupe[data-etat='neutre'] .groupe__icone { background: var(--line); color: var(--text); }
+/* Badge d'état sur l'icône : décoratif, l'état est aussi dit en texte (résumé, « Alerte : »). Le liseré a la couleur de la carte. */
+.groupe__badge { position: absolute; right: -3px; top: -3px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--panel); background: var(--bordure-champ); }
+.groupe[data-etat='ok'] .groupe__badge { background: var(--ok); }
+.groupe[data-etat='alerte'] .groupe__badge { background: var(--avert); }
 .groupe__chevron { flex: none; display: grid; transition: transform 160ms; }
 .groupe__bouton[aria-expanded='true'] .groupe__chevron { transform: rotate(180deg); }
 .groupe__corps { padding: 0 var(--e-4) var(--e-4); }
+
+/* Bandeau de statut : n'existe que s'il y a une alerte ; une ligne par groupe en alerte, qui ouvre ce groupe. */
+.reglages { container-type: inline-size; }
+.statut { margin-bottom: var(--e-3); background: var(--elevated); border: 1px solid var(--bordure-champ); border-left: 4px solid var(--avert); border-radius: var(--r-l); overflow: hidden; }
+.statut__titre { display: flex; align-items: center; gap: var(--e-2); margin: 0; padding: var(--e-3) var(--e-4); }
+.statut__titre svg { flex: none; color: var(--avert); }
+.statut__liste { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.statut__liste li + li { border-top: 1px solid var(--line); }
+.statut__liste button { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); width: 100%; min-height: var(--tap); padding: var(--e-2) var(--e-4); font: inherit; font-size: 0.875rem; color: var(--text); text-align: left; background: none; border: 0; cursor: pointer; overflow-wrap: anywhere; }
+.statut__liste button svg { flex: none; }
+
+/* Thème en vignettes : trois vraies cases radio. Les couleurs de l'aperçu sont celles de chaque thème, quel que soit le thème actif,
+   donc des jetons à part, définis une fois (jamais redéfinis par thème). */
+:root {
+  --vignette-clair-fond: #f4f7fa; --vignette-clair-trait: #d7e1ea; --vignette-clair-accent: #1f5fd9;
+  --vignette-sombre-fond: #0a0d0f; --vignette-sombre-trait: #1e2730; --vignette-sombre-accent: #3380ff;
+}
+.vignettes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-2); }
+.vignette { display: grid; gap: var(--e-1); justify-items: center; align-content: center; min-height: var(--tap); padding: var(--e-2); font: inherit; color: var(--text); background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-m); cursor: pointer; min-width: 0; }
+.vignette:focus-visible { outline-offset: -3px; }
+.vignette[aria-checked='true'] { background: var(--accent-conteneur); color: var(--sur-accent-conteneur); font-weight: 700; outline: 2px solid var(--accent); outline-offset: -2px; }
+.vignette__apercu { display: grid; gap: 4px; width: 100%; padding: 8px; border-radius: var(--r-s); border: 1px solid var(--bordure-champ); }
+.vignette__apercu i { display: block; height: 6px; border-radius: 3px; }
+.vignette__apercu i:first-child { width: 70%; }
+.vignette__apercu--clair { background: var(--vignette-clair-fond); }
+.vignette__apercu--clair i { background: var(--vignette-clair-trait); }
+.vignette__apercu--clair i:first-child { background: var(--vignette-clair-accent); }
+.vignette__apercu--sombre { background: var(--vignette-sombre-fond); }
+.vignette__apercu--sombre i { background: var(--vignette-sombre-trait); }
+.vignette__apercu--sombre i:first-child { background: var(--vignette-sombre-accent); }
+.vignette__apercu--systeme { background: linear-gradient(90deg, var(--vignette-clair-fond) 50%, var(--vignette-sombre-fond) 50%); }
+.vignette__apercu--systeme i { background: var(--vignette-clair-trait); }
+.vignette__apercu--systeme i:first-child { background: var(--vignette-clair-accent); }
+/* Étroit : trois vignettes côte à côte se partageaient moins de 50 px chacune, « Système » ne tenait pas. Elles s'empilent, aperçu de 40 px à gauche (56 px ne laissait pas la place de « Système » à 206 px). */
+@container (max-width: 16rem) {
+  .vignettes { grid-template-columns: minmax(0, 1fr); }
+  .vignette { grid-template-columns: 40px minmax(0, 1fr); justify-items: start; align-items: center; gap: var(--e-2); text-align: left; }
+  .vignette__nom { min-width: 0; overflow-wrap: anywhere; }
+}
 .groupe__corps[hidden] { display: none; }
 .groupe__corps h4 { margin: var(--e-4) 0 var(--e-2); font-size: 1rem; }
 .groupe__corps h4:first-child { margin-top: 0; }
@@ -656,5 +698,5 @@ input[type='file'] { font-size: 1rem; }
 .interrupteur-ligne[aria-checked='true'] .interrupteur { background: var(--accent-fond); border-color: var(--accent-fond); }
 .interrupteur-ligne[aria-checked='true'] .interrupteur::after { background: var(--sur-accent-plein); transform: translateX(20px); }
 .interrupteur-ligne[aria-disabled='true'] { opacity: 0.6; cursor: not-allowed; }
-@media (hover: hover) { .groupe__bouton:hover, .segment:hover, .interrupteur-ligne:hover, .onglet:hover, .carte-sortie:hover, .jaquette--bouton:hover { box-shadow: inset 0 0 0 999px var(--survol); } }
-.groupe__bouton:active, .segment:active, .interrupteur-ligne:active, .onglet:active, .carte-sortie:active, .jaquette--bouton:active { box-shadow: inset 0 0 0 999px var(--appui); }
+@media (hover: hover) { .groupe__bouton:hover, .segment:hover, .vignette:hover, .interrupteur-ligne:hover, .onglet:hover, .carte-sortie:hover, .jaquette--bouton:hover { box-shadow: inset 0 0 0 999px var(--survol); } }
+.groupe__bouton:active, .segment:active, .vignette:active, .interrupteur-ligne:active, .onglet:active, .carte-sortie:active, .jaquette--bouton:active { box-shadow: inset 0 0 0 999px var(--appui); }
