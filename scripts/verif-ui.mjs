@@ -619,6 +619,49 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['Compléter · Wikipédia', async () => { await page.getByRole('button', { name: 'Chercher sur Wikipédia' }).click(); await page.waitForSelector('.completer__resultats li'); }],
     ['Compléter · fiche remplie', async () => { await page.locator('.completer__resultats li button').first().click(); await page.waitForSelector('.completer [role=status]:has-text("Fiche remplie")'); }],
     ['Compléter · jaquettes', async () => { await page.getByRole('button', { name: 'Chercher une jaquette' }).click(); await page.waitForSelector('.completer__resultats li'); await page.locator('.completer__resultats li button').first().click(); await page.waitForSelector('.completer__grille'); }],
+    // Formulaire d'édition : trois onglets (Infos, Fiche, Sorties) et une barre d'actions fixe en pied de feuille, donc
+    // « Enregistrer » et « Annuler » restent à l'écran quel que soit l'onglet. Une erreur dans un onglet caché renvoie sur lui.
+    ['Édition · barre d\'actions', async () => {
+      await page.getByRole('tab', { name: 'Infos', exact: true }).click();
+      const m = await page.evaluate(() => {
+        const dansEcran = (nom) => { const b = [...document.querySelectorAll('.feuille[open] button')].find((x) => x.textContent.trim() === nom); if (!b) return false;
+          const r = b.getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.bottom <= window.innerHeight + 1; };
+        return { pied: !!document.querySelector('.feuille[open] .feuille__pied'), enregistrer: dansEcran('Enregistrer'), annuler: dansEcran('Annuler') };
+      });
+      const ou = `${taille} ${theme} · Édition · barre d'actions`;
+      if (!m.pied) signaler(ou, 'pas de barre d\'actions fixe (.feuille__pied) sous le formulaire', []);
+      if (!m.enregistrer || !m.annuler) signaler(ou, `« Enregistrer » ${m.enregistrer ? 'visible' : 'hors écran'}, « Annuler » ${m.annuler ? 'visible' : 'hors écran'} (attendu : les deux visibles sans défiler)`, []);
+    }],
+    ['Édition · aperçu de la jaquette', async () => {
+      await page.getByRole('tab', { name: 'Infos', exact: true }).click();
+      const m = await page.evaluate(() => { const i = document.querySelector('.feuille[open] .visuel img'); return { present: !!i, charge: !!i && i.complete && i.naturalWidth > 0, largeur: i ? Math.round(i.getBoundingClientRect().width) : 0 }; });
+      const ou = `${taille} ${theme} · Édition · aperçu de la jaquette`;
+      if (!m.present) signaler(ou, 'aucun aperçu de la jaquette à côté du champ d\'adresse', []);
+      else if (!m.charge) signaler(ou, 'l\'aperçu de la jaquette n\'est pas chargé', []);
+    }],
+    ['Édition · onglet Fiche', async () => {
+      await page.getByRole('tab', { name: 'Fiche', exact: true }).click();
+      await page.getByLabel('Description').waitFor({ state: 'visible', timeout: 3000 });
+    }],
+    ['Édition · onglet Sorties', async () => {
+      await page.getByRole('tab', { name: 'Sorties', exact: true }).click();
+      await page.getByRole('button', { name: 'Ajouter une console' }).waitFor({ state: 'visible', timeout: 3000 });
+    }],
+    ['Édition · erreur dans un autre onglet', async () => {
+      await page.getByRole('tab', { name: 'Infos', exact: true }).click();
+      // Par le panneau et non par le libellé : une fois l'erreur affichée, le message fait partie du libellé du champ.
+      const titre = page.locator('#edition-panneau-infos input[type=text]').first();
+      const valeur = await titre.inputValue();
+      await titre.fill('');
+      await page.getByRole('tab', { name: 'Sorties', exact: true }).click();
+      await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+      const ou = `${taille} ${theme} · Édition · erreur dans un autre onglet`;
+      const bascule = await page.getByRole('tab', { name: /^Infos/ }).getAttribute('aria-selected');
+      if (bascule !== 'true') signaler(ou, 'une erreur de titre n\'a pas renvoyé sur l\'onglet Infos', []);
+      const visible = await page.getByText('Écris le titre du jeu.').isVisible().catch(() => false);
+      if (!visible) signaler(ou, 'le message « Écris le titre du jeu. » n\'est pas visible après l\'enregistrement', []);
+      await titre.fill(valeur);
+    }],
     // Actualisation des dates : IGDB annonce un report d'Alpha Quest (PC, 2/6 → 15/7/2027). Le bilan doit le dire, la fiche
     // montrer « Reporté du … au … » ; puis, pour un jeu figé, la fiche montre la date d'IGDB et « Reprendre ». La liste de départ est remise.
     ['Actualiser · report', async () => {

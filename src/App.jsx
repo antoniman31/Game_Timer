@@ -17,6 +17,7 @@ import { lireChoix, ecrireChoix, appliquerTheme } from './lib/theme.js'
 import { construireSauvegarde, nomFichier, fusionner, conserverAbimee, lireAbimee, oublierAbimee, alerteAbimee } from './lib/sauvegarde.js'
 import { lireListe, ecrireListe, ajouter, retirer, reinserer, modifierJeu, choisirConsolePrevue, cleJeu, pourRelais } from './lib/liste.js'
 import { brouillonVide, brouillonDepuisJeu, nouveauJeuManuel } from './lib/edition.js'
+import { jaquetteDe } from './lib/igdb.js'
 import { lireCode, ecrireCode, statutDepot } from './lib/synchro.js'
 import { fusionnerDates, reprendreIgdb, resumeMaj, doitActualiser, lireActualisation, ecrireActualisation, jourCourtParis } from './lib/actualiser.js'
 import { deposerListe, envoyerEssai, chargerJeuxParLots } from './lib/api.js'
@@ -410,7 +411,7 @@ export default function App() {
           onEnregistrer={ajouterManuel} onFermer={() => setFeuille(null)} />
       )}
       {edition && (
-        <EditionJeu key={cleJeu(edition)} libelle="Modifier la fiche" initial={brouillonDepuisJeu(edition)} machines={machines} cleRawg={cleRawg} cleSgdb={cleSgdb} relais={relais} aideJaquette={edition.source === 'manuel' ? '' : "facultatif, en https ; vide = la jaquette d'origine"}
+        <EditionJeu key={cleJeu(edition)} libelle="Modifier la fiche" initial={brouillonDepuisJeu(edition)} machines={machines} cleRawg={cleRawg} cleSgdb={cleSgdb} relais={relais} aideJaquette={edition.source === 'manuel' ? '' : "facultatif, en https ; vide = la jaquette d'origine"} apercu={jaquetteDe(edition, 'cover_big')}
           etiquette={edition.source === 'igdb' ? "Changer les dates fige le jeu : IGDB ne les écrase plus." : ''}
           onEnregistrer={enregistrerEdition} onFermer={() => setEdition(null)} />
       )}

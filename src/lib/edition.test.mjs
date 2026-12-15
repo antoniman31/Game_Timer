@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { brouillonVide, brouillonDepuisJeu, validerEdition, nouveauJeuManuel, ligneVide, brouillonModifie } from './edition.js';
+import { brouillonVide, brouillonDepuisJeu, validerEdition, nouveauJeuManuel, ligneVide, brouillonModifie, ONGLETS_EDITION, ongletDeErreur, ongletsEnErreur, premierOngletEnErreur } from './edition.js';
 import { texteDate } from './dates.js';
 import { validerEntree } from './liste.js';
 
@@ -102,3 +102,18 @@ test('un nouveau jeu manuel : source, identifiant unique même à la même milli
   assert.equal('fiche' in nouveauJeuManuel({ ...valeurs, fiche: null }, [], t), false, 'sans fiche, la clé n\'existe pas');
   assert.equal(nouveauJeuManuel(valeurs, [{ source: 'igdb', igdbId: t }], t).igdbId, t, 'un identifiant IGDB identique ne gêne pas : la source fait partie de la clé');
 });
+
+test('onglets du formulaire : chaque champ en erreur renvoie à son onglet, le premier onglet fautif est ouvert', () => {
+  assert.deepEqual(ONGLETS_EDITION.map(([cle]) => cle), ['infos', 'fiche', 'sorties']);
+  assert.equal(ongletDeErreur('titre'), 'infos');
+  assert.equal(ongletDeErreur('jaquette'), 'infos');
+  for (const c of ['description', 'developpeurs', 'editeurs', 'modes', 'serie']) assert.equal(ongletDeErreur(c), 'fiche', c);
+  assert.equal(ongletDeErreur('sorties'), 'sorties');
+  assert.equal(ongletDeErreur('sortie-0'), 'sorties');
+  assert.equal(ongletDeErreur('sortie-12'), 'sorties');
+  assert.deepEqual([...ongletsEnErreur({ serie: 'x', 'sortie-1': 'y' })].sort(), ['fiche', 'sorties']);
+  assert.equal(premierOngletEnErreur({ 'sortie-1': 'y', serie: 'x' }), 'fiche', 'l\'ordre des onglets décide, pas celui des erreurs');
+  assert.equal(premierOngletEnErreur({ titre: 'x', 'sortie-0': 'y' }), 'infos');
+  assert.equal(premierOngletEnErreur({}), null);
+});
+

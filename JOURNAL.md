@@ -636,3 +636,13 @@ Demandé par Antoni (maquettes D3, K2, S4 puis éphéméride, vieux papier, coin
 - Contrepartie : le nom du mode courant n'est plus écrit, seule l'icône colorée le montre ; TalkBack lit toujours le nom (aria-label).
 - `verif:ui` : le contrôle « barre d'affichage » devient « icônes visibles sans rien toucher, aucun bouton de repli, icônes et filtre sur la même ligne dès 360 px » (vu échouer sur l'ancien code) ; l'étape « replié » et l'aide `regler` disparaissent.
 
+### « Modifier la fiche » en onglets, barre d'actions fixe, aperçu de la jaquette — 15/12/2026
+
+Demande d'Antoni : refaire l'esthétique du formulaire, variante V2 (onglets) avec aperçu de la jaquette, après maquettes (le formulaire faisait 1 759 px de haut, « Enregistrer » au bout du défilement).
+- `EditionJeu.jsx` : onglets Infos / Fiche / Sorties (mêmes rôles ARIA et touches fléchées que la fiche, panneaux gardés montés donc rien ne se perd en changeant d'onglet) ; Description sur toute la largeur, développeur/éditeur et modes/série par deux (un par ligne sous 9 rem chacun) ; une carte par sortie (console et précision côte à côte, bouton icône « Retirer la sortie N » en Material Symbols `supprimer`, au lieu du texte « Retirer cette console »).
+- `Feuille.jsx` : nouvelle prop `pied` : barre d'actions en bas de la feuille, le contenu défile au-dessus.
+- `edition.js` : `ONGLETS_EDITION`, `ongletDeErreur`, `ongletsEnErreur`, `premierOngletEnErreur` (test vu échouer d'abord). À l'enregistrement avec erreurs, la feuille ouvre le premier onglet fautif, sauf si l'onglet ouvert en porte déjà une ; l'onglet en erreur porte « ! » et un texte masqué « (erreur) » pour TalkBack.
+- Aperçu de la jaquette (`Apercu`) : adresse saisie dès qu'elle est valide, après 500 ms (choix de ma part, pas une mesure), sinon la jaquette actuelle du jeu passée par `App.jsx` (`jaquetteDe(edition, 'cover_big')`) ; un chargement raté montre le cadre vide. Aucune requête de plus tant que l'adresse n'est pas changée.
+- `verif:ui` : cinq étapes (barre d'actions visible sans défiler, aperçu chargé, onglets Fiche et Sorties, erreur de titre dans un autre onglet qui renvoie sur Infos), vues échouer sur l'ancien formulaire (TimeoutError : pas d'onglet « Infos »).
+- Ni Worker ni CI touchés ; aucune dépendance nouvelle.
+
