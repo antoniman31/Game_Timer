@@ -754,3 +754,7 @@ Audit du 21/12/2026, points 3 à 5.
 - `Hero.jsx` : le bouton « Sortie suivante » ne fait plus glisser le carrousel quand le système demande de réduire les animations.
 - `index.css` : blanc sur console, voiles et ombres passent en jetons, mêmes valeurs qu'avant.
 - `src/lib/couleurs.test.mjs` : 3 tests, vus échouer sur l'ancien code ; le premier refuse toute couleur littérale hors d'un jeton.
+
+### Liste « À faire par Antoni » — 21/12/2026
+
+Demandée par Antoni : ses actions étaient éparpillées dans `RESTE-A-FAIRE.md`. Elles sont en tête du fichier, les plus utiles d'abord.
