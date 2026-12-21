@@ -3,6 +3,16 @@
 Mis à jour le 13/12/2026 : Antoni a déclaré avoir essayé l'appli sur son S26 et que tout est bon ; Twitch, le Worker, GitHub Pages
 et la clé SteamGridDB sont en place. Les listes d'essais sur appareil sont parties : leur contenu est dans `JOURNAL.md`, lot par lot.
 
+## À faire par Antoni (liste du 21/12/2026)
+
+L'essentiel d'abord ; le détail et les points plus anciens restent dans les sections suivantes. Dis à Claude ce qui est vu : la ligne part.
+
+- [ ] **Fermer le relais** : même clé d'au moins 20 caractères dans Réglages sur le S26 et sur le PC, puis en secret `CLE_RELAIS`
+      chez Cloudflare (point 0 ci-dessous). Jamais dans une conversation.
+- [ ] **Discord** : webhook, code, « Message TEST », puis vérifier le message de 5 h 30 le lendemain (points 1 et 2).
+- [ ] **S26** : les jaquettes SteamGridDB s'affichent toujours (référent masqué, #102).
+- [ ] **Dire oui ou non** à la suppression de la branche `socle-pr1` (point 3).
+
 ## Par quoi reprendre
 
 0. **Fermer le relais** (2 minutes) : invente une clé d'au moins 20 lettres et chiffres, saisis-la dans Réglages (« Clé du relais ») sur ton
