@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rechercherJeux, chargerJeux, rechercherRawg, testerCleRawg, lireRawg, chercherWikipedia, lireWikipedia, chercherJaquettes, lireJaquettes, ErreurApi } from './api.js';
+import { rechercherJeux, chargerJeux, chargerJeuxParLots, rechercherRawg, testerCleRawg, lireRawg, chercherWikipedia, lireWikipedia, chercherJaquettes, lireJaquettes, testerCleSgdb, ErreurApi } from './api.js';
 
 const reponse = (corps, statut = 200) => async () => new Response(JSON.stringify(corps), { status: statut });
 
@@ -149,4 +149,94 @@ test('jaquettes SteamGridDB : sans relais, id invalide ou erreur du relais, une 
   await assert.rejects(chercherJaquettes('', 'x'), /ajoute son adresse/);
   for (const id of ['5', 0, -1, 1.5, NaN, undefined]) await assert.rejects(lireJaquettes('https://relais.test', id, { fetchFn: reponse({}) }), (e) => e instanceof ErreurApi && /Jeu invalide/.test(e.message), String(id));
   await assert.rejects(chercherJaquettes('https://relais.test', 'x', { fetchFn: reponse({ erreur: "Clé SteamGridDB absente : ajoute SGDB_API_KEY au Worker." }, 500) }), /SGDB_API_KEY/);
+});
+
+test("SteamGridDB : la clé de l'appli part dans l'en-tête X-Cle-Sgdb, jamais dans l'URL ni le corps ; sans clé, pas d'en-tête", async () => {
+  const CLE = 'cle-appli-abcdef123456';
+  const vus = [];
+  const fetchFn = async (url, init) => { vus.push({ url, init }); return new Response('{"data":[]}'); };
+  await chercherJaquettes('https://relais.test', 'zelda', { fetchFn, cleSgdb: CLE });
+  await lireJaquettes('https://relais.test', 5, { fetchFn, cleSgdb: CLE });
+  await chercherJaquettes('https://relais.test', 'zelda', { fetchFn });
+  for (const v of vus.slice(0, 2)) {
+    assert.equal(v.init.headers['X-Cle-Sgdb'], CLE);
+    assert.equal(v.url.includes(CLE), false);
+    assert.equal(String(v.init.body).includes(CLE), false);
+  }
+  assert.equal('X-Cle-Sgdb' in vus[2].init.headers, false);
+});
+
+test('SteamGridDB : « Tester » dit si la clé est acceptée, ou la phrase du relais', async () => {
+  const ok = async () => new Response('{"data":[{"id":5,"name":"Zelda"}]}');
+  assert.equal(await testerCleSgdb('https://relais.test', 'cle-appli-abcdef123456', { fetchFn: ok }), true);
+  const refus = async () => new Response('{"erreur":"SteamGridDB refuse la clé : vérifie-la dans Réglages."}', { status: 502 });
+  await assert.rejects(testerCleSgdb('https://relais.test', 'mauvaise-cle-123456', { fetchFn: refus }), /refuse la clé/);
+  await assert.rejects(testerCleSgdb('', 'cle-appli-abcdef123456', { fetchFn: ok }), /ajoute son adresse/);
+});
+
+test('la relecture se fait par lots de 50, avec une pause entre deux lots', async () => {
+  const vus = [];
+  const pauses = [];
+  const ids = Array.from({ length: 120 }, (_, i) => i + 1);
+  const fetchFn = async (url, init) => { const { ids: lot } = JSON.parse(init.body); vus.push(lot.length); return new Response(JSON.stringify(lot.map((id) => ({ id, name: `J${id}`, release_dates: [] })))); };
+  const frais = await chargerJeuxParLots('https://relais.test', ids, { fetchFn }, { pause: async (ms) => { pauses.push(ms); } });
+  assert.deepEqual(vus, [50, 50, 20]);
+  assert.deepEqual(pauses, [300, 300]);
+  assert.equal(frais.size, 120);
+  assert.equal(frais.get(77).igdbId, 77);
+});
+
+test('un lot qui échoue fait échouer toute la relecture, sans résultat partiel', async () => {
+  let appels = 0;
+  const fetchFn = async () => { appels += 1; return appels === 2 ? new Response('{"erreur":"IGDB limite les requêtes à 4 par seconde : réessaie dans un instant."}', { status: 429 }) : new Response('[]'); };
+  await assert.rejects(chargerJeuxParLots('https://relais.test', Array.from({ length: 70 }, (_, i) => i + 1), { fetchFn }, { pause: async () => {} }), /4 par seconde/);
+  assert.equal((await chargerJeuxParLots('https://relais.test', [], { fetchFn }, { pause: async () => {} })).size, 0); // aucune requête pour une liste vide
+});
+
+// Une requête avalée par le réseau (portail Wi-Fi, connexion qui tombe) ne répond jamais : sans délai maximum, l'actualisation reste
+// « en cours » jusqu'au rechargement de l'appli. Ces faux `fetch` ne répondent que si leur signal s'abandonne ; sur un code sans délai,
+// ils restent en attente et le test échoue au bout de 2 s.
+// Le minuteur de `AbortSignal.timeout` ne garde pas Node en vie : sans minuteur de garde, la boucle d'événements se vide et le test est annulé.
+const attendreAbandon = (signal) => new Promise((_, rejeter) => {
+  const garde = setTimeout(() => {}, 1500);
+  signal?.addEventListener('abort', () => { clearTimeout(garde); rejeter(signal.reason); });
+});
+const avale = (_url, { signal } = {}) => attendreAbandon(signal);
+
+test('l\'actualisation s\'arrête au délai maximum quand le réseau avale la requête', { timeout: 2000 }, async () => {
+  await assert.rejects(
+    chargerJeuxParLots('https://relais.test', [1, 2], { fetchFn: avale }, { pause: async () => {}, delaiMs: 20 }),
+    (e) => e instanceof ErreurApi && /Relais injoignable/.test(e.message),
+  );
+});
+
+test('un corps de réponse qui ne vient jamais s\'arrête aussi au délai : pas de liste vide prise pour un succès', { timeout: 2000 }, async () => {
+  const corpsAvale = async (_url, { signal } = {}) => ({ ok: true, json: () => attendreAbandon(signal) });
+  await assert.rejects(
+    chargerJeuxParLots('https://relais.test', [1], { fetchFn: corpsAvale }, { pause: async () => {}, delaiMs: 20 }),
+    (e) => e instanceof ErreurApi && /Relais injoignable/.test(e.message),
+  );
+});
+
+test('un signal donné par l\'appelant garde la main : la recherche remplacée reste une annulation, pas une erreur', { timeout: 2000 }, async () => {
+  const c = new AbortController();
+  const p = chargerJeuxParLots('https://relais.test', [1], { fetchFn: avale, signal: c.signal }, { pause: async () => {}, delaiMs: 20 });
+  c.abort();
+  await assert.rejects(p, (e) => e?.name === 'AbortError');
+});
+
+
+test('la clé du relais part dans son en-tête, jamais dans l\'URL ni le corps, et pas du tout si elle est absente', async () => {
+  const vus = [];
+  const fetchFn = async (url, init) => { vus.push({ url, init }); return new Response('[]', { status: 200 }); };
+  const avant = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  try {
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => null } });
+    await rechercherJeux('https://r.test', 'zelda', { fetchFn });
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k) => (k === 'gt_keys' ? '{"relais":"cle-relais-1"}' : null) } });
+    await rechercherJeux('https://r.test', 'zelda', { fetchFn });
+  } finally { if (avant) Object.defineProperty(globalThis, 'localStorage', avant); else delete globalThis.localStorage; }
+  assert.equal('X-Cle-Relais' in vus[0].init.headers, false);
+  assert.equal(vus[1].init.headers['X-Cle-Relais'], 'cle-relais-1');
+  assert.ok(!`${vus[1].url}${vus[1].init.body}`.includes('cle-relais-1'));
 });

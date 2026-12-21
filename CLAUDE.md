@@ -41,7 +41,7 @@ liste, grille/fiche/Sortis, Discord) sont fusionnées ; reste la mise en service
 - `npm run dev`, `npm run build`, `npm run lint` (oxlint), `npm test` (`node --test`, modules et Worker) : lint et tests
   avant tout commit.
 - `CHROMIUM=/opt/pw-browsers/chromium npm run verif:ui` (construit `dist/` puis le mesure, `scripts/verif-ui.mjs`) : tactile, contraste,
-  focus, mouvement réduit, débordements, à 360, 412 et 900 px dans les deux thèmes, pour tout changement d'interface ; `CAPTURES=dossier`
+  focus, mouvement réduit, débordements, à 360, 412 et 900 px dans les deux thèmes (plus 206 px et 412 px à texte 200 %), pour tout changement d'interface ; `CAPTURES=dossier`
   garde une capture par étape, `LARGEURS=412 THEMES=dark` restreint le passage ; le job « Interface » de la CI est sauté sur une PR qui
   ne touche que des `.md`.
 - Le Worker `game-timer-proxy` se déploie par la CI (`worker.yml`), pas à la main.
@@ -55,10 +55,12 @@ liste, grille/fiche/Sortis, Discord) sont fusionnées ; reste la mise en service
 - Une seule horloge pour la page : une seconde seulement si une carte visible est à moins de 24 h, une minute sinon, arrêtée
   onglet caché.
 - Style de gta6-backend (jetons, deux thèmes, JetBrains Mono), couleurs de console de game-library.
+- **Exception au bloc commun (Antoni, 15/12/2026)** : le logo AM.31 n'est pas teinté à l'accent bleu ; sa couleur « de l'appli » est un neutre
+  qui suit le thème (blanc en sombre, gris `--dim` en clair, jeton `--logo-neutre`). Le double clic alterne toujours avec le bleu d'origine.
 
 ## Limites de sécurité
 
-- `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` et `DISCORD_WEBHOOK_URL` vivent dans les secrets Cloudflare du Worker,
+- `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `DISCORD_WEBHOOK_URL` et `CLE_RELAIS` vivent dans les secrets Cloudflare du Worker,
   `CLOUDFLARE_API_TOKEN` dans les secrets GitHub. Aucune route ne les renvoie, aucun journal ne les écrit (URL du webhook
   masquée).
 - Le corps de la requête IGDB est construit par le Worker à partir du seul paramètre `q`, borné : jamais transmis brut.

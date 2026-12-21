@@ -2,11 +2,14 @@ import Pastille from './Pastille.jsx'
 import { Compteur } from './Compteur.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
 import { lignesJeu } from '../lib/lignes.js'
-import { aCompteARebours, aujourdhuiParis, progression, texteDate } from '../lib/dates.js'
+import { aCompteARebours, aujourdhuiParis, compteur, dateNumerique, jalon, repereVague, texteDate } from '../lib/dates.js'
+import { detailReport, signeReport } from '../lib/actualiser.js'
 
-// Carte de la grille : jaquette avec les pastilles de console en haut à gauche, titre, sortie la plus proche avec « +N consoles »
-// et une barre de progression. Toute la carte est UN bouton qui ouvre la fiche.
-export default function CarteGrille({ jeu, machines, region, filtre, maintenant, onOuvrir }) {
+// Carte de la grille : jaquette avec les pastilles de console en haut à gauche et un bandeau en bas qui dit où en est la sortie : plein
+// « J-46 » + date courte pour une sortie à venir, plein vert « SORTI » + date courte pour une sortie passée, pointillé « Mars 2027 » pour
+// une date vague, hachuré « TBD » sans date ; puis le titre, avec « +N consoles » et, pour une sortie à venir seulement, le compte à
+// rebours exact. Toute la carte est UN bouton qui ouvre la fiche (son nom accessible est celui de l'`aria-label`).
+export default function CarteGrille({ jeu, machines, region, filtre, maintenant, onOuvrir, dense = false }) {
   const lignes = lignesJeu(jeu, machines, { preferMonde: region === 'monde', filtre })
   const aujourdhui = aujourdhuiParis(maintenant)
   const proche = lignes.find((l) => aCompteARebours(l) && l.date >= aujourdhui) || lignes[0]
@@ -14,22 +17,31 @@ export default function CarteGrille({ jeu, machines, region, filtre, maintenant,
   const autres = Math.max(0, cles.length - (proche?.cles.length ?? 0))
   const url = jaquetteDe(jeu, 'cover_big')
   const exacte = proche && aCompteARebours(proche)
-  const pct = exacte ? Math.round(progression(proche.date, maintenant, jeu.annonce) * 100) : 0
+  const repere = exacte ? jalon(proche.date, maintenant) : null
+  const passee = exacte && repere === null
+  const vague = proche && !exacte ? repereVague(proche) : null
+  const signe = proche ? signeReport(jeu, proche, maintenant) : null
+  // La pastille est décorative : le changement de date est dit dans le nom accessible de la carte.
+  const dit = signe ? `, ${detailReport(jeu, maintenant).titre.toLowerCase()}` : ''
+  const suite = autres > 0 ? `+${autres} console${autres > 1 ? 's' : ''}` : ''
   return (
     <li className="grille__carte">
-      <button type="button" className="grille__bouton" onClick={() => onOuvrir(jeu)} aria-label={`Ouvrir la fiche de ${jeu.titre}`}>
+      <button type="button" className="grille__bouton" onClick={() => onOuvrir(jeu)} aria-label={`Ouvrir la fiche de ${jeu.titre}${dit}`}>
         <span className="grille__jaquette">
           {url ? <img src={url} alt="" loading="lazy" /> : null}
           <span className="grille__pastilles">{cles.map((cle) => <Pastille key={cle} cle={cle} />)}</span>
+          {signe && <span className={`signe signe--${signe.sorte} grille__signe`} aria-hidden="true">{signe.court}</span>}
+          {repere && <span className={`grille__bandeau palier--${compteur(proche.date, maintenant).palier}`} aria-hidden="true"><b>{repere}</b><span>{dateNumerique(proche.date, maintenant)}</span></span>}
+          {passee && <span className="grille__bandeau palier--sorti" aria-hidden="true"><b>SORTI</b><span>{dateNumerique(proche.date, maintenant)}</span></span>}
+          {vague && <span className={`grille__bandeau ${vague.tbd ? 'grille__bandeau--tbd' : 'grille__bandeau--vague'}`} aria-hidden="true"><b>{texteDate(proche)}</b></span>}
         </span>
         <b className="grille__titre">{jeu.titre}</b>
         {proche ? (
           <span className="grille__sortie">
-            <span>{texteDate(proche)}{autres > 0 ? ` · +${autres} console${autres > 1 ? 's' : ''}` : ''}</span>
-            {exacte && <Compteur iso={proche.date} maintenant={maintenant} />}
+            {suite && <span>{suite}</span>}
+            {repere && <Compteur iso={proche.date} maintenant={maintenant} sansSecondes={dense} />}
           </span>
         ) : <span className="dim">Aucune sortie sur tes machines</span>}
-        {exacte && <span className="barre" role="progressbar" aria-label="Avancement vers la sortie" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct}><span className="barre__rempli" style={{ width: `${pct}%` }} /></span>}
       </button>
     </li>
   )

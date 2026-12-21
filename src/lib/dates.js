@@ -47,6 +47,9 @@ export function minuitParis(iso) {
 // J-N en jours civils de Paris : 0 le jour même, négatif une fois passé.
 export const joursRestants = (iso, maintenantMs) => numeroJour(iso) - numeroJour(aujourdhuiParis(maintenantMs));
 
+// Jours civils entre deux dates (négatif si `vers` est avant `de`) : « reporté de 43 jours ». Jamais des millisecondes divisées par 24 h.
+export const joursEntre = (de, vers) => numeroJour(vers) - numeroJour(de);
+
 // Ajoute des jours civils (sans passer par des millisecondes, donc sans glisser d'un jour les nuits de changement d'heure).
 export function ajouterJours(iso, n) {
   const { a, m, j } = civil(iso);
@@ -74,6 +77,8 @@ export function moisEtJours(depuis, vers) {
 // --- Précision et texte d'une date ---
 export const PRECISIONS = ['jour', 'mois', 'trimestre', 'annee', 'tbd'];
 const MOIS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+// « juin 2027 » pour un jour ISO : le repère de mois de la liste (le texte est mis en capitale par l'appelant).
+export const moisAnnee = (iso) => { const [a, m] = String(iso).split('-').map(Number); return `${MOIS_LONG[m - 1]} ${a}`; };
 const MOIS_COURT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
 // Texte lisible de la date d'une sortie. Une date vague n'affiche jamais de jour inventé.
@@ -86,6 +91,77 @@ export function texteDate(sortie) {
     case 'trimestre': return `T${Math.ceil(m / 3)} ${a}`;
     case 'annee': return String(a);
     default: return 'TBD';
+  }
+}
+
+// Date écrite en chiffres sur tout le site, sans zéro de tête : « 4/12 », « 28/1/27 ». L'année (deux chiffres) n'apparaît que si ce
+// n'est pas l'année en cours à Paris. Les parties se lisent dans la chaîne ISO, jamais via un instant UTC. null pour une entrée
+// invalide. Les messages Discord n'utilisent pas cette fonction : ils gardent `texteDate`, dates écrites en toutes lettres.
+export function dateNumerique(iso, maintenantMs = Date.now()) {
+  if (!jourValide(iso)) return null;
+  const { a, m, j } = civil(iso);
+  const annee = a === partiesParis(maintenantMs).an ? '' : `/${String(a % 100).padStart(2, '0')}`;
+  return `${j}/${m}${annee}`;
+}
+
+const JOURS_COURT = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+
+// Feuille d'éphéméride d'une date exacte : mois, jour de la semaine, jour du mois, et l'année seulement si ce n'est pas l'année en cours
+// à Paris. Le jour de la semaine d'un jour civil ne dépend d'aucun fuseau : on le lit à midi UTC, loin des nuits de changement d'heure.
+// null pour une date illisible (elle vient du réseau ou du stockage).
+export function feuille(iso, maintenantMs = Date.now()) {
+  if (!jourValide(iso)) return null;
+  const { a, m, j } = civil(iso);
+  return {
+    mois: MOIS_COURT[m - 1].toUpperCase(),
+    semaine: JOURS_COURT[new Date(Date.UTC(a, m - 1, j, 12)).getUTCDay()].toUpperCase(),
+    jour: j,
+    an: a === partiesParis(maintenantMs).an ? '' : String(a),
+  };
+}
+
+// Libellé d'une sortie pour l'écran : chiffres pour un jour exact, texte pour une date vague (« Mars 2027 », « T2 2027 ») ou TBD,
+// qui n'ont pas de jour à écrire.
+export function libelleDate(sortie, maintenantMs = Date.now()) {
+  return (aCompteARebours(sortie) && dateNumerique(sortie.date, maintenantMs)) || texteDate(sortie);
+}
+
+// Repère « J-46 » : jours civils de Paris avant la sortie, même vocabulaire que les messages Discord (J-30, J-7, J-1, jour J). null si
+// la date est invalide ou déjà passée : la languette et le bandeau n'existent alors pas. Se calcule en jours civils (`joursRestants`),
+// jamais en divisant des millisecondes par 24 h, sinon les nuits de changement d'heure le décalent d'un jour.
+export function jalon(iso, maintenantMs) {
+  if (!jourValide(iso)) return null;
+  const n = joursRestants(iso, maintenantMs);
+  return n < 0 ? null : n === 0 ? 'JOUR J' : `J-${n}`;
+}
+
+// Ancienneté d'une sortie passée : « il y a 8 j », puis « il y a 2 mois », puis « il y a 1 an ». Jours civils de Paris jusqu'à un mois
+// civil plein (le même découpage que le compteur, via `ajouterMois`), jamais des millisecondes divisées par 24 h : les nuits de
+// changement d'heure feraient glisser d'un jour. null le jour même, pour une date à venir ou une entrée invalide.
+export function ilYa(iso, maintenantMs) {
+  if (!jourValide(iso)) return null;
+  const aujourdhui = aujourdhuiParis(maintenantMs);
+  const n = -joursRestants(iso, maintenantMs);
+  if (n < 1) return null;
+  if (ajouterMois(iso, 1) > aujourdhui) return `il y a ${n} j`;
+  const { mois } = moisEtJours(iso, aujourdhui);
+  if (mois < 12) return `il y a ${mois} mois`;
+  const ans = Math.floor(mois / 12);
+  return `il y a ${ans} an${ans > 1 ? 's' : ''}`;
+}
+
+// Repère d'une sortie sans jour précis, pour la languette et le bandeau : { gros: 'MARS', an: '2027' } pour un mois, 'T2' pour un
+// trimestre, { gros: '2028', an: '' } pour une année, et TBD sans date. Une entrée abîmée (date impossible, précision inconnue) retombe sur
+// TBD plutôt que d'écrire « NaN » : la date vient du réseau ou du stockage, donc elle n'est pas fiable.
+export function repereVague(sortie) {
+  const tbd = { gros: 'TBD', an: '', tbd: true };
+  if (!sortie || !jourValide(sortie.date)) return tbd;
+  const { a, m } = civil(sortie.date);
+  switch (sortie.precision) {
+    case 'mois': return { gros: MOIS_COURT[m - 1].toUpperCase(), an: String(a), tbd: false };
+    case 'trimestre': return { gros: `T${Math.ceil(m / 3)}`, an: String(a), tbd: false };
+    case 'annee': return { gros: String(a), an: '', tbd: false };
+    default: return tbd;
   }
 }
 
@@ -117,13 +193,13 @@ export function dateRetenue(sorties, { preferMonde = false } = {}) {
 // Paliers : mois ≥ 1 mois civil ; semaine 7 j à 1 mois ; jours 24 h à 7 j ; heures 1 h à 24 h ; minutes < 1 h ; sorti.
 export const PALIERS = ['mois', 'semaine', 'jours', 'heures', 'minutes', 'sorti'];
 
-export function compteur(iso, maintenantMs) {
+// `sansSecondes` (grille à 3 colonnes, où le texte se coupait) : mêmes paliers, sans la fin « 56 s » ; sous une minute, « < 1 min ».
+export function compteur(iso, maintenantMs, { sansSecondes = false } = {}) {
   const cible = minuitParis(iso);
   const reste = cible - maintenantMs;
   const aujourdhui = aujourdhuiParis(maintenantMs);
   if (reste <= 0) {
-    const { m, j } = civil(iso);
-    return { palier: 'sorti', texte: `Sorti le ${j} ${MOIS_COURT[m - 1]}`, secondes: false };
+    return { palier: 'sorti', texte: `Sorti le ${dateNumerique(iso, maintenantMs)}`, secondes: false };
   }
   if (ajouterMois(aujourdhui, 1) <= iso) {
     const { mois, jours } = moisEtJours(aujourdhui, iso);
@@ -135,8 +211,26 @@ export function compteur(iso, maintenantMs) {
   const s = Math.floor((reste % 60000) / 1000);
   if (reste >= 7 * MS_J) return { palier: 'semaine', texte: `${j} j ${h} h`, secondes: false };
   if (reste >= MS_J) return { palier: 'jours', texte: `${j} j ${h} h ${deux(min)} min`, secondes: false };
+  if (sansSecondes) return reste >= MS_H ? { palier: 'heures', texte: `${h} h ${deux(min)} min`, secondes: false } : { palier: 'minutes', texte: min > 0 ? `${min} min` : '< 1 min', secondes: false };
   if (reste >= MS_H) return { palier: 'heures', texte: `${h} h ${deux(min)} min ${deux(s)} s`, secondes: true };
   return { palier: 'minutes', texte: `${min} min ${deux(s)} s`, secondes: true };
+}
+
+// Tuiles du compte à rebours du héros : les mêmes unités que `compteur()` (plus d'un mois : mois et jours ; jusqu'à sept jours : jours,
+// heures, minutes ; sous 24 h : heures, minutes, secondes ; sous une heure : minutes, secondes), donc jamais plus de trois, et des
+// secondes seulement quand l'horloge de la page bat à la seconde. null une fois la sortie passée ou pour une date illisible.
+export function unites(iso, maintenantMs) {
+  if (!jourValide(iso)) return null;
+  const reste = minuitParis(iso) - maintenantMs;
+  if (reste <= 0) return null;
+  const { palier } = compteur(iso, maintenantMs);
+  const t = (n, un, plusieurs = un) => ({ n: deux(n), u: n > 1 ? plusieurs : un });
+  const j = Math.floor(reste / MS_J), h = Math.floor((reste % MS_J) / MS_H), min = Math.floor((reste % MS_H) / 60000), s = Math.floor((reste % 60000) / 1000);
+  if (palier === 'mois') { const r = moisEtJours(aujourdhuiParis(maintenantMs), iso); return { palier, tuiles: [t(r.mois, 'mois'), t(r.jours, 'jour', 'jours')] }; }
+  if (palier === 'semaine') return { palier, tuiles: [t(j, 'jour', 'jours'), t(h, 'heure', 'heures')] };
+  if (palier === 'jours') return { palier, tuiles: [t(j, 'jour', 'jours'), t(h, 'heure', 'heures'), t(min, 'min')] };
+  if (palier === 'heures') return { palier, tuiles: [t(h, 'heure', 'heures'), t(min, 'min'), t(s, 'sec')] };
+  return { palier, tuiles: [t(min, 'min'), t(s, 'sec')] };
 }
 
 // Tuiles de la sortie la plus proche : jours, heures, minutes, secondes restants (temps réel, comme le compteur). null une fois passé.
@@ -146,24 +240,7 @@ export function decomposer(iso, maintenantMs) {
   return { j: Math.floor(reste / MS_J), h: Math.floor((reste % MS_J) / MS_H), min: Math.floor((reste % MS_H) / 60000), s: Math.floor((reste % 60000) / 1000) };
 }
 
-// Barre de progression de la grille : de la date d'annonce (ou, faute de mieux, 30 jours civils avant la sortie) jusqu'à la sortie.
-// IGDB ne donne aucune date d'annonce (doc relue le 09/12/2026), donc le repli est le cas courant. Renvoie 0 à 1.
-export const JOURS_REPLI_BARRE = 30;
-export function progression(iso, maintenantMs, annonce) {
-  const cible = minuitParis(iso);
-  const depart = minuitParis(jourValide(annonce) && annonce < iso ? annonce : versISO(...Object.values(partiesParis(cible - JOURS_REPLI_BARRE * MS_J)).slice(0, 3)));
-  if (maintenantMs >= cible) return 1;
-  return Math.min(1, Math.max(0, (maintenantMs - depart) / (cible - depart)));
-}
-
 // Fréquence de l'horloge unique de la page : une seconde seulement si une carte visible est à moins de 24 h.
 export function periodeHorloge(isos, maintenantMs) {
   return isos.some((iso) => { const r = minuitParis(iso) - maintenantMs; return r > 0 && r < MS_J; }) ? 1000 : 60000;
-}
-
-// Frise de 14 jours de la fiche : une case par jour à partir d'aujourd'hui, le jour de sortie marqué. Au-delà, null (du texte).
-export function frise14(iso, maintenantMs) {
-  const reste = joursRestants(iso, maintenantMs);
-  if (reste < 0 || reste > 13) return null;
-  return Array.from({ length: 14 }, (_, i) => ({ decalage: i, sortie: i === reste }));
 }

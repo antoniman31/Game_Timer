@@ -50,24 +50,38 @@ const BARRE_GESTES = 34; // hauteur de la barre de gestes d'un téléphone réce
 // LARGEURS=412 et THEMES=dark restreignent le passage (utile pour essayer un correctif) ; sans eux, les six combinaisons.
 const LARGEURS = (process.env.LARGEURS || '360,412,900').split(',').map(Number);
 const THEMES = (process.env.THEMES || 'dark,light').split(',');
-const ECRANS = LARGEURS.flatMap((l) => THEMES.map((t) => [l, t]));
-const MAINTENANT = '2027-06-01T10:00:00Z'; // horloge fixée : les compteurs et les groupes de l'agenda sont les mêmes à chaque passage
+// Zoom et texte agrandi à 200 % (WCAG 1.4.4 et 1.4.10) : un écran de 412 px zoomé à 200 % fait 206 px de large, et la taille de texte
+// du système multiplie le rem. Ces deux passages complets s'ajoutent aux six combinaisons, sauf si on restreint le passage à la main.
+// Quatrième valeur : police large de sécurité. Le `system-ui` de la machine qui mesure change d'un poste à l'autre (Inter ici, DejaVu Sans
+// dans la CI) ; DejaVu Sans est plus large que Roboto ou Samsung One, donc ce qui tient avec elle tient sur le S26.
+const EXTRAS = process.env.LARGEURS || process.env.THEMES ? [] : [[206, 'dark', 1, true], [412, 'dark', 2, true]];
+const ECRANS = [...LARGEURS.flatMap((l) => THEMES.map((t) => [l, t, 1])), ...EXTRAS];
+const MAINTENANT = '2027-06-01T10:00:00Z'; // horloge fixée : les compteurs sont les mêmes à chaque passage
 
-// --- Données d'exemple : de quoi faire apparaître chaque état (héros, agenda, dates vagues, sortis, hors machines, fiche complète). ---
+// --- Données d'exemple : de quoi faire apparaître chaque état (héros, dates vagues, sortis, hors machines, fiche complète). ---
 const jeu = (id, titre, sorties, extra = {}) => ({ igdbId: id, titre, jaquette: 'co4jni', source: 'igdb', ajouteLe: '2027-05-01T00:00:00.000Z', horsMachines: false, sorties, ...extra });
 const s = (plateforme, date, precision = 'jour', region = 'europe') => ({ plateforme, date, precision, region });
 const LISTE = [
   jeu(1, 'Alpha Quest', [s('PC', '2027-06-02'), s('Switch 2', '2027-06-02')], { fiche: { description: 'Un jeu d\'aventure long à décrire. '.repeat(8), developpeurs: ['Studio Alpha'], editeurs: ['Éditeur Beta'], modes: ['solo', 'coopératif'], serie: 'Alpha Saga', source: { nom: 'wikipedia', titre: 'Alpha Quest' } } }),
-  jeu(2, 'Bravo Racing', [s('Xbox Series X|S', '2027-06-20')]),
+  // Reporté du 5/6 au 20/6 (15 jours), constaté le 25/5 : 7 jours avant l'horloge de la vérification, donc encore signalé sur les cartes.
+  jeu(2, 'Bravo Racing', [s('PC', '2027-06-20')], { report: { plateforme: 'PC', region: 'europe', de: { date: '2027-06-05', precision: 'jour' }, vers: { date: '2027-06-20', precision: 'jour' }, le: '2027-05-25' } }),
   jeu(3, 'Charlie Tactics avec un titre vraiment très long pour vérifier le retour à la ligne', [s('PC', '2027-06-28'), s('Xbox Series X|S', '2027-07-15')]),
-  jeu(4, 'Delta Dungeon', [s('Switch 2', '2027-09-01', 'mois')]),
+  // Date redevenue vague (elle était le 20/8).
+  jeu(4, 'Delta Dungeon', [s('Switch 2', '2027-09-01', 'mois')], { report: { plateforme: 'Switch 2', region: 'europe', de: { date: '2027-08-20', precision: 'jour' }, vers: { date: '2027-09-01', precision: 'mois' }, le: '2027-05-25' } }),
   jeu(5, 'Echo Odyssey', [s('PC', '2027-10-01', 'trimestre')]),
   jeu(6, 'Foxtrot Legacy', [s('PC', '2028-01-01', 'annee')]),
   jeu(7, 'Golf Unknown', [s('Switch 2', null, 'tbd')]),
   jeu(8, 'Hotel Released', [s('PC', '2027-05-10')]),
   jeu(9, 'India Hors Machines', [s('PS5', '2027-07-01')], { horsMachines: true }),
+  jeu(11, 'Kilo Jour J', [s('Switch 2', '2027-06-01')]),
   { igdbId: 10, titre: 'Juliet à la main', jaquette: '', source: 'manuel', ajouteLe: '2027-05-01T00:00:00.000Z', horsMachines: false, sorties: [s('PC', '2027-08-12')] },
 ];
+const IGDB_JEUX = 'https://relais.test/igdb/jeux';
+// Une réponse IGDB brute pour Alpha Quest : Switch 2 inchangé, PC à la date donnée (jour civil UTC, comme IGDB).
+const igdbAlpha = (isoPc) => {
+  const rd = (slug, name, iso) => { const [y, m, d] = iso.split('-').map(Number); return { platform: { name, slug }, date_format: 0, y, m, date: Date.UTC(y, m - 1, d) / 1000, release_region: 1 }; };
+  return { id: 1, name: 'Alpha Quest', release_dates: [rd('win', 'PC (Microsoft Windows)', isoPc), rd('nintendo-switch-2', 'Nintendo Switch 2', '2027-06-02')] };
+};
 const SVG = (c) => `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="90"><rect width="60" height="90" fill="${c}"/></svg>`;
 
 // --- Mesures dans la page : ce que le navigateur affiche vraiment. Les planchers voyagent en argument (la page n'a pas les constantes). ---
@@ -121,6 +135,22 @@ const mesurer = ({ hauteur, largeur, texte, champ, ecart, contraste, barre }) =>
 
   return {
     debordement: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    // Le carrousel du héros doit avoir la hauteur de la carte affichée : plus haut, il laisse du blanc sous le contenu (vu sur le S26).
+    heroBlanc: (() => {
+      const p = document.querySelector('.hero__piste');
+      const c = p?.children[Math.round(p.scrollLeft / (p.clientWidth || 1))];
+      if (!c || !p.getBoundingClientRect().height) return 0;
+      const st = getComputedStyle(p); // la piste a une marge haute (la jaquette dépasse) : on la retire avant de comparer
+      return Math.round(p.getBoundingClientRect().height - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom) - c.getBoundingClientRect().height);
+    })(),
+    // Les éléments qui dépassent à droite, hors de ceux qui défilent ou sont rognés par un parent : sans eux, un constat de débordement
+    // ne dit pas quoi corriger (et la police de la machine qui mesure change les largeurs).
+    depassent: [...document.querySelectorAll('body *')].filter((el) => {
+      const b = el.getBoundingClientRect();
+      if (!b.width || b.right <= document.documentElement.clientWidth + 0.5) return false;
+      for (let p = el.parentElement; p; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') return false;
+      return true;
+    }).slice(0, 6).map((el) => `${el.tagName.toLowerCase()}.${String(el.className?.baseVal ?? el.className).split(' ')[0]} ${Math.round(el.getBoundingClientRect().left)}→${Math.round(el.getBoundingClientRect().right)} px`),
     // Deux commandes flottantes qui se disputent les mêmes pixels (collision d'un « + » et d'un « Annuler », chez game-library).
     recouvertes: (() => {
       const cibles = [...document.querySelectorAll('button, a[href], [role="button"]')].filter(flottante).map((el) => [el, el.getBoundingClientRect()]).filter(([, r]) => visible(r));
@@ -133,8 +163,33 @@ const mesurer = ({ hauteur, largeur, texte, champ, ecart, contraste, barre }) =>
       }
       return [...new Set(sortie)];
     })(),
+    // Un lien étiré (`.lien-etire`) a pour zone tactile toute sa carte : on mesure la carte, mais seulement si le point central de la
+    // carte retombe bien sur le lien (sinon `::after` ne couvre pas la carte et le titre seul compte, donc il est signalé).
     cibles: [...new Set([...document.querySelectorAll(COMMANDES)]
-      .map((el) => [el, (el.closest('label') || el).getBoundingClientRect()])
+      .map((el) => {
+        const carte = el.classList.contains('lien-etire') ? el.closest('.etire') : null;
+        if (carte) {
+          const r = carte.getBoundingClientRect();
+          // On tire le point d'essai sur la jaquette : ce n'est jamais le titre, donc seul `::after` peut l'attraper (au centre d'une
+          // carte, le titre lui-même pourrait répondre). Pas d'essai si ce point n'est pas visible (carte suivante du héros hors de la
+          // piste, bas de la page), si une fenêtre modale est ouverte (la page dessous est inerte) ou s'il est sous une barre collante
+          // ou fixe (en-tête, navigation basse) : ce n'est pas `::after` qui manque alors.
+          const j = carte.querySelector('.jaquette')?.getBoundingClientRect();
+          const p = j && j.width > 1 ? j : r;
+          const cx = p.left + p.width / 2, cy = p.top + p.height / 2;
+          // Une carte du héros que la piste défilante coupe (la suivante, à droite) n'est pas touchable à cet endroit même si le point est
+          // dans la fenêtre : à 900 px, la jaquette de la 2e carte tombe dans la fenêtre mais hors de la piste. Pas d'essai non plus.
+          const piste = carte.closest('.hero__piste')?.getBoundingClientRect();
+          const coupee = piste && (cx < piste.left || cx > piste.right);
+          const modale = document.querySelector('dialog[open]');
+          const dessus = cx > 0 && cx < innerWidth && cy > 0 && cy < innerHeight ? document.elementFromPoint(cx, cy) : null;
+          const barre = dessus ? collant(dessus) : null;
+          const testable = dessus && !coupee && !(modale && !modale.contains(el)) && !(barre && !barre.contains(el));
+          if (testable && dessus !== el) return [el, el.getBoundingClientRect()];
+          return [el, r];
+        }
+        return [el, (el.closest('label') || el).getBoundingClientRect()];
+      })
       .filter(([, b]) => b.width && b.height)
       .filter(([, b]) => b.height < hauteur - 0.5 || b.width < largeur - 0.5)
       .map(([el, b]) => `${nom(el)} — ${Math.round(b.width)}×${Math.round(b.height)}`))],
@@ -169,7 +224,15 @@ const mesurer = ({ hauteur, largeur, texte, champ, ecart, contraste, barre }) =>
       .filter(([el]) => { const regle = (n) => n && (/safe-bottom|safe-area-inset-bottom/.test(n.getAttribute('style') || '') || (n !== document.body && regle(n.parentElement))); return !regle(el); })
       .map(([el, r]) => `${nom(el)} — bas à ${Math.round(innerHeight - r.bottom)} px, sans zone sûre`))],
     // Un libellé coupé par `text-overflow` fait passer l'écran pour cassé (mesuré par un Range : scrollWidth ment sur une ellipse).
-    tronques: [...new Set([...document.querySelectorAll('button, a, span, div, p, b')].filter((el) => !el.children.length && el.textContent.trim() && el.clientWidth).map((el) => {
+    // Un texte sans retour à la ligne (le compte à rebours) peut dépasser sa carte sans que `tronques` le voie : lui-même est aussi large que son texte.
+    // La carte rogne ce qui déborde (overflow), donc un bout de compte à rebours disparaît. On compare son bord droit à celui de la carte.
+    coupesParLaCarte: [...document.querySelectorAll('.compteur, .hero__jour, .tuiles__liste, .eph')].map((el) => {
+      const carte = el.closest('.hero__carte, .ligne-jeu, .grille__bouton');
+      if (!carte || !el.getClientRects().length) return null;
+      const dedans = el.getBoundingClientRect(), cadre = carte.getBoundingClientRect();
+      return dedans.right > cadre.right + 0.5 && dedans.width ? `${el.textContent.trim().slice(0, 28)} — dépasse de ${Math.ceil(dedans.right - cadre.right)} px` : null;
+    }).filter(Boolean),
+    tronques: [...new Set([...document.querySelectorAll('button, a, span, div, p, b')].filter((el) => !el.children.length && el.textContent.trim() && el.clientWidth && !el.classList.contains('cache')).map((el) => {
       const noeud = [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
       if (!noeud) return null;
       const r = document.createRange(); r.selectNodeContents(noeud);
@@ -187,8 +250,8 @@ const signaler = (ou, quoi, details) => { constats++; console.log(`✕ ${ou} —
 const nav = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const instantane = (n) => n.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
 
-async function contexte({ largeur, theme, mouvementReduit = false }) {
-  const ctx = await nav.newContext({ viewport: { width: largeur, height: 800 }, serviceWorkers: 'block', colorScheme: theme, hasTouch: true, deviceScaleFactor: 2, reducedMotion: mouvementReduit ? 'reduce' : 'no-preference' });
+async function contexte({ largeur, theme, mouvementReduit = false, contrasteForce = false }) {
+  const ctx = await nav.newContext({ viewport: { width: largeur, height: 800 }, serviceWorkers: 'block', colorScheme: theme, hasTouch: true, deviceScaleFactor: 2, reducedMotion: mouvementReduit ? 'reduce' : 'no-preference', forcedColors: contrasteForce ? 'active' : 'none' });
   const page = await ctx.newPage();
   const erreurs = [];
   page.on('pageerror', (e) => erreurs.push(String(e)));
@@ -220,11 +283,19 @@ async function contexte({ largeur, theme, mouvementReduit = false }) {
   return { ctx, page, erreurs };
 }
 
-for (const [largeur, theme] of ECRANS) {
+for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
   const { ctx, page, erreurs } = await contexte({ largeur, theme });
+  // Le texte agrandi est simulé sur la taille racine, comme le fait le réglage de taille de police d'Android dans Chrome.
+  const styleExtreme = `${echelle !== 1 ? `html { font-size: ${echelle * 100}%; }` : ''}${policeLarge ? ` :root:root:root { --police: 'DejaVu Sans', sans-serif; }` : ''}`;
+  if (styleExtreme) await page.addInitScript((css) => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }); }, styleExtreme);
+  const taille = echelle === 1 ? `${largeur}px` : `${largeur}px ×${echelle}`;
   await page.goto(URL_APP, { waitUntil: 'networkidle' });
   await page.waitForSelector('.hero');
 
+  // La fiche rogne ce qui dépasse (overflow: hidden) : un élément plus large que le panneau reste invisible, sans défilement. On le mesure.
+  const debordeDuPanneau = (ou) => page.evaluate(() => { const p = document.querySelector('.fiche__panneau:not([hidden])'); if (!p) return []; const r = p.getBoundingClientRect();
+    return [...p.querySelectorAll('*')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.right > r.right + 1; }).map((e) => `${e.tagName.toLowerCase()}${e.className ? `.${String(e.className).split(' ')[0]}` : ''}`); })
+    .then((l) => { if (l.length) signaler(`${taille} ${theme} · ${ou}`, `${l.length} élément(s) dépassent le bord droit du panneau de la fiche (rognés)`, [...new Set(l)].slice(0, 6)); });
   const fermerTout = async () => {
     for (let i = 0; i < 6 && (await page.locator('dialog[open]').count()); i++) {
       const d = page.locator('dialog[open]').last();
@@ -238,32 +309,678 @@ for (const [largeur, theme] of ECRANS) {
   // Le libellé de la navigation porte un compteur (« À venir (7) ») : on cherche par début de nom, dans la barre de navigation seulement.
   const navBouton = (nomVue) => page.locator('nav[aria-label="Sections"]').getByRole('button', { name: new RegExp(`^${nomVue}`) });
   const vue = (nomVue) => async () => { await fermerTout(); await navBouton(nomVue).click(); };
-  const mode = (m) => async () => { await fermerTout(); await navBouton('À venir').click(); await page.getByRole('button', { name: m, exact: true }).click(); };
+  // Réglages est en groupes repliables : un contrôle caché n'est ni mesuré ni cliquable. On ouvre ce dont l'étape a besoin.
+  const groupeReglages = (nom) => page.locator('.groupe__bouton').filter({ hasText: nom });
+  const ouvrirGroupe = async (nom) => { const b = groupeReglages(nom).first(); if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click(); };
+  const attendreMessage = async (texte) => { try { await page.getByText(texte, { exact: true }).waitFor({ timeout: 4000 }); } catch { signaler(`${taille} ${theme} · mise à jour`, `message attendu absent : « ${texte} »`, []); } };
+  // Le choix d'affichage est toujours visible (plus de bloc replié) : on clique ses boutons directement.
+  const choixAffichage = () => page.getByRole('radiogroup', { name: 'Affichage' });
+  // Les segments d'affichage sont des icônes seules : leur nom est un aria-label, innerText est vide.
+  const nomsAffichage = () => choixAffichage().getByRole('radio').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+  const mode = (m) => async () => { await fermerTout(); await navBouton('À venir').click(); await choixAffichage().getByRole('radio', { name: m, exact: true }).click(); };
+  // « Sortis » a son propre choix d'affichage (Liste ou Grille, pas de Console) ; l'étape vérifie les boutons proposés, sinon c'est un constat.
+  // Contenu des repères du compte à rebours : languette des lignes, bandeau de la grille, billet du héros. Un repère absent, ou le compte
+  // à rebours exact qui reste dans une ligne « À venir », est un constat (la mesure ne voit que la taille, pas ce qui est affiché).
+  const exigerTextes = async (etape, sel, attendus) => {
+    const trouves = (await page.locator(sel).allInnerTexts()).map((t) => t.trim().split('\n')[0]);
+    for (const a of attendus) if (!trouves.includes(a)) signaler(`${taille} ${theme} · ${etape}`, `« ${a} » absent de ${sel} (trouvé : ${trouves.join(', ') || 'rien'})`, []);
+  };
+  // Jaquette d'une ligne : 56 px quand la liste mesure au moins 16 rem de large, 40 px sinon (texte à 200 %), absente sous 20 rem d'écran (la règle d'avant).
+  const jaquetteDeLigne = async (etape) => {
+    const m = await page.evaluate(() => { const j = document.querySelector('.ligne-jeu .jaquette'); const l = document.querySelector('.jeux');
+      return { largeur: Math.round(j.getBoundingClientRect().width), affichee: getComputedStyle(j).display !== 'none', rem: l.getBoundingClientRect().width / parseFloat(getComputedStyle(document.documentElement).fontSize) }; });
+    if (!m.affichee) return;
+    const attendu = m.rem >= 16 ? 56 : 40;
+    if (m.largeur !== attendu) signaler(`${taille} ${theme} · ${etape}`, `jaquette de ligne de ${m.largeur} px pour une liste de ${m.rem.toFixed(1)} rem (attendu : ${attendu} px)`, []);
+  };
+  // Jaquette du héros : 96 px (image cover_big_2x, nette sur un écran dense) quand le héros mesure au moins 20 rem de large, 66 px sinon
+  // (texte à 200 %), absente sous 20 rem d'écran (la règle d'avant). Elle doit rester plus grande que celle des lignes (56 px).
+  const jaquetteDuHero = async (etape) => {
+    const m = await page.evaluate(() => { const j = document.querySelector('.hero .hero__carte .jaquette'); const h = document.querySelector('.hero');
+      return { largeur: Math.round(j.getBoundingClientRect().width), affichee: getComputedStyle(j).display !== 'none', src: j.querySelector('img')?.getAttribute('src') || '', rem: h.getBoundingClientRect().width / parseFloat(getComputedStyle(document.documentElement).fontSize) }; });
+    if (!m.affichee) return;
+    const attendu = m.rem >= 20 ? 96 : 66;
+    if (m.largeur !== attendu) signaler(`${taille} ${theme} · ${etape}`, `jaquette du héros de ${m.largeur} px pour un héros de ${m.rem.toFixed(1)} rem (attendu : ${attendu} px)`, []);
+    if (m.src && !m.src.includes('cover_big_2x')) signaler(`${taille} ${theme} · ${etape}`, `image du héros ${m.src} (attendu : cover_big_2x)`, []);
+  };
+  // Logo d'en-tête : une seule image visible, celle du thème (chronomètre blanc en sombre, noir en clair), et elle est bien chargée.
+  // Sous 20 rem d'écran le logo disparaît (règle d'avant) : rien à vérifier.
+  const logoEntete = async (etape) => {
+    const m = await page.evaluate(() => { const r = document.querySelector('.entete__logo');
+      return { affiche: !!r && r.getBoundingClientRect().width > 0,
+        images: [...document.querySelectorAll('.entete__logo img')].filter((i) => i.getBoundingClientRect().width > 0).map((i) => ({ src: i.getAttribute('src') || '', charge: i.complete && i.naturalWidth > 0, largeur: Math.round(i.getBoundingClientRect().width) })) }; });
+    if (!m.affiche) return;
+    const attendu = theme === 'dark' ? 'entete-sombre.png' : 'entete-clair.png';
+    if (m.images.length !== 1 || !m.images[0].src.endsWith(attendu)) signaler(`${taille} ${theme} · ${etape}`, `logo d'en-tête : ${m.images.map((i) => i.src).join(', ') || 'aucune image visible'} (attendu : une seule image, ${attendu})`, []);
+    else if (!m.images[0].charge || m.images[0].largeur !== 36) signaler(`${taille} ${theme} · ${etape}`, `logo d'en-tête ${attendu} : chargé ${m.images[0].charge}, ${m.images[0].largeur} px de large (attendu : chargé, 36 px)`, []);
+  };
+  // Titre de l'en-tête : « Game_Timer » écrit tel quel (pas de capitales forcées), en Pixelify Sans, et la police est vraiment chargée
+  // (sinon le navigateur retomberait en silence sur la police de secours).
+  const titreEntete = async (etape) => {
+    const m = await page.evaluate(async () => { await document.fonts.ready; const t = document.querySelector('.entete__marque > span:not(.entete__logo)');
+      return { texte: t ? t.innerText : '', famille: t ? getComputedStyle(t).fontFamily : '', chargee: document.fonts.check('700 26px "Pixelify Sans"') }; });
+    if (m.texte !== 'Game_Timer') signaler(`${taille} ${theme} · ${etape}`, `titre d'en-tête « ${m.texte} » (attendu : « Game_Timer »)`, []);
+    else if (!m.famille.includes('Pixelify Sans')) signaler(`${taille} ${theme} · ${etape}`, `titre d'en-tête en ${m.famille} (attendu : Pixelify Sans)`, []);
+    else if (!m.chargee) signaler(`${taille} ${theme} · ${etape}`, 'police Pixelify Sans non chargée', []);
+  };
+  // Fonds des paliers (languette de la liste, bandeau de la grille) : les mêmes couleurs vives dans les deux thèmes, texte noir dessus.
+  // Avant, le thème clair assombrissait les fonds (orange de J-1 devenu rouille) avec du texte blanc : un palier ne se reconnaissait plus
+  // d'un thème à l'autre. Mesuré sur les couleurs calculées ; les valeurs attendues sont les teintes du thème sombre.
+  const fondsPaliers = async (etape, sel) => {
+    const attendu = { mois: '#8c9aa6', semaine: '#e6b422', jours: '#f59a2b', heures: '#f2703a', minutes: '#ef4565', sorti: '#22c55e' };
+    const m = await page.evaluate((selecteur) => {
+      const rgb = (c) => { const n = c.match(/-?[\d.]+/g).map(Number); return c.startsWith('color(') ? n.slice(0, 3).map((v) => Math.round(v * 255)) : n.slice(0, 3); };
+      const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+      return [...document.querySelectorAll(selecteur)].map((e) => { const st = getComputedStyle(e); const fond = rgb(st.backgroundColor), texte = rgb(st.color);
+        return { palier: [...e.classList].find((c) => c.startsWith('palier--'))?.slice(8) || '', fond, contraste: ratio(fond, texte) }; });
+    }, sel);
+    const ou = `${taille} ${theme} · ${etape}`;
+    if (!m.length) { signaler(ou, `aucun palier mesuré (${sel})`, []); return; }
+    const hex = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+    const faux = m.filter((x) => attendu[x.palier] && hex(x.fond) !== attendu[x.palier]);
+    if (faux.length) signaler(ou, `fond de palier différent du thème sombre : ${[...new Set(faux.map((x) => `${x.palier} ${hex(x.fond)} (attendu ${attendu[x.palier]})`))].join(', ')}`, []);
+    const faibles = m.filter((x) => x.contraste < 4.5);
+    if (faibles.length) signaler(ou, `texte de palier sous 4,5:1 : ${[...new Set(faibles.map((x) => `${x.palier} ${x.contraste.toFixed(2)}:1`))].join(', ')}`, []);
+  };
+  const exigerAucun = async (etape, sel) => { const n = await page.locator(sel).count(); if (n) signaler(`${taille} ${theme} · ${etape}`, `${n} élément(s) ${sel} alors qu'il ne devrait y en avoir aucun`, []); };
+  const exigerAuMoins = async (etape, sel) => { if (!(await page.locator(sel).count())) signaler(`${taille} ${theme} · ${etape}`, `aucun élément ${sel}`, []); };
+  const modeSortis = (m, attendus) => async () => {
+    await fermerTout(); await navBouton('Sortis').click();
+    const proposes = await nomsAffichage();
+    if (proposes.join('|') !== attendus.join('|')) signaler(`${taille} ${theme} · affichage`, `boutons proposés : ${proposes.join(', ')} (attendus : ${attendus.join(', ')})`, []);
+    await choixAffichage().getByRole('radio', { name: m, exact: true }).click();
+  };
+
+  // Fichier de sauvegarde au format de l'appli : la liste de départ, plus (si demandé) un jeu qui n'y est pas.
+  const choisirSauvegarde = async (avecNouveau) => {
+    const jeux = avecNouveau ? [...LISTE, { igdbId: 9001, source: 'manuel', titre: 'Jeu hors liste', jaquette: '', ajouteLe: '2027-05-01T10:00:00.000Z', horsMachines: false, sorties: [{ plateforme: 'PC', date: '2027-09-01', precision: 'jour', region: '' }] }] : LISTE;
+    const fichier = { format: 'game-timer-sauvegarde', version: 1, exporteLe: '2027-05-20', jeux, reglages: { machines: ['Switch 2', 'Xbox Series', 'PC'], region: 'europe', tri: 'proche', affichage: 'liste' } };
+    await page.locator('input[type=file]').setInputFiles({ name: 'game-timer-2027-05-20.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fichier)) });
+    await page.waitForSelector('.apercu');
+  };
 
   const etapes = [
-    ['À venir · liste', mode('Liste')],
-    ['À venir · grille', mode('Grille')],
-    ['À venir · agenda', async () => { await mode('Agenda')(); for (const b of await page.locator('[aria-expanded="false"]').all()) await b.click(); }],
-    ['À venir · console', mode('Console')],
+    ['À venir · liste', async () => {
+      await mode('Liste')();
+      await exigerTextes('À venir · liste', '.liste .ligne-jeu__jalon', ['J-1', 'J-27', 'J-72', 'JOUR J', 'SEPT.', 'T4', '2028', 'TBD']);
+      await exigerAucun('À venir · liste', '.liste .ligne-jeu .compteur');
+      await fondsPaliers('À venir · liste', '.liste .ligne-jeu__jalon[class*="palier--"]');
+      await jaquetteDeLigne('À venir · liste');
+      await jaquetteDuHero('À venir · liste');
+      await logoEntete('À venir · liste');
+      await titreEntete('À venir · liste');
+      // Héros : feuille d'éphéméride (mois, jour de la semaine, jour du mois ; l'année est absente puisque la sortie est dans l'année en cours)
+      // et tuiles du compte à rebours, trois au plus, secondes comprises seulement sous 24 h (Alpha Quest sort dans 12 h).
+      await exigerTextes('À venir · héros', '.hero .eph__mois', ['JUIN']);
+      await exigerTextes('À venir · héros', '.hero .eph__semaine', ['MAR.', 'MER.']);
+      await exigerTextes('À venir · héros', '.hero .eph__jour', ['1', '2']);
+      await exigerAucun('À venir · héros', '.hero .eph__an');
+      await exigerTextes('À venir · liste', '.liste .ligne-jeu .signe', ['REPORTÉ +15 j', 'DATE VAGUE']);
+      await exigerTextes('À venir · héros', '.hero .signe', ['REPORTÉ +15 j']);
+      await exigerTextes('À venir · héros', '.hero .hero__signe s', ['5/6']);
+      await exigerAucun('À venir · héros', '.hero .tuiles__liste > :nth-child(4)');
+      await exigerTextes('À venir · héros', '.hero .tuile b', ['11']);
+      await exigerTextes('À venir · héros', '.hero .tuile i', ['heures', 'min', 'sec']);
+    }],
+    // En-tête : « Actualiser » est à gauche de « Ajouter un jeu » (plus dans la barre d'affichage) ; « Game Timer » est un bouton qui remonte la page.
+    ['En-tête · actualiser et titre', async () => {
+      await mode('Liste')();
+      const dansEntete = await page.locator('.entete').getByRole('button', { name: /^Actualiser les dates/ }).count();
+      const dansBarre = await page.locator('.barre-vue').getByRole('button', { name: /^Actualiser les dates/ }).count();
+      if (dansEntete !== 1 || dansBarre !== 0) signaler(`${taille} ${theme} · en-tête`, `bouton Actualiser : ${dansEntete} dans l'en-tête, ${dansBarre} dans la barre d'affichage (attendu : 1 et 0)`, []);
+      const gauche = async (nom) => (await page.locator('.entete').getByRole('button', { name: nom }).first().boundingBox())?.x ?? Infinity;
+      if (!((await gauche(/^Actualiser les dates/)) < (await gauche('Ajouter un jeu')))) signaler(`${taille} ${theme} · en-tête`, '« Actualiser » n\'est pas à gauche de « Ajouter un jeu »', []);
+      await page.evaluate(() => window.scrollTo(0, 400));
+      await page.locator('.entete').getByRole('button', { name: /Game Timer/ }).click();
+      try { await page.waitForFunction(() => window.scrollY === 0, null, { timeout: 4000 }); } catch { signaler(`${taille} ${theme} · en-tête`, 'toucher « Game Timer » ne remonte pas la page', []); }
+    }],
+    // Haut du héros : fond de jaquette presque net DANS la carte, jaquette qui n'en dépasse que d'un peu (14 px, 10 px sur petit écran),
+    // titre en bloc tonal plein, plus de trait de couleur en bas de la carte (retiré à la demande d'Antoni). Tout texte du haut a un fond plein :
+    // le titre, la ligne du signe de changement de date et les pastilles ne se lisent jamais sur l'image.
+    // Billet du héros (feuille C3b, 14/12/2026, mois passé à l'horizontale le 15/12/2026 : le texte vertical se coupait sur le S26 d'Antoni) : le mois est un
+    // bandeau horizontal au-dessus du jour, sur toute la largeur de la feuille et sans rognage ; le jour est gros, et sous le jour la semaine
+    // et l'année (quand elle s'affiche) tiennent sur UNE ligne. Le billet doit être moins haut qu'avant : 92 px mesurés avec l'ancienne feuille en colonne
+    // (à 360, 412 et 900 px). L'année est absente des données de test (horloge de 2027, dates de 2027) : on en greffe une sur une copie de la feuille.
+    ['À venir · billet du héros', async () => {
+      await mode('Liste')();
+      const b = await page.evaluate(() => { const carte = document.querySelector('.hero__carte'); const bil = carte.querySelector('.billet'); const mois = carte.querySelector('.eph__mois');
+        const copie = carte.querySelector('.eph').cloneNode(true); const sa = copie.querySelector('.eph__sa'); const an = document.createElement('small'); an.className = 'eph__an'; an.textContent = '2027';
+        if (sa) sa.append(an); bil.append(copie); copie.style.position = 'absolute'; copie.style.visibility = 'hidden';
+        const s = copie.querySelector('.eph__semaine')?.getBoundingClientRect(); const a = an.getBoundingClientRect(); copie.remove();
+        const eph = carte.querySelector('.eph').getBoundingClientRect(); const m = mois.getBoundingClientRect(); const j = carte.querySelector('.eph__jour').getBoundingClientRect();
+        return { haut: Math.round(bil.getBoundingClientRect().height), horizontal: getComputedStyle(mois).writingMode.startsWith('horizontal'), auDessus: m.bottom <= j.top + 1,
+          pleineLargeur: m.width >= eph.width - 6, coupe: mois.scrollWidth > mois.clientWidth + 1 || mois.scrollHeight > mois.clientHeight + 1, uneLigne: !!s && !!sa && Math.abs(a.top - s.top) < 4 }; });
+      const ou = `${taille} ${theme} · billet du héros`;
+      if (!b.horizontal || !b.auDessus) signaler(ou, 'le mois de la feuille n\'est pas un bandeau horizontal au-dessus du jour', []);
+      if (!b.pleineLargeur) signaler(ou, 'le bandeau du mois ne couvre pas la largeur de la feuille', []);
+      if (b.coupe) signaler(ou, 'le mois de la feuille est coupé', []);
+      if (!b.uneLigne) signaler(ou, "la semaine et l'année ne tiennent pas sur une seule ligne sous le jour", []);
+      if (echelle === 1 && largeur >= 360 && b.haut >= 92) signaler(ou, `billet de ${b.haut} px de haut (moins de 92 px attendus : c'était 92 px avec la feuille en colonne)`, []);
+    }],
+    // Barre d'affichage : les quatre icônes et le filtre sont toujours visibles, sans bouton de repli, et tiennent sur UNE ligne dès 360 px (la liste y mesure
+    // 294 px, il en faut 248 : quatre icônes de 48 px, le filtre de 48 px, un écart de 8 px). À 206 px, ou à texte 200 %, le filtre passe sous les icônes exprès.
+    ['À venir · barre d\'affichage', async () => {
+      await fermerTout(); await navBouton('À venir').click();
+      const m = await page.evaluate(() => { const r = (e) => { const b = e.getBoundingClientRect(); return { haut: b.top, bas: b.bottom, visible: b.width > 0 && b.height > 0 }; };
+        const seg = document.querySelector('#choix-affichage'); const fil = document.querySelector('.bouton--filtres');
+        return { seg: seg && r(seg), fil: fil && r(fil), repli: document.querySelectorAll('.bouton--bascule, button[aria-controls="choix-affichage"]').length }; });
+      const ou = `${taille} ${theme} · barre d'affichage`;
+      if (m.repli) signaler(ou, `${m.repli} bouton(s) de repli dans la barre (attendu : aucun)`, []);
+      if (!m.seg || !m.seg.visible) signaler(ou, 'les icônes d\'affichage ne sont pas visibles sans rien toucher', []);
+      else if (m.fil && echelle === 1 && largeur >= 360 && !(m.seg.haut < m.fil.bas && m.fil.haut < m.seg.bas)) signaler(ou, 'les icônes d\'affichage et le bouton Filtres ne sont pas sur la même ligne', []);
+    }],
+    // Police des titres de jeu : la même (celle du texte) dans la liste, le héros, la barre du héros et la fiche ; le mono reste pour les chiffres et les
+    // en-têtes de section (audit de design du 15/12/2026, point 4).
+    ['Titres de jeu · même police', async () => {
+      await mode('Liste')(); await page.evaluate(() => window.scrollTo(0, 0));
+      const police = (sel) => page.evaluate((s) => { const e = document.querySelector(s); return e ? getComputedStyle(e).fontFamily : null; }, sel);
+      const liste = await police('.ligne-jeu__titre'); const hero = await police('.hero__titre');
+      await page.evaluate(() => window.scrollTo(0, 700)); try { await page.waitForSelector('.barre-heros__titre', { timeout: 4000 }); } catch { /* signalé par l'étape de la barre */ }
+      const barre = await police('.barre-heros__titre');
+      await page.evaluate(() => window.scrollTo(0, 0)); await page.locator('.ligne-jeu__titre').first().click(); await page.waitForSelector('#t-fiche');
+      const fiche = await police('#t-fiche');
+      const ou = `${taille} ${theme} · titres de jeu`;
+      if (!liste) signaler(ou, 'aucun titre de ligne de liste trouvé', []);
+      else for (const [nom, f] of [['héros', hero], ['barre du héros', barre], ['fiche', fiche]]) if (f !== liste) signaler(ou, `le titre du ${nom} est en « ${f} » (attendu, comme la liste : « ${liste} »)`, []);
+      await fermerTout();
+    }],
+    ['À venir · haut du héros', async () => {
+      await mode('Liste')();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const h = await page.evaluate(() => { const carte = document.querySelector('.hero__carte'); const jaq = carte.querySelector('.jaquette'); const cr = carte.getBoundingClientRect(); const jr = jaq.getBoundingClientRect();
+        const alpha = (e) => { const m = getComputedStyle(e).backgroundColor.match(/[\d.]+/g) ?? []; return m.length === 4 ? Number(m[3]) : (m.length === 3 ? 1 : 0); };
+        const rem = document.querySelector('.hero').clientWidth / parseFloat(getComputedStyle(document.documentElement).fontSize); const after = getComputedStyle(carte, '::after');
+        const nus = [...document.querySelectorAll('.hero__titre, .hero__signe, .hero__tete .pastille')].filter((e) => alpha(e) < 1).map((e) => e.className.split(' ')[0]);
+        const titre = carte.querySelector('.hero__titre');
+        return { depasse: Math.round(cr.top + parseFloat(getComputedStyle(carte).borderTopWidth) - jr.top), // depuis le bord intérieur de la carte : c'est là que se mesure `top: -var(--depasse)`
+           large: rem >= 20, visible: getComputedStyle(jaq).display !== 'none', fond: !!carte.querySelector('.hero__fond'), trait: after.content !== 'none' && after.display !== 'none', nus: [...new Set(nus)], rayon: parseFloat(getComputedStyle(titre).borderTopLeftRadius) }; });
+      const ou = `${taille} ${theme} · haut du héros`;
+      const attendu = h.large ? 14 : 10;
+      // Sous 20 rem la jaquette est masquée (display: none) pour laisser la place au texte : rien à mesurer, son rectangle est vide.
+      if (h.visible && h.depasse !== attendu) signaler(ou, `la jaquette dépasse de ${h.depasse} px (attendu : ${attendu} px)`, []);
+      if (!h.fond) signaler(ou, 'pas de fond de jaquette dans la carte', []);
+      if (h.trait) signaler(ou, 'le trait de couleur en bas de la carte est encore là (à retirer)', []);
+      if (h.nus.length || h.rayon < 12) signaler(ou, `texte(s) posé(s) sur l'image sans fond plein : ${h.nus.join(', ') || 'aucun'} ; rayon du titre ${h.rayon} px (attendu : 12 px au moins)`, []);
+    }],
+    // Barre du héros, collée sous l'en-tête quand le héros sort de l'écran : mini-héros (fond de jaquette presque net, petite jaquette, titre en bloc
+    // tonal, compte à rebours en puce). Titre et puce ont un fond plein (lisibles sur n'importe quelle jaquette) ; le compteur n'est jamais rogné ;
+    // sous 22 rem de large le titre disparaît (le compteur reste, il est le plus utile).
+    ['À venir · barre du héros', async () => {
+      await mode('Liste')();
+      await page.evaluate(() => window.scrollTo(0, 700));
+      try { await page.waitForSelector('.barre-heros', { timeout: 4000 }); } catch { signaler(`${taille} ${theme} · barre du héros`, "la barre n'apparaît pas quand le héros sort de l'écran", []); return; }
+      const b = await page.evaluate(() => { const bar = document.querySelector('.barre-heros'); const r = bar.getBoundingClientRect(); const t = bar.querySelector('.barre-heros__titre'); const c = bar.querySelector('.compteur'); const puce = bar.querySelector('.barre-heros__puce');
+        const alpha = (e) => { const m = e ? (getComputedStyle(e).backgroundColor.match(/[\d.]+/g) ?? []) : []; return m.length === 4 ? Number(m[3]) : (m.length === 3 ? 1 : 0); };
+        const ent = document.querySelector('.entete'); const st = getComputedStyle(ent); const rem = (ent.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight)) / parseFloat(getComputedStyle(document.documentElement).fontSize); // la requête de conteneur compte la largeur du contenu, marges déduites
+        return { haut: Math.round(r.height), fond: !!bar.querySelector('.barre-heros__fond'), mini: !!bar.querySelector('.barre-heros__mini'), rem,
+          titre: !!t && t.getClientRects().length > 0, titreAlpha: alpha(t), titreRayon: t ? parseFloat(getComputedStyle(t).borderTopLeftRadius) : 0, puceAlpha: alpha(puce),
+          coupe: !c || c.getBoundingClientRect().right > r.right - 8 || c.scrollWidth > c.clientWidth }; });
+      const ou = `${taille} ${theme} · barre du héros`;
+      if (b.haut < 60) signaler(ou, `barre de ${b.haut} px de haut (au moins 60 px attendus : jaquette et blocs)`, []);
+      if (!b.fond || !b.mini) signaler(ou, `${b.fond ? '' : 'pas de fond de jaquette'}${!b.fond && !b.mini ? ' ni ' : ''}${b.mini ? '' : 'pas de petite jaquette'} (attendus : les deux)`, []);
+      if (b.titre !== (b.rem >= 22)) signaler(ou, `titre ${b.titre ? 'visible' : 'masqué'} pour un en-tête de ${b.rem.toFixed(1)} rem de contenu (attendu : visible dès 22 rem, masqué en dessous)`, []);
+      if (b.titre && (b.titreAlpha < 1 || b.titreRayon < 12)) signaler(ou, `titre sans bloc tonal plein (opacité ${b.titreAlpha}, rayon ${b.titreRayon} px ; attendus : 1 et 12 px au moins)`, []);
+      if (b.puceAlpha < 1) signaler(ou, `compte à rebours sans puce pleine (opacité ${b.puceAlpha})`, []);
+      if (b.coupe) signaler(ou, 'le compte à rebours est rogné ou dépasse le bord de la barre', []);
+    }],
+    ['À venir · grille', async () => {
+      await mode('Grille 2')();
+      await exigerTextes('À venir · grille', '.grille__bandeau b', ['J-1', 'J-27', 'J-72', 'JOUR J', 'Septembre 2027', 'T4 2027', '2028', 'TBD']);
+      await exigerAuMoins('À venir · grille', '.grille__sortie .compteur');
+      await fondsPaliers('À venir · grille', '.grille__bandeau[class*="palier--"]');
+      await exigerTextes('À venir · grille', '.grille__signe', ['+15 j', 'vague']);
+    }],
+    // Repères de période de la liste « À venir » triée par date (horloge du 1/6/2027) : un titre h3 par groupe, avec le nombre de jeux. Aucun dans la grille.
+    ['À venir · repères de période', async () => {
+      await mode('Liste')();
+      const trouves = await page.evaluate(() => [...document.querySelectorAll('.periode h3')].map((h) => [h.firstChild.textContent.trim(), h.querySelector('b')?.textContent.trim()]));
+      const attendu = [["Aujourd'hui", '1'], ['Cette semaine', '1'], ['Juin 2027', '2'], ['Juillet 2027', '1'], ['Août 2027', '1'], ['Date à préciser', '4']]; // Juillet : India Hors Machines (PS5, 1/7), listé avec la mention « hors de tes machines »
+      if (JSON.stringify(trouves) !== JSON.stringify(attendu)) signaler(`${taille} ${theme} · repères de période`, `repères ${JSON.stringify(trouves)} (attendus : ${JSON.stringify(attendu)})`, []);
+      await mode('Grille 2')();
+      await exigerAucun('À venir · repères de période', '.periode');
+    }],
+    // Grille à 3 colonnes : 3 colonnes sur téléphone, 4 quand le rail est là (900 px), et seulement 2 quand la liste n'a pas la place (206 px, ou texte à 200 %).
+    ['À venir · grille 3', async () => {
+      await mode('Grille 3')();
+      const n = await page.evaluate(() => getComputedStyle(document.querySelector('ul.grille')).gridTemplateColumns.split(' ').length);
+      const attendu = largeur >= 900 ? 4 : echelle === 1 && largeur >= 360 ? 3 : 2;
+      if (n !== attendu) signaler(`${taille} ${theme} · grille 3`, `${n} colonne(s) (attendu : ${attendu})`, []);
+      await exigerTextes('À venir · grille 3', '.grille__bandeau b', ['J-1', 'J-27', 'J-72', 'JOUR J', 'Septembre 2027', 'T4 2027', '2028', 'TBD']);
+      // Grille aérée (audit de design du 15/12/2026, point 7) : jamais de secondes (« 11 h 59 min 56 s » se coupait sur deux lignes), et un titre long
+      // se limite à deux lignes. Le titre long est greffé sur la première carte : la liste de test n'en a pas.
+      const g = await page.evaluate(() => { const t = document.querySelector('.grille--3 .grille__titre'); t.textContent = 'Tomb Raider: Legacy of Atlantis, édition complète du réalisateur';
+        const lignes = Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight));
+        return { secondes: [...document.querySelectorAll('.grille--3 .compteur')].map((c) => c.textContent).filter((x) => / s$/.test(x)), lignes }; });
+      const ou = `${taille} ${theme} · grille 3`;
+      if (g.secondes.length) signaler(ou, `secondes dans la grille 3 : ${g.secondes.join(', ')} (attendu : aucune)`, []);
+      if (g.lignes > 2) signaler(ou, `un titre long prend ${g.lignes} lignes (attendu : 2 au plus)`, []);
+    }],
+    // Fiche d'un jeu reporté : le bandeau dit tout, la ligne de la console concernée montre l'ancienne date barrée et l'écart.
+    ['Fiche · report', async () => { await fermerTout(); await mode('Liste')(); await page.locator('.jeux').getByRole('button', { name: /Bravo Racing/ }).first().click(); await page.getByRole('tab', { name: 'Sorties' }).click();
+      await exigerTextes('Fiche · report', '.fiche .bandeau-report b', ['Reporté de 15 jours']);
+      await exigerTextes('Fiche · report', '.fiche .sorties .signe', ['+15 j']);
+      // textContent et non innerText : le mot « ancienne date » est masqué à l'œil (classe .cache), innerText le met sur une autre ligne.
+      const barrees = (await page.locator('.fiche .sorties s').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim());
+      if (!barrees.includes('ancienne date 5/6')) signaler(`${taille} ${theme} · Fiche · report`, `« ancienne date 5/6 » absent de .fiche .sorties s (trouvé : ${barrees.join(', ') || 'rien'})`, []);
+      await fermerTout(); }],
+    ['À venir · console', async () => { await mode('Console')(); const proposes = await nomsAffichage();
+      if (proposes.join('|') !== 'Liste|Grille 2|Grille 3|Console') signaler(`${taille} ${theme} · affichage`, `boutons proposés : ${proposes.join(', ')} (attendus : Liste, Grille 2, Grille 3, Console)`, []); }],
+    // Troisième carte du héros : sa hauteur diffère de la première, la piste doit la suivre.
+    ['À venir · héros, 3e carte', async () => { await mode('Liste')(); const suivante = page.getByRole('button', { name: /^Sortie suivante/ }); await suivante.click(); await page.waitForTimeout(500); await suivante.click(); await page.waitForTimeout(500); }],
     ['Filtres', async () => { await fermerTout(); await mode('Liste')(); await page.getByRole('button', { name: /^Filtres/ }).click(); }],
-    ['Recherche', async () => { await fermerTout(); await page.getByRole('button', { name: 'Ajouter un jeu' }).click(); }],
-    ['Recherche · à la main', async () => { await page.getByRole('button', { name: 'À la main', exact: true }).first().click(); }],
+    // Une fenêtre ouverte (ici Filtres) fige la page derrière : sans cela, un glissement dans la fenêtre faisait défiler la liste en
+    // arrière-plan. On vérifie le verrou (`overflow` de <html>) et, si la page est assez haute pour défiler, qu'une molette sur la
+    // fenêtre ne la déplace pas ; puis, fenêtre fermée, que la page redevient libre.
+    ['Fenêtre ouverte · page figée', async () => {
+      const m = await page.evaluate(() => ({ overflow: getComputedStyle(document.documentElement).overflowY, defile: document.documentElement.scrollHeight > window.innerHeight + 60 }));
+      const ou = `${taille} ${theme} · Fenêtre ouverte · page figée`;
+      if (m.overflow !== 'hidden') signaler(ou, `<html> en overflow-y ${m.overflow} avec une fenêtre ouverte (attendu : hidden, la page derrière ne doit pas défiler)`, []);
+      if (m.defile) {
+        const avant = await page.evaluate(() => window.scrollY);
+        await page.mouse.move(Math.round(page.viewportSize().width / 2), Math.round(page.viewportSize().height - 40));
+        await page.mouse.wheel(0, 400); await page.waitForTimeout(250);
+        const apres = await page.evaluate(() => window.scrollY);
+        if (apres !== avant) signaler(ou, `la page derrière a défilé de ${apres - avant} px sous la molette (fenêtre ouverte)`, []);
+      }
+    }],
+    ['Fenêtre fermée · page libre', async () => {
+      await fermerTout();
+      const o = await page.evaluate(() => getComputedStyle(document.documentElement).overflowY);
+      if (o === 'hidden') signaler(`${taille} ${theme} · Fenêtre fermée · page libre`, '<html> reste en overflow-y hidden après la fermeture de la fenêtre (la page ne défilerait plus)', []);
+      await page.getByRole('button', { name: /^Filtres/ }).click();
+    }],
+    // Feuille « Ajouter un jeu » : le titre est AU-DESSUS des onglets « Chercher / À la main » (comme dans les autres feuilles), pas dessous.
+    ['Recherche', async () => {
+      await fermerTout(); await page.getByRole('button', { name: 'Ajouter un jeu' }).click();
+      const o = await page.evaluate(() => { const t = document.querySelector('dialog[open] #t-recherche'); const s = document.querySelector('dialog[open] [role=radiogroup]');
+        return t && s ? { titreAvant: t.getBoundingClientRect().bottom <= s.getBoundingClientRect().top + 1 } : null; });
+      if (!o) signaler(`${taille} ${theme} · Recherche`, 'le titre ou les onglets de la feuille « Ajouter un jeu » sont introuvables', []);
+      else if (!o.titreAvant) signaler(`${taille} ${theme} · Recherche`, 'le titre « Ajouter un jeu » est sous les onglets « Chercher / À la main » (attendu : au-dessus)', []);
+    }],
+    ['Recherche · à la main', async () => { await page.getByRole('radio', { name: 'À la main', exact: true }).click(); }],
     ['Fiche d\'un jeu', async () => { await fermerTout(); await mode('Liste')(); await page.locator('.hero__titre').first().click(); }],
-    ['Modifier la fiche', async () => { await page.getByRole('button', { name: 'Modifier', exact: true }).click(); }],
+    // Un libellé d'onglet tient sur une ligne (« À propos » ne se coupe plus en « pro-po-s » à 206 px ou à texte 200 %).
+    ['Fiche · à propos', async () => { await page.getByRole('tab', { name: 'À propos' }).click();
+      const hauteurs = await page.locator('.onglet').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
+      // Affiche : jaquette de 128 px (168 px jusqu'au 15/12/2026 : l'en-tête mangeait la moitié de l'écran) et fond flou quand la fiche mesure au moins 16 rem de large (écran de 800 px de haut ici, au-dessus du
+      // seuil de 650 px), jaquette compacte de 64 px sinon (206 px, ou texte à 200 %) ; avec l'affiche, 200 px de contenu au moins.
+      const aff = await page.evaluate(() => ({ jaquette: Math.round(document.querySelector('.fiche__tete .jaquette').getBoundingClientRect().width), fond: document.querySelector('.fiche__fond') ? getComputedStyle(document.querySelector('.fiche__fond')).display : 'absent',
+        rem: document.querySelector('.fiche').getBoundingClientRect().width / parseFloat(getComputedStyle(document.documentElement).fontSize), libre: Math.round(innerHeight - 16 - (document.getElementById('panneau-apropos').getBoundingClientRect().top - document.querySelector('.fiche').getBoundingClientRect().top) - 16) }));
+      const large = aff.rem >= 16;
+      if (aff.jaquette !== (large ? 128 : 64) || aff.fond !== (large ? 'block' : 'none')) signaler(`${taille} ${theme} · affiche`, `jaquette de ${aff.jaquette} px et fond « ${aff.fond} » pour une fiche de ${aff.rem.toFixed(1)} rem (attendu : ${large ? '128 px et block' : '64 px et none'})`, []);
+      // Place libre pour le contenu : écran moins 16 px de marge, moins tout ce qui est au-dessus du panneau, moins 16 px de marge basse (la hauteur du panneau lui-même ne dit rien : elle suit son texte).
+      // Titre et compte à rebours dans des blocs tonals : sur un fond presque net, du texte posé directement sur l'image se lit mal. Chaque
+      // texte de l'en-tête (titre, ligne du compte à rebours, notes) a donc un fond plein (opacité 1) ; le contraste du texte sur ce fond
+      // est mesuré par le contrôle de contraste général.
+      if (large) {
+        const nus = await page.evaluate(() => [...document.querySelectorAll('.fiche__titre h2, .fiche__titre p')].filter((e) => e.getClientRects().length).map((e) => { const m = getComputedStyle(e).backgroundColor.match(/[\d.]+/g) ?? []; const a = m.length === 4 ? Number(m[3]) : (m.length === 3 ? 1 : 0); return { texte: e.textContent.trim().slice(0, 24), alpha: a }; }).filter((x) => x.alpha < 1));
+        if (nus.length) signaler(`${taille} ${theme} · affiche`, `${nus.length} texte(s) de l'en-tête sans fond plein, posé(s) sur l'image : ${nus.map((x) => `« ${x.texte} »`).join(', ')}`, []);
+      }
+      if (large && aff.libre < 200) signaler(`${taille} ${theme} · affiche`, `le contenu de la fiche ne garde que ${aff.libre} px de haut (au moins 200 px attendus)`, []);
+      if (hauteurs.some((h) => h > 64)) signaler(`${taille} ${theme} · onglets`, `un libellé d'onglet passe sur plusieurs lignes (hauteurs : ${hauteurs.join(', ')} px)`, []);
+      // Lien du trailer : une recherche YouTube du titre, dans un nouvel onglet, sans référent, d'au moins 48 px de haut, visible dans « À propos ».
+      const trailer = await page.getByRole('link', { name: /Voir le trailer/ }).evaluateAll((els) => els.map((e) => ({ href: e.href, cible: e.target, rel: e.rel, haut: Math.round(e.getBoundingClientRect().height), visible: e.getClientRects().length > 0 })));
+      if (trailer.length !== 1) signaler(`${taille} ${theme} · trailer`, `${trailer.length} lien « Voir le trailer » dans la fiche (attendu : 1)`, []);
+      else {
+        const t = trailer[0];
+        const titreFiche = (await page.locator('#t-fiche').innerText()).trim();
+        if (t.href !== `https://www.youtube.com/results?search_query=${encodeURIComponent(`${titreFiche} official game trailer`)}` || t.cible !== '_blank' || !/noopener/.test(t.rel) || !/noreferrer/.test(t.rel)) signaler(`${taille} ${theme} · trailer`, `adresse ${t.href}, cible ${t.cible}, rel « ${t.rel} » (attendu : recherche YouTube du titre « ${titreFiche} », _blank, noopener noreferrer)`, []);
+        if (!t.visible || t.haut < 48) signaler(`${taille} ${theme} · trailer`, `lien ${t.visible ? `de ${t.haut} px de haut` : 'masqué'} (au moins 48 px attendus)`, []);
+      }
+      // Barre d'onglets en segments, comme les choix d'affichage : une commande découpée au bord arrondi (12 px), l'onglet actif plein
+      // à la couleur d'accent et non un simple trait, 48 px de haut au moins.
+      const barre = await page.evaluate(() => { const cs = getComputedStyle(document.querySelector('.onglets')); const actif = document.querySelector('.onglet[aria-selected="true"]'); const autre = document.querySelector('.onglet[aria-selected="false"]');
+        return { rayon: parseFloat(cs.borderTopLeftRadius), bord: parseFloat(cs.borderTopWidth), fondActif: getComputedStyle(actif).backgroundColor, fondAutre: getComputedStyle(autre).backgroundColor, traitBas: parseFloat(getComputedStyle(actif).borderBottomWidth), haut: Math.round(actif.getBoundingClientRect().height) }; });
+      if (barre.rayon < 12 || barre.bord < 1 || barre.fondActif === barre.fondAutre || barre.traitBas > 0 || barre.haut < 48) signaler(`${taille} ${theme} · onglets`, `barre non segmentée (rayon ${barre.rayon} px, bord ${barre.bord} px, trait bas ${barre.traitBas} px, fond actif ${barre.fondActif} contre ${barre.fondAutre}, ${barre.haut} px de haut ; attendus : rayon 12 px au moins, bord, pas de trait bas, fond différent, 48 px au moins)`, []);
+    }],
+    // « Gérer » : Modifier pleine largeur, puis « Supprimer ce jeu » seul dans un cadre « Zone dangereuse » (on ne le touche pas par erreur).
+    ['Fiche · gérer', async () => { await page.getByRole('tab', { name: 'Gérer' }).click();
+      const g = await page.evaluate(() => { const z = document.querySelector('#panneau-gerer .fiche__danger'); const boutons = [...document.querySelectorAll('#panneau-gerer button')]; const mod = boutons.find((b) => /^Modifier/.test(b.textContent.trim())); const sup = z && [...z.querySelectorAll('button')].find((b) => /^Supprimer/.test(b.textContent.trim()));
+        const p = document.getElementById('panneau-gerer').getBoundingClientRect(); return { zone: !!z, titre: z?.querySelector('h3')?.textContent ?? '', sup: !!sup, bord: z ? parseFloat(getComputedStyle(z).borderTopWidth) : 0, large: mod ? mod.getBoundingClientRect().width / p.width : 0, hauts: [mod, sup].map((b) => (b ? Math.round(b.getBoundingClientRect().height) : 0)) }; });
+      if (!g.zone || g.titre !== 'Zone dangereuse' || !g.sup || g.bord < 1) signaler(`${taille} ${theme} · gérer`, `zone dangereuse ${g.zone ? `titrée « ${g.titre} », bouton Supprimer ${g.sup ? 'dedans' : 'absent'}, bord ${g.bord} px` : 'absente'} (attendus : cadre encadré, titre « Zone dangereuse », Supprimer dedans)`, []);
+      if (g.large < 0.9 || g.hauts.some((h) => h < 48)) signaler(`${taille} ${theme} · gérer`, `Modifier à ${Math.round(g.large * 100)} % de la largeur, boutons de ${g.hauts.join(' et ')} px de haut (attendus : 90 % au moins, 48 px au moins)`, []);
+      await debordeDuPanneau('gérer · débordement');
+      // « Supprimer ce jeu » ne se coupe pas au milieu d'un mot (206 px, texte à 200 %) : chaque mot reste sur une seule ligne (une `Range`
+      // par mot, plus d'un rectangle = le mot est coupé). Le bouton déborder de son cadre serait invisible : la marge intérieure l'absorbe.
+      const coupes = await page.evaluate(() => { const b = document.querySelector('#panneau-gerer .fiche__danger button'); const t = [...b.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()); const l = []; let i = 0;
+        for (const mot of t.textContent.split(/(\s+)/)) { if (mot.trim()) { const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + mot.length); if (r.getClientRects().length > 1) l.push(mot); } i += mot.length; } return l; });
+      if (coupes.length) signaler(`${taille} ${theme} · gérer`, `mot(s) du bouton « Supprimer ce jeu » coupé(s) en milieu de mot : ${coupes.join(', ')}`, []); }],
+    // Console d'achat prévue : la fiche s'ouvre sur « À propos » (le jeu a une description), le choix est dans « Sorties », en
+    // premier, avec « Aucune » ; choisir une console l'explique, « Aucune » la retire (les étapes suivantes retrouvent le jeu intact).
+    ['Fiche · sorties', async () => { await fermerTout(); await mode('Liste')(); await page.locator('.jeux').getByRole('button', { name: /Alpha Quest/ }).first().click();
+      // « À propos » d'Alpha Quest (le seul jeu de la vérification avec une fiche) : les infos en cartes (Développeur, Éditeur, Modes, Série), puis le trailer pleine largeur, puis la source tout en bas.
+      const apropos = await page.evaluate(() => { const cartes = [...document.querySelectorAll('#panneau-apropos .fiche__infos dl > div')]; const lien = document.querySelector('#panneau-apropos a.bouton--lien'); const panneau = document.getElementById('panneau-apropos').getBoundingClientRect(); const source = [...document.querySelectorAll('#panneau-apropos .fiche__infos > .dim')].pop();
+        const l = lien.getBoundingClientRect(); const dernier = cartes.length ? cartes[cartes.length - 1].getBoundingClientRect() : null;
+        return { cartes: cartes.length, bord: cartes.length ? parseFloat(getComputedStyle(cartes[0]).borderTopWidth) : 0, large: l.width / panneau.width, apresCartes: dernier ? l.top >= dernier.bottom - 1 : false, sourceApres: source ? source.getBoundingClientRect().top >= l.bottom - 1 : false }; });
+      if (apropos.cartes < 2 || apropos.bord < 1) signaler(`${taille} ${theme} · à propos`, `${apropos.cartes} carte(s) d'info avec un bord de ${apropos.bord} px (au moins 2 cartes encadrées attendues)`, []);
+      if (apropos.large < 0.9 || !apropos.apresCartes || !apropos.sourceApres) signaler(`${taille} ${theme} · à propos`, `trailer à ${Math.round(apropos.large * 100)} % de la largeur, ${apropos.apresCartes ? 'après' : 'avant'} les cartes, source ${apropos.sourceApres ? 'après' : 'avant'} lui (attendus : au moins 90 %, après les cartes, source en dernier)`, []);
+      await debordeDuPanneau('à propos · débordement');
+      await page.getByRole('tab', { name: 'Sorties' }).click();
+      await debordeDuPanneau('sorties · débordement');
+      // Le choix est sur les cartes de dates : une carte par console (PC, Switch 2), puis « Aucune » ; rien n'est choisi au départ.
+      const radios = await page.getByRole('radiogroup', { name: 'Console prévue' }).getByRole('radio').evaluateAll((els) => els.map((e) => ({ nom: (e.getAttribute('aria-label') ?? e.textContent).trim(), coche: e.getAttribute('aria-checked'), haut: Math.round(e.getBoundingClientRect().height) })));
+      const attendu = ['PC', 'Switch 2', 'Aucune'];
+      if (radios.length !== 3 || radios.some((r, i) => !r.nom.startsWith(attendu[i]))) signaler(`${taille} ${theme} · console prévue`, `choix proposés : ${radios.map((r) => r.nom).join(' | ')} (attendus : une carte PC, une carte Switch 2, puis Aucune)`, []);
+      else {
+        if (radios.some((r) => r.haut < 48)) signaler(`${taille} ${theme} · console prévue`, `choix de ${radios.map((r) => r.haut).join(', ')} px de haut (au moins 48 px attendus)`, []);
+        if (radios.map((r) => r.coche).join() !== 'false,false,true') signaler(`${taille} ${theme} · console prévue`, `états cochés : ${radios.map((r) => r.coche).join(', ')} (attendu au départ : seule « Aucune » cochée)`, []);
+      } }],
+    // En-tête de la fiche : une pastille par console avec sa date (visible quel que soit l'onglet), la console prévue entourée. L'anneau doit se voir sur
+    // le panneau dans les deux thèmes (Antoni, 14/12/2026 : en clair un anneau blanc ne se voyait pas) : au moins 3:1 (WCAG 1.4.11) contre le fond.
+    ['Fiche · consoles de l\'en-tête', async () => {
+      const lire = () => page.evaluate(() => {
+        const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number); const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); };
+        const rap = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+        const lis = [...document.querySelectorAll('.fiche .fiche__consoles li')]; const fond = getComputedStyle(document.querySelector('.fiche')).backgroundColor;
+        return { textes: lis.map((e) => e.textContent.replace(/\s+/g, ' ').trim()), prevues: lis.filter((e) => e.classList.contains('pastille--prevue')).map((e) => { const m = getComputedStyle(e).boxShadow.match(/rgba?\([^)]*\)/g) ?? []; return { texte: e.textContent.trim(), anneau: m.length ? rap(m[m.length - 1], fond) : 0 }; }) };
+      });
+      const avant = await lire();
+      const ou = `${taille} ${theme} · consoles de l'en-tête`;
+      if (avant.textes.length !== 2 || !/^PC \d+\/\d+/.test(avant.textes[0] ?? '') || !/^Switch 2 \d+\/\d+/.test(avant.textes[1] ?? '')) signaler(ou, `pastilles de l'en-tête : ${avant.textes.join(' | ') || 'aucune'} (attendu : « PC j/m/a » puis « Switch 2 j/m/a »)`, []);
+      if (avant.prevues.length) signaler(ou, `${avant.prevues.length} console(s) entourée(s) alors qu'aucune n'est prévue`, []);
+      await page.getByRole('radio', { name: /^Switch 2/ }).click();
+      const apres = await lire();
+      if (apres.prevues.length !== 1 || !apres.prevues[0].texte.startsWith('Switch 2')) signaler(ou, `consoles entourées après le choix de Switch 2 : ${apres.prevues.map((p) => p.texte).join(' | ') || 'aucune'} (attendu : Switch 2 seule)`, []);
+      else if (apres.prevues[0].anneau < 3) signaler(ou, `anneau de la console prévue à ${apres.prevues[0].anneau.toFixed(1)}:1 contre le fond (au moins 3:1 attendus)`, []);
+      await page.getByRole('radio', { name: 'Aucune', exact: true }).click();
+    }],
+    ['Fiche · console prévue choisie', async () => { await page.getByRole('radio', { name: /^Switch 2/ }).click();
+      await page.waitForSelector('.fiche__prevue:has-text("Les cartes montrent seulement la date de cette console.")');
+      const etats = await page.getByRole('radiogroup', { name: 'Console prévue' }).getByRole('radio').evaluateAll((els) => els.map((e) => e.getAttribute('aria-checked')));
+      if (etats.join() !== 'false,true,false') signaler(`${taille} ${theme} · console prévue`, `états cochés après le choix de Switch 2 : ${etats.join(', ')} (attendu : false, true, false)`, []); }],
+    ['Fiche · console prévue retirée', async () => { await page.getByRole('radio', { name: 'Aucune', exact: true }).click();
+      await page.waitForSelector(`.fiche__prevue:has-text("Console d'achat : les cartes n'affichent que sa date")`); await fermerTout(); await page.locator('.hero__titre').first().click(); }],
+    // Image en grand : un second dialogue par-dessus la fiche ; Échap le ferme seul et la fiche reste ouverte dessous.
+    ['Fiche · image en grand', async () => { await page.getByRole('tab', { name: 'Sorties' }).click(); await page.getByRole('button', { name: 'Agrandir la jaquette' }).click(); await page.waitForSelector('.image-grande[open] img'); }],
+    ['Modifier la fiche', async () => { await page.keyboard.press('Escape'); await page.waitForSelector('.image-grande[open]', { state: 'detached' }); await page.getByRole('tab', { name: 'Gérer' }).click(); await page.getByRole('button', { name: 'Modifier', exact: true }).click(); }],
+    // « Compléter la fiche » : Wikipédia, RAWG et Jaquette sur une seule ligne dès que le formulaire fait 16 rem ou plus ; en dessous ils s'empilent.
+    ['Compléter · trois boutons', async () => {
+      await page.getByRole('tab', { name: 'Infos', exact: true }).click();
+      const m = await page.evaluate(() => {
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const f = document.querySelector('.feuille[open] .formulaire');
+        const b = [...document.querySelectorAll('.feuille[open] .completer button')].filter((x) => ['Wikipédia', 'RAWG', 'Jaquette'].includes(x.textContent.trim()));
+        return { rem: f ? f.getBoundingClientRect().width / rem : 0, noms: b.map((x) => x.textContent.trim()), hauts: b.map((x) => Math.round(x.getBoundingClientRect().top)), rognes: b.filter((x) => x.scrollWidth > x.clientWidth + 1).length };
+      });
+      const ou = `${taille} ${theme} · Compléter · trois boutons`;
+      if (m.noms.length !== 3) signaler(ou, `boutons trouvés : ${m.noms.join(', ') || 'aucun'} (attendu : Wikipédia, RAWG, Jaquette)`, []);
+      else {
+        const memeLigne = new Set(m.hauts).size === 1;
+        if (m.rem >= 16 && !memeLigne) signaler(ou, `les trois boutons ne tiennent pas sur une ligne à ${m.rem.toFixed(1)} rem (hauts : ${m.hauts.join(', ')})`, []);
+        if (m.rem < 16 && memeLigne) signaler(ou, `les trois boutons restent côte à côte à ${m.rem.toFixed(1)} rem au lieu de s'empiler`, []);
+        if (m.rognes) signaler(ou, `${m.rognes} libellé(s) rogné(s) dans les boutons`, []);
+      }
+    }],
     ['Compléter · Wikipédia', async () => { await page.getByRole('button', { name: 'Chercher sur Wikipédia' }).click(); await page.waitForSelector('.completer__resultats li'); }],
     ['Compléter · fiche remplie', async () => { await page.locator('.completer__resultats li button').first().click(); await page.waitForSelector('.completer [role=status]:has-text("Fiche remplie")'); }],
     ['Compléter · jaquettes', async () => { await page.getByRole('button', { name: 'Chercher une jaquette' }).click(); await page.waitForSelector('.completer__resultats li'); await page.locator('.completer__resultats li button').first().click(); await page.waitForSelector('.completer__grille'); }],
-    ['Sortis', vue('Sortis')],
+    // Les jaquettes de SteamGridDB s'ouvrent dans une petite feuille par-dessus le formulaire ; un tap sur une jaquette la choisit et referme la feuille.
+    ['Compléter · feuille des jaquettes', async () => {
+      const m = await page.evaluate(() => {
+        const ouverts = [...document.querySelectorAll('dialog.feuille[open]')];
+        const grille = document.querySelector('.completer__grilles');
+        const g = grille ? grille.closest('dialog') : null;
+        const gauches = [...document.querySelectorAll('.completer__grille')].map((x) => Math.round(x.getBoundingClientRect().left));
+        return { ouverts: ouverts.length, grilleDansLaDerniere: !!g && g === ouverts[ouverts.length - 1], colonnes: new Set(gauches).size };
+      });
+      const ou = `${taille} ${theme} · Compléter · feuille des jaquettes`;
+      if (m.ouverts !== 2) signaler(ou, `${m.ouverts} feuille(s) ouverte(s) (attendu : le formulaire et la feuille des jaquettes)`, []);
+      if (!m.grilleDansLaDerniere) signaler(ou, 'la grille des jaquettes n\'est pas dans la feuille ouverte par-dessus le formulaire', []);
+      if (m.colonnes < 2) signaler(ou, `${m.colonnes} colonne(s) de jaquettes (attendu : 2 au moins)`, []);
+    }],
+    ['Compléter · jaquette choisie', async () => {
+      await page.locator('.completer__grille').first().click();
+      await page.waitForFunction(() => document.querySelectorAll('dialog.feuille[open]').length === 1, null, { timeout: 3000 }).catch(() => {});
+      const m = await page.evaluate(() => ({ ouverts: document.querySelectorAll('dialog.feuille[open]').length, adresse: document.querySelector('#edition-panneau-infos input[type=url]')?.value ?? '' }));
+      const ou = `${taille} ${theme} · Compléter · jaquette choisie`;
+      if (m.ouverts !== 1) signaler(ou, `${m.ouverts} feuille(s) ouverte(s) après le choix (attendu : 1, le formulaire)`, []);
+      if (!m.adresse.startsWith('https://')) signaler(ou, `adresse de jaquette « ${m.adresse} » après le choix (attendu : une adresse https)`, []);
+    }],
+    ['Compléter · Échap ferme la feuille seule', async () => {
+      await page.getByRole('button', { name: 'Chercher une jaquette' }).click();
+      await page.waitForSelector('.completer__resultats li');
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(200);
+      const ouverts = await page.evaluate(() => document.querySelectorAll('dialog.feuille[open]').length);
+      if (ouverts !== 1) signaler(`${taille} ${theme} · Compléter · Échap ferme la feuille seule`, `${ouverts} feuille(s) ouverte(s) après Échap (attendu : 1, le formulaire reste ouvert)`, []);
+    }],
+    // Formulaire d'édition : trois onglets (Infos, Fiche, Sorties) et une barre d'actions fixe en pied de feuille, donc
+    // « Enregistrer » et « Annuler » restent à l'écran quel que soit l'onglet. Une erreur dans un onglet caché renvoie sur lui.
+    ['Édition · barre d\'actions', async () => {
+      await page.getByRole('tab', { name: 'Infos', exact: true }).click();
+      const m = await page.evaluate(() => {
+        const dansEcran = (nom) => { const b = [...document.querySelectorAll('.feuille[open] button')].find((x) => x.textContent.trim() === nom); if (!b) return false;
+          const r = b.getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.bottom <= window.innerHeight + 1; };
+        return { pied: !!document.querySelector('.feuille[open] .feuille__pied'), enregistrer: dansEcran('Enregistrer'), annuler: dansEcran('Annuler') };
+      });
+      const ou = `${taille} ${theme} · Édition · barre d'actions`;
+      if (!m.pied) signaler(ou, 'pas de barre d\'actions fixe (.feuille__pied) sous le formulaire', []);
+      if (!m.enregistrer || !m.annuler) signaler(ou, `« Enregistrer » ${m.enregistrer ? 'visible' : 'hors écran'}, « Annuler » ${m.annuler ? 'visible' : 'hors écran'} (attendu : les deux visibles sans défiler)`, []);
+    }],
+    ['Édition · aperçu de la jaquette', async () => {
+      await page.getByRole('tab', { name: 'Infos', exact: true }).click();
+      const m = await page.evaluate(() => { const i = document.querySelector('.feuille[open] .visuel img'); return { present: !!i, charge: !!i && i.complete && i.naturalWidth > 0, largeur: i ? Math.round(i.getBoundingClientRect().width) : 0 }; });
+      const ou = `${taille} ${theme} · Édition · aperçu de la jaquette`;
+      if (!m.present) signaler(ou, 'aucun aperçu de la jaquette à côté du champ d\'adresse', []);
+      else if (!m.charge) signaler(ou, 'l\'aperçu de la jaquette n\'est pas chargé', []);
+    }],
+    ['Édition · onglet Fiche', async () => {
+      await page.getByRole('tab', { name: 'Fiche', exact: true }).click();
+      await page.getByLabel('Description').waitFor({ state: 'visible', timeout: 3000 });
+    }],
+    ['Édition · onglet Sorties', async () => {
+      await page.getByRole('tab', { name: 'Sorties', exact: true }).click();
+      await page.getByRole('button', { name: 'Ajouter une console' }).waitFor({ state: 'visible', timeout: 3000 });
+    }],
+    ['Édition · erreur dans un autre onglet', async () => {
+      await page.getByRole('tab', { name: 'Infos', exact: true }).click();
+      // Par le panneau et non par le libellé : une fois l'erreur affichée, le message fait partie du libellé du champ.
+      const titre = page.locator('#edition-panneau-infos input[type=text]').first();
+      const valeur = await titre.inputValue();
+      await titre.fill('');
+      await page.getByRole('tab', { name: 'Sorties', exact: true }).click();
+      await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+      const ou = `${taille} ${theme} · Édition · erreur dans un autre onglet`;
+      const bascule = await page.getByRole('tab', { name: /^Infos/ }).getAttribute('aria-selected');
+      if (bascule !== 'true') signaler(ou, 'une erreur de titre n\'a pas renvoyé sur l\'onglet Infos', []);
+      const visible = await page.getByText('Écris le titre du jeu.').isVisible().catch(() => false);
+      if (!visible) signaler(ou, 'le message « Écris le titre du jeu. » n\'est pas visible après l\'enregistrement', []);
+      await titre.fill(valeur);
+    }],
+    // Actualisation des dates : IGDB annonce un report d'Alpha Quest (PC, 2/6 → 15/7/2027). Le bilan doit le dire, la fiche
+    // montrer « Reporté du … au … » ; puis, pour un jeu figé, la fiche montre la date d'IGDB et « Reprendre ». La liste de départ est remise.
+    ['Actualiser · report', async () => {
+      await mode('Liste')();
+      await page.route(IGDB_JEUX, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([igdbAlpha('2027-07-15')]) }));
+      await page.getByRole('button', { name: /^Actualiser les dates/ }).click();
+      await attendreMessage('Dates mises à jour : 1 report.');
+      await attendreMessage('Alpha Quest : 2/6 → 15/7');
+    }],
+    ['Actualiser · fiche reportée', async () => {
+      await page.getByRole('button', { name: 'OK', exact: true }).click();
+      await page.locator('.jeux').getByRole('button', { name: /Alpha Quest/ }).first().click();
+      // Le report est dans l'en-tête de la fiche : visible dès l'ouverture, quel que soit l'onglet (la fiche s'ouvre sur « À propos »).
+      try { await page.locator('.fiche .bandeau-report', { hasText: '2/6 → 15/7' }).waitFor({ timeout: 4000 }); } catch { signaler(`${taille} ${theme} · actualiser`, 'le bandeau de la fiche ne dit pas « 2/6 → 15/7 »', []); }
+    }],
+    ['Actualiser · jeu figé', async () => {
+      await fermerTout();
+      await page.evaluate(([l]) => localStorage.setItem('gt_v1', JSON.stringify(l.map((j) => (j.igdbId === 1 ? { ...j, modifie: true } : j)))), [LISTE]);
+      await page.reload();
+      await mode('Liste')();
+      await page.getByRole('button', { name: /^Actualiser les dates/ }).click();
+      await attendreMessage('1 jeu figé : autre date chez IGDB, voir la fiche.');
+      await page.getByRole('button', { name: 'OK', exact: true }).click();
+      await page.locator('.jeux').getByRole('button', { name: /Alpha Quest/ }).first().click();
+      await page.getByRole('tab', { name: 'Sorties' }).click();
+      try { await page.getByRole('button', { name: "Reprendre les dates d'IGDB" }).waitFor({ timeout: 4000 }); } catch { signaler(`${taille} ${theme} · actualiser`, "pas de bouton « Reprendre les dates d'IGDB » pour un jeu figé", []); }
+    }],
+    ['Actualiser · dates reprises', async () => {
+      await page.getByRole('button', { name: "Reprendre les dates d'IGDB" }).click();
+      try { await page.locator('.fiche .bandeau-report', { hasText: '2/6 → 15/7' }).waitFor({ timeout: 4000 }); } catch { signaler(`${taille} ${theme} · actualiser`, 'après « Reprendre », le bandeau de la fiche ne montre pas le report', []); }
+      await page.unroute(IGDB_JEUX);
+      await fermerTout();
+      await page.evaluate(([l]) => localStorage.setItem('gt_v1', JSON.stringify(l)), [LISTE]);
+      await page.reload();
+    }],
+    // « Sortis » : languette ou bandeau vert « SORTI », la date en chiffres et l'ancienneté (jeu sorti le 10/5, horloge fixée au 1/6/2027), plus de compte à rebours.
+    ['Sortis · grille', async () => { await modeSortis('Grille 2', ['Liste', 'Grille 2', 'Grille 3'])(); await exigerTextes('Sortis · grille', '.grille__bandeau b', ['SORTI']); await exigerAucun('Sortis · grille', '.grille__sortie .compteur'); }],
+    ['Sortis · liste', async () => {
+      await modeSortis('Liste', ['Liste', 'Grille 2', 'Grille 3'])();
+      await exigerAucun('Sortis · liste', '.periode');
+      if ((await page.locator('.entete').getByRole('button', { name: /^Actualiser les dates/ }).count()) !== 1) signaler(`${taille} ${theme} · en-tête`, '« Actualiser » absent de l\'en-tête sur Sortis', []);
+      await exigerTextes('Sortis · liste', '.ligne-jeu__jalon', ['SORTI']);
+      await exigerAucun('Sortis · liste', '.ligne-jeu .compteur');
+      await jaquetteDeLigne('Sortis · liste');
+      await exigerAuMoins('Sortis · liste', '.ligne-jeu .dim:has-text("10/5 · il y a 22 j")');
+    }],
     ['Réglages', vue('Réglages')],
+    // En-tête identique sur les trois écrans (audit de design du 15/12/2026, point 6) : « Actualiser » partout, « Ajouter un jeu » seulement sur « À venir ».
+    ['Réglages · en-tête', async () => {
+      await vue('Réglages')();
+      const ou = `${taille} ${theme} · Réglages · en-tête`;
+      const maj = await page.locator('.entete').getByRole('button', { name: /^Actualiser les dates/ }).count();
+      const ajout = await page.locator('.entete').getByRole('button', { name: 'Ajouter un jeu' }).count();
+      if (maj !== 1) signaler(ou, `${maj} bouton(s) Actualiser dans l'en-tête de Réglages (attendu : 1)`, []);
+      if (ajout !== 0) signaler(ou, `${ajout} bouton « Ajouter un jeu » dans l'en-tête de Réglages (attendu : aucun)`, []);
+    }],
+    // Accordéon : à l'entrée seul « Apparence » est ouvert, et en ouvrir un autre ferme le précédent. Chaque groupe est mesuré ouvert, un par étape.
+    ['Réglages · à l\'entrée', async () => {
+      await vue('Réglages')();
+      const ouverts = await page.locator('.groupe__bouton[aria-expanded="true"]').allTextContents();
+      if (ouverts.length !== 1 || !/Apparence/.test(ouverts[0])) signaler(`${taille} ${theme} · Réglages à l'entrée`, `groupes ouverts : ${ouverts.map((t) => t.trim().slice(0, 20)).join(' | ') || 'aucun'} (attendu : Apparence seul)`, []);
+    }],
+    // Bandeau de statut, icônes de groupe et thème en vignettes. Le bandeau n'existe que s'il y a une alerte, une ligne par groupe en alerte ;
+    // chaque groupe a son icône ; les trois thèmes sont trois vraies cases radio de 48 px au moins, une seule cochée.
+    ['Réglages · bandeau, icônes, vignettes', async () => {
+      await vue('Réglages')();
+      const m = await page.evaluate(() => ({
+        alertes: document.querySelectorAll('.groupe[data-etat="alerte"]').length,
+        bandeau: !!document.querySelector('.statut'),
+        lignes: document.querySelectorAll('.statut__liste button').length,
+        groupes: document.querySelectorAll('.groupe').length,
+        icones: document.querySelectorAll('.groupe__icone svg').length,
+        vignettes: [...document.querySelectorAll('[role=radiogroup][aria-label="Thème"] [role=radio]')].map((r) => ({ nom: r.textContent.trim(), coche: r.getAttribute('aria-checked') === 'true', haut: Math.round(r.getBoundingClientRect().height), apercu: !!r.querySelector('.vignette__apercu'), deborde: r.scrollWidth > r.clientWidth + 1 || [...r.querySelectorAll('.vignette__nom')].some((n) => n.getBoundingClientRect().right > r.getBoundingClientRect().right - 1) })),
+      }));
+      const ou = `${taille} ${theme} · Réglages · bandeau, icônes, vignettes`;
+      if (m.bandeau !== (m.alertes > 0)) signaler(ou, `bandeau ${m.bandeau ? 'affiché' : 'absent'} pour ${m.alertes} alerte(s) (attendu : affiché seulement s'il y en a)`, []);
+      if (m.bandeau && m.lignes !== m.alertes) signaler(ou, `${m.lignes} ligne(s) dans le bandeau pour ${m.alertes} groupe(s) en alerte`, []);
+      if (m.icones !== m.groupes) signaler(ou, `${m.icones} icône(s) pour ${m.groupes} groupes (attendu : une par groupe)`, []);
+      if (m.vignettes.length !== 3) signaler(ou, `${m.vignettes.length} vignette(s) de thème (attendu : 3)`, []);
+      else {
+        if (m.vignettes.filter((v) => v.coche).length !== 1) signaler(ou, `${m.vignettes.filter((v) => v.coche).length} thème(s) coché(s) (attendu : 1)`, []);
+        if (m.vignettes.some((v) => v.haut < 48)) signaler(ou, `vignette de thème sous 48 px (${m.vignettes.map((v) => v.haut).join(', ')})`, []);
+        if (m.vignettes.some((v) => !v.apercu)) signaler(ou, 'une vignette de thème sans aperçu de couleurs', []);
+        if (m.vignettes.some((v) => v.deborde)) signaler(ou, `libellé de thème qui déborde de sa vignette (${m.vignettes.filter((v) => v.deborde).map((v) => v.nom).join(', ')})`, []);
+      }
+    }],
+    ...['Mes machines', 'Discord et relais', 'Sources de données', 'Sauvegarde', 'À propos'].map((nom) => [`Réglages · ${nom}`, async () => {
+      await vue('Réglages')(); await ouvrirGroupe(nom);
+      const ouverts = await page.locator('.groupe__bouton[aria-expanded="true"]').count();
+      if (ouverts !== 1) signaler(`${taille} ${theme} · Réglages ${nom}`, `${ouverts} groupes ouverts après avoir ouvert « ${nom} » (attendu : un seul)`, []);
+    }]),
+    // Mes machines : une carte par console, sur deux colonnes dès 16 rem (une seule en dessous), liseré de la couleur de la console,
+    // coche seulement sur les consoles suivies, 48 px de haut au moins, rien de coupé.
+    ['Réglages · machines en cartes', async () => {
+      await vue('Réglages')(); await ouvrirGroupe('Mes machines');
+      const m = await page.evaluate(() => {
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        // Contraste du liseré (un graphique : 3:1 au moins, WCAG 1.4.11) contre le fond réel de la carte ; les couleurs calculées sont en rgb() ou color(srgb).
+        const rgb = (s) => { const n = s.match(/-?[\d.]+/g).map(Number); return s.startsWith('color(') ? n.slice(0, 3).map((v) => v * 255) : n.slice(0, 3); };
+        const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        const ratio = (a, b) => { const [x, y] = [lum(rgb(a)), lum(rgb(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+        const cartes = [...document.querySelectorAll('#groupe-machines [role=switch]')].map((c) => ({ nom: c.getAttribute('aria-label'), suivie: c.getAttribute('aria-checked') === 'true', haut: Math.round(c.getBoundingClientRect().height), gauche: Math.round(c.getBoundingClientRect().left), lisere: parseFloat(getComputedStyle(c).borderLeftWidth), coche: !!c.querySelector('svg'), coupee: c.scrollWidth > c.clientWidth + 1,
+          contraste: ratio(getComputedStyle(c).borderLeftColor, getComputedStyle(c).backgroundColor) }));
+        return { cartes, rem: document.querySelector('.reglages').getBoundingClientRect().width / rem };
+      });
+      const ou = `${taille} ${theme} · Réglages · machines en cartes`;
+      if (m.cartes.length !== 7) signaler(ou, `${m.cartes.length} carte(s) de console (attendu : 7)`, []);
+      else {
+        const colonnes = new Set(m.cartes.map((c) => c.gauche)).size;
+        const attendu = m.rem >= 16 ? 2 : 1;
+        if (colonnes !== attendu) signaler(ou, `${colonnes} colonne(s) de cartes à ${m.rem.toFixed(1)} rem (attendu : ${attendu})`, []);
+        if (m.cartes.some((c) => c.haut < 48)) signaler(ou, `carte de console sous 48 px (${m.cartes.map((c) => c.haut).join(', ')})`, []);
+        if (m.cartes.some((c) => c.lisere < 4)) signaler(ou, 'une carte sans liseré de la couleur de la console', []);
+        if (m.cartes.some((c) => c.coche !== c.suivie)) signaler(ou, `coche et état ne concordent pas : ${m.cartes.filter((c) => c.coche !== c.suivie).map((c) => c.nom).join(', ')}`, []);
+        if (m.cartes.some((c) => c.contraste < 3)) signaler(ou, `liseré peu visible (moins de 3:1) : ${m.cartes.filter((c) => c.contraste < 3).map((c) => `${c.nom} ${c.contraste.toFixed(1)}:1`).join(', ')}`, []);
+        if (m.cartes.some((c) => c.coupee)) signaler(ou, `nom de console coupé : ${m.cartes.filter((c) => c.coupee).map((c) => c.nom).join(', ')}`, []);
+      }
+    }],
+    // Logo AM.31 (exception de ce dépôt aux règles communes, 15/12/2026) : par défaut neutre selon le thème (blanc en sombre, gris en clair),
+    // jamais l'accent bleu ; le double appui bascule vers le bleu d'origine et revient. Mesuré sur la couleur calculée, pas sur le jeton.
+    ['Réglages · logo AM.31 neutre', async () => {
+      await vue('Réglages')(); await ouvrirGroupe('À propos');
+      const neutre = theme === 'dark' ? '#ffffff' : '#566b7e';
+      const lire = () => page.evaluate((neutre) => {
+        const b = document.querySelector('.am31'); const c = (sel) => getComputedStyle(b.querySelector(sel)).backgroundColor;
+        const sonde = (css) => { const e = document.createElement('i'); e.style.background = css; document.body.append(e); const v = getComputedStyle(e).backgroundColor; e.remove(); return v; };
+        return { etat: b.dataset.couleur, contour: c('.am31__c'), remplissage: c('.am31__r'),
+          attenduContour: sonde(`color-mix(in srgb, ${neutre} 58%, black)`), attenduRemplissage: sonde(`color-mix(in srgb, ${neutre} 72%, white)`),
+          origineContour: sonde('#2464c0'), origineRemplissage: sonde('#4aabff') };
+      }, neutre);
+      const a = await lire();
+      if (a.etat !== 'app') signaler(`${taille} ${theme} · logo AM.31`, `état initial « ${a.etat} » au lieu de « app »`, []);
+      if (a.contour !== a.attenduContour || a.remplissage !== a.attenduRemplissage) signaler(`${taille} ${theme} · logo AM.31`, `logo par défaut ${a.contour} / ${a.remplissage} au lieu du neutre ${a.attenduContour} / ${a.attenduRemplissage}`, []);
+      await page.locator('.am31').dblclick();
+      const o = await lire();
+      if (o.etat !== 'origine' || o.contour !== o.origineContour || o.remplissage !== o.origineRemplissage) signaler(`${taille} ${theme} · logo AM.31`, `double appui : état « ${o.etat} », ${o.contour} / ${o.remplissage} au lieu du bleu d'origine ${o.origineContour} / ${o.origineRemplissage}`, []);
+      await page.locator('.am31').dblclick();
+      const r = await lire();
+      if (r.etat !== 'app' || r.contour !== r.attenduContour) signaler(`${taille} ${theme} · logo AM.31`, `second double appui : état « ${r.etat} », le neutre ne revient pas`, []);
+    }],
+    // Mise à jour de la PWA (Réglages › À propos) : page déployée identique, puis page déployée avec un fichier haché différent, puis réseau coupé.
+    // Chaque état attendu doit s'afficher, sinon c'est un constat (le bouton est aussi mesuré comme toutes les cibles de l'étape).
+    ['Mise à jour · à jour', async () => { await vue('Réglages')(); await ouvrirGroupe('À propos'); await page.getByRole('button', { name: 'Vérifier les mises à jour' }).click(); await attendreMessage('Tu as la dernière version.'); }],
+    ['Mise à jour · nouvelle version', async () => {
+      const motif = /\/Game_Timer\/\?verif=/;
+      await page.route(motif, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><script type="module" src="/Game_Timer/assets/index-NOUVEAU.js"></script>' }));
+      await page.getByRole('button', { name: 'Vérifier les mises à jour' }).click();
+      await attendreMessage('Une nouvelle version est disponible.');
+      if (!(await page.getByRole('button', { name: 'Recharger', exact: true }).isVisible())) signaler(`${taille} ${theme} · mise à jour`, 'pas de bouton « Recharger » pour une nouvelle version', []);
+      await page.unroute(motif);
+    }],
+    ['Mise à jour · hors ligne', async () => {
+      const motif = /\/Game_Timer\/\?verif=/;
+      await page.route(motif, (r) => r.abort());
+      await page.getByRole('button', { name: 'Vérifier les mises à jour' }).click();
+      await attendreMessage('Vérification impossible : vérifie ta connexion.');
+      await page.unroute(motif);
+    }],
+    // Sauvegarde : l'aperçu avec un jeu en plus, puis le parcours « liste vide → Restaurer → Appliquer », qui remet la liste de départ.
+    ['Sauvegarde · aperçu', async () => { await vue('Réglages')(); await ouvrirGroupe('Sauvegarde'); await choisirSauvegarde(true); }],
+    ['À venir · liste vide', async () => { await page.evaluate(() => localStorage.setItem('gt_v1', '[]')); await page.reload(); await navBouton('À venir').click(); await page.waitForSelector('.vide');
+      // Liste vide : « Ajouter un jeu » reste dans l'en-tête (c'est le seul moyen d'ajouter le premier jeu) ; Actualiser n'a rien à relire.
+      const ou = `${taille} ${theme} · liste vide · en-tête`;
+      if ((await page.locator('.entete').getByRole('button', { name: 'Ajouter un jeu' }).count()) !== 1) signaler(ou, 'plus de bouton « Ajouter un jeu » dans l\'en-tête quand la liste est vide', []);
+      if ((await page.locator('.entete').getByRole('button', { name: /^Actualiser les dates/ }).count()) !== 0) signaler(ou, 'Actualiser proposé alors que la liste est vide', []);
+    }],
+    ['Sauvegarde · liste vide, aperçu', async () => { await page.getByRole('button', { name: 'Restaurer une sauvegarde' }).click(); await choisirSauvegarde(false); }],
+    ['Sauvegarde · restaurée', async () => { await page.getByRole('button', { name: 'Appliquer', exact: true }).click(); await page.getByText(/jeux ajoutés/).waitFor(); }],
+    // Liste abîmée : l'appli démarre sur un `gt_v1` illisible, garde le texte à côté, puis la liste de départ est remise pour la suite.
+    ['Liste abîmée · copie gardée', async () => { await page.evaluate(() => { localStorage.setItem('gt_v1', '{pas du json'); localStorage.removeItem('gt_v1_abimee'); }); await page.reload(); await vue('Réglages')(); await ouvrirGroupe('Sauvegarde'); await page.getByText(/a été mise de côté/).waitFor(); }],
+    // Liste abîmée = une alerte « Sauvegarde » : le bandeau la liste, et sa ligne ouvre ce groupe (un seul ouvert) en y mettant le focus.
+    ['Liste abîmée · bandeau', async () => {
+      await ouvrirGroupe('Apparence');
+      const ou = `${taille} ${theme} · Liste abîmée · bandeau`;
+      const ligne = page.locator('.statut__liste button').filter({ hasText: 'Sauvegarde' });
+      if (!(await ligne.count())) { signaler(ou, 'aucune ligne « Sauvegarde » dans le bandeau avec une liste abîmée', []); return; }
+      await ligne.first().click(); await page.waitForTimeout(150);
+      const m = await page.evaluate(() => ({ ouverts: [...document.querySelectorAll('.groupe__bouton[aria-expanded="true"]')].map((b) => b.textContent), focus: document.activeElement?.closest('.groupe__bouton')?.textContent ?? '' }));
+      if (m.ouverts.length !== 1 || !/Sauvegarde/.test(m.ouverts[0])) signaler(ou, `groupes ouverts après la ligne du bandeau : ${m.ouverts.map((t) => t.trim().slice(0, 30)).join(' | ') || 'aucun'} (attendu : Sauvegarde seul)`, []);
+      if (!/Sauvegarde/.test(m.focus)) signaler(ou, 'le focus n\'est pas sur le groupe Sauvegarde après un tap sur sa ligne', []);
+    }],
+    ['Liste abîmée · suppression à confirmer', async () => { await page.getByRole('button', { name: 'Supprimer la copie' }).click(); await page.getByRole('button', { name: 'Oui, supprimer' }).waitFor(); }],
+    ['Liste remise', async () => { await page.evaluate((liste) => { localStorage.setItem('gt_v1', JSON.stringify(liste)); localStorage.removeItem('gt_v1_abimee'); }, LISTE); await page.reload(); await vue('Réglages')(); }],
   ];
 
   for (const [nomEtape, aller] of etapes) {
     await aller();
     await page.waitForTimeout(150);
     const r = await page.evaluate(mesurer, { hauteur: PLANCHERS.hauteur, largeur: PLANCHERS.largeur, texte: PLANCHERS.texte, champ: PLANCHERS.champ, ecart: PLANCHERS.ecart, contraste: PLANCHERS.contraste, barre: BARRE_GESTES });
-    const ou = `${largeur}px ${theme} · ${nomEtape}`;
-    if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/${largeur}-${theme}-${instantane(nomEtape)}.jpg`, type: 'jpeg', quality: 70 });
-    if (r.debordement) signaler(ou, 'la page déborde horizontalement', []);
+    const ou = `${taille} ${theme} · ${nomEtape}`;
+    if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/${largeur}${echelle === 1 ? '' : `x${echelle}`}-${theme}-${instantane(nomEtape)}.jpg`, type: 'jpeg', quality: 70 });
+    if (Math.abs(r.heroBlanc) > 1) signaler(ou, `le héros laisse ${r.heroBlanc} px de blanc sous la carte affichée`, []);
+    if (r.debordement) signaler(ou, 'la page déborde horizontalement', r.depassent);
     if (r.recouvertes.length) signaler(ou, `${r.recouvertes.length} commande(s) flottante(s) qui se chevauchent`, r.recouvertes);
     if (r.cibles.length) signaler(ou, `${r.cibles.length} cible(s) sous ${PLANCHERS.hauteur}×${PLANCHERS.largeur} px`, r.cibles);
     if (r.textes.length) signaler(ou, `texte sous ${PLANCHERS.texte} px`, r.textes);
@@ -272,10 +989,11 @@ for (const [largeur, theme] of ECRANS) {
     if (r.colles.length) signaler(ou, `${r.colles.length} paire(s) de cibles à moins de ${PLANCHERS.ecart} px`, r.colles);
     if (r.sousLaBarre.length) signaler(ou, `élément fixe dans les ${BARRE_GESTES} px de la barre de gestes`, r.sousLaBarre);
     if (r.tronques.length) signaler(ou, 'libellé tronqué', r.tronques);
+    if (r.coupesParLaCarte.length) signaler(ou, 'texte coupé par sa carte', r.coupesParLaCarte);
   }
 
   // Focus clavier : on tabule à travers deux vues, chaque arrêt doit se voir (contour ou ombre), sinon le clavier est aveugle.
-  if (largeur === (LARGEURS.includes(412) ? 412 : LARGEURS[0])) {
+  if (echelle === 1 && largeur === (LARGEURS.includes(412) ? 412 : LARGEURS[0])) {
     for (const vueFocus of ['À venir', 'Réglages']) {
       await fermerTout();
       await page.locator('nav[aria-label="Sections"]').getByRole('button', { name: new RegExp(`^${vueFocus}`) }).click();
@@ -297,7 +1015,7 @@ for (const [largeur, theme] of ECRANS) {
     }
   }
 
-  if (erreurs.length) signaler(`${largeur}px ${theme}`, 'erreur JavaScript', erreurs);
+  if (erreurs.length) signaler(`${taille} ${theme}`, 'erreur JavaScript', erreurs);
   await ctx.close();
 }
 
@@ -314,6 +1032,63 @@ for (const [largeur, theme] of ECRANS) {
     enCours.push(...anims.map((n) => `${v} : ${n}`));
   }
   if (enCours.length) signaler('360px dark · mouvement réduit', `${enCours.length} animation(s) en cours malgré la demande du système`, [...new Set(enCours)]);
+  await ctx.close();
+}
+
+// Historique : le geste Retour d'Android doit ramener à « À venir » au lieu de quitter l'appli, et chaque vue dit son nom
+// dans le titre de la page (le focus reste sur le bouton de navigation, un lecteur d'écran n'entend rien d'autre).
+{
+  const { ctx, page } = await contexte({ largeur: 360, theme: 'dark' });
+  await page.goto(URL_APP, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.hero');
+  const echecs = [];
+  const bouton = (v) => page.locator('nav[aria-label="Sections"]').getByRole('button', { name: new RegExp(`^${v}`) });
+  const verifier = async (quand, titre) => {
+    const t = await page.title();
+    if (t !== titre) echecs.push(`${quand} : titre « ${t} » au lieu de « ${titre} »`);
+    if (!page.url().startsWith(URL_APP)) echecs.push(`${quand} : on a quitté l'appli (${page.url()})`);
+  };
+  await verifier('au départ', 'À venir · Game_Timer');
+  await bouton('Réglages').click();
+  await verifier('après « Réglages »', 'Réglages · Game_Timer');
+  await bouton('Sortis').click();
+  await verifier('après « Sortis »', 'Sortis · Game_Timer');
+  await page.goBack();
+  await verifier('Retour depuis « Sortis » (deux changements de vue)', 'À venir · Game_Timer');
+  await bouton('Réglages').click();
+  await page.reload({ waitUntil: 'networkidle' });
+  await verifier('rechargement sur « Réglages »', 'Réglages · Game_Timer');
+  await page.goBack();
+  await verifier('Retour après rechargement', 'À venir · Game_Timer');
+  await bouton('Sortis').click();
+  await bouton('À venir').click();
+  await verifier('retour par le bouton « À venir »', 'À venir · Game_Timer');
+  if (echecs.length) signaler('360px dark · historique', `${echecs.length} écart(s) de navigation`, echecs);
+  await ctx.close();
+}
+
+// Contraste élevé de Windows : le système écrase fonds et couleurs de contour, l'état « sélectionné » doit rester visible par un trait.
+{
+  const { ctx, page } = await contexte({ largeur: 360, theme: 'dark', contrasteForce: true });
+  await page.goto(URL_APP, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.hero');
+  const ecarts = [];
+  const trait = () => page.evaluate(() => {
+    const vu = (el) => { const st = getComputedStyle(el); return st.outlineStyle !== 'none' && parseFloat(st.outlineWidth) >= 2; };
+    const actifs = [...document.querySelectorAll('[aria-pressed="true"], [role="radio"][aria-checked="true"], [role="switch"][aria-checked="true"], [role="tab"][aria-selected="true"]')];
+    const inactifs = [...document.querySelectorAll('[aria-pressed="false"], [role="radio"][aria-checked="false"], [role="switch"][aria-checked="false"], [role="tab"][aria-selected="false"]')];
+    const icone = document.querySelector('.nav__item[aria-current="page"] .nav__icone');
+    return { nActifs: actifs.length, sansTrait: actifs.filter((e) => !vu(e)).length, inactifsAvecTrait: inactifs.filter(vu).length, navSansTrait: icone ? !vu(icone) : true };
+  });
+  for (const v of ['À venir', 'Réglages']) {
+    await page.locator('nav[aria-label="Sections"]').getByRole('button', { name: new RegExp(`^${v}`) }).click();
+    const r = await trait();
+    if (r.navSansTrait) ecarts.push(`${v} : l'onglet actif n'a pas de trait`);
+    if (r.sansTrait) ecarts.push(`${v} : ${r.sansTrait} bouton(s) sélectionné(s) sur ${r.nActifs} sans trait`);
+    if (r.inactifsAvecTrait) ecarts.push(`${v} : ${r.inactifsAvecTrait} bouton(s) non sélectionné(s) avec un trait`);
+    if (v === 'Réglages' && r.nActifs === 0) ecarts.push('Réglages : aucun bouton sélectionné trouvé, le contrôle ne mesure rien');
+  }
+  if (ecarts.length) signaler('360px dark · contraste élevé', `${ecarts.length} écart(s)`, ecarts);
   await ctx.close();
 }
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lireAffichage, ecrireAffichage, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, ecrireCleRawg, lireMachines, ecrireMachines, adresseRelaisValide, ecrireRelais, lireRelais, CLE_MACHINES } from './reglages.js';
+import { AFFICHAGES, lireAffichage, ecrireAffichage, lireDerniereSauvegarde, ecrireDerniereSauvegarde, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, ecrireCleRawg, lireCleSgdb, ecrireCleSgdb, lireMachines, ecrireMachines, adresseRelaisValide, ecrireRelais, lireRelais, CLE_MACHINES } from './reglages.js';
 import { MACHINES_DEFAUT } from './plateformes.js';
 
 const faux = (init = {}) => { const m = new Map(Object.entries(init)); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -71,13 +71,69 @@ test('clé RAWG : round-trip, caractères étrangers refusés, vide efface, stoc
   assert.equal(ecrireCleRawg('abc', { setItem() { throw new Error('x'); } }).ok, false);
 });
 
-test('affichage : liste par défaut, grille mémorisée, valeur inconnue = liste', () => {
+test('affichage : un choix par écran, liste dans « À venir » et grille dans « Sortis » par défaut', () => {
   const s = faux();
-  assert.equal(lireAffichage(s), 'liste');
-  ecrireAffichage('grille', s); assert.equal(lireAffichage(s), 'grille');
-  ecrireAffichage('liste', s); assert.equal(s.getItem('gt_affichage'), null);
-  assert.equal(lireAffichage(faux({ gt_affichage: 'mosaique' })), 'liste');
-  assert.equal(ecrireAffichage('grille', { setItem() { throw new Error('x'); } }).ok, false);
-  for (const m of ['agenda', 'console']) { ecrireAffichage(m, s); assert.equal(lireAffichage(s), m, m); }
-  ecrireAffichage('inconnu', s); assert.equal(lireAffichage(s), 'liste', 'une valeur inconnue n\'est jamais écrite telle quelle');
+  assert.equal(lireAffichage('avenir', s), 'liste');
+  assert.equal(lireAffichage('sortis', s), 'grille');
+  ecrireAffichage('avenir', 'grille', s);
+  assert.equal(lireAffichage('avenir', s), 'grille');
+  assert.equal(lireAffichage('sortis', s), 'grille', 'le choix de « À venir » ne touche pas « Sortis »');
+  ecrireAffichage('sortis', 'liste', s);
+  assert.equal(lireAffichage('sortis', s), 'liste');
+  assert.equal(lireAffichage('avenir', s), 'grille', 'le choix de « Sortis » ne touche pas « À venir »');
+  ecrireAffichage('avenir', 'liste', s); assert.equal(s.getItem('gt_affichage'), null, 'le défaut de « À venir » n\'est pas écrit');
+  ecrireAffichage('sortis', 'grille', s); assert.equal(s.getItem('gt_affichage_sortis'), null, 'le défaut de « Sortis » n\'est pas écrit');
+  assert.equal(ecrireAffichage('avenir', 'grille', { setItem() { throw new Error('x'); } }).ok, false);
+});
+
+test('affichage : la grille à 3 colonnes existe dans les deux écrans, la grille à 2 colonnes (grille) reste valide', () => {
+  assert.deepEqual(AFFICHAGES.avenir, ['liste', 'grille', 'grille3', 'console']);
+  assert.deepEqual(AFFICHAGES.sortis, ['liste', 'grille', 'grille3']);
+  const s = faux();
+  ecrireAffichage('avenir', 'grille3', s); assert.equal(lireAffichage('avenir', s), 'grille3');
+  ecrireAffichage('sortis', 'grille3', s); assert.equal(lireAffichage('sortis', s), 'grille3');
+  assert.equal(lireAffichage('avenir', faux({ gt_affichage: 'grille' })), 'grille', 'un réglage d\'avant la grille à 3 colonnes se relit tel quel');
+  assert.equal(lireAffichage('sortis', faux({ gt_affichage_sortis: 'grille3' })), 'grille3');
+});
+
+test('affichage : la console n\'existe que dans « À venir », l\'agenda n\'existe plus, une valeur inconnue = défaut de l\'écran', () => {
+  const s = faux();
+  ecrireAffichage('avenir', 'console', s); assert.equal(lireAffichage('avenir', s), 'console');
+  ecrireAffichage('sortis', 'console', s); assert.equal(lireAffichage('sortis', s), 'grille', 'pas de console dans « Sortis »');
+  assert.equal(s.getItem('gt_affichage_sortis'), null, 'une valeur refusée n\'est jamais écrite telle quelle');
+  // Ancien réglage d'Antoni : « Agenda » a disparu, la liste prend le relais.
+  assert.equal(lireAffichage('avenir', faux({ gt_affichage: 'agenda' })), 'liste');
+  assert.equal(lireAffichage('sortis', faux({ gt_affichage_sortis: 'agenda' })), 'grille');
+  assert.equal(lireAffichage('avenir', faux({ gt_affichage: 'mosaique' })), 'liste');
+  assert.equal(lireAffichage('sortis', faux({ gt_affichage_sortis: 'console' })), 'grille');
+  ecrireAffichage('avenir', 'inconnu', s); assert.equal(lireAffichage('avenir', s), 'liste');
+});
+
+test('dernière sauvegarde : un jour valide est mémorisé, tout le reste compte pour « jamais »', () => {
+  const s = faux();
+  assert.equal(lireDerniereSauvegarde(s), '');
+  assert.equal(ecrireDerniereSauvegarde('2026-12-10', s).ok, true);
+  assert.equal(lireDerniereSauvegarde(s), '2026-12-10');
+  for (const v of ['hier', '2026-02-30', '2026-12-10T08:00:00Z', 12]) assert.equal(lireDerniereSauvegarde(faux({ gt_derniere_sauvegarde: v })), '', String(v));
+  ecrireDerniereSauvegarde('n\'importe quoi', s); assert.equal(s.getItem('gt_derniere_sauvegarde'), null, 'une valeur invalide n\'est jamais écrite');
+  assert.equal(ecrireDerniereSauvegarde('2026-12-10', { setItem() { throw new Error('x'); } }).ok, false);
+});
+
+test("clés RAWG et SteamGridDB : chacune s'écrit sans toucher à l'autre ; un enregistrement ancien (RAWG seul) reste lisible", () => {
+  const s = faux({ gt_keys: JSON.stringify({ rawg: 'abc123' }) });
+  assert.equal(lireCleSgdb(s), '');
+  assert.equal(ecrireCleSgdb('  sgdb-KEY_42  ', s).ok, true);
+  assert.equal(lireCleSgdb(s), 'sgdb-KEY_42');
+  assert.equal(lireCleRawg(s), 'abc123', 'écrire SteamGridDB ne touche pas RAWG');
+  assert.equal(ecrireCleRawg('nouvelle', s).ok, true);
+  assert.equal(lireCleSgdb(s), 'sgdb-KEY_42', 'écrire RAWG ne touche pas SteamGridDB');
+  assert.match(ecrireCleSgdb('abc 12"', s).raison, /Clé invalide/);
+  assert.equal(lireCleSgdb(s), 'sgdb-KEY_42', 'une clé refusée n\'écrase rien');
+  assert.equal(ecrireCleSgdb('', s).ok, true);
+  assert.equal(lireCleSgdb(s), '');
+  assert.equal(lireCleRawg(s), 'nouvelle', 'effacer SteamGridDB garde RAWG');
+  assert.equal(ecrireCleRawg('', s).ok, true);
+  assert.equal(s.getItem('gt_keys'), null, 'plus aucune clé : l\'enregistrement disparaît');
+  assert.equal(lireCleSgdb(faux({ gt_keys: '{abc' })), '');
+  assert.equal(lireCleSgdb(faux({ gt_keys: '[1]' })), '');
 });

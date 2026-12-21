@@ -14,6 +14,9 @@ export const ORIGINES = ['https://antoniman31.github.io', 'http://localhost:5173
 const TAILLE_MAX = 2000;
 const TAILLE_LISTE_MAX = 400000; // octets : bien au-dessous des 25 MiB d'une valeur KV (doc Cloudflare), une liste de 500 jeux fait ~150 Ko
 const JEUX_MAX = 500;
+// Antoni est seul utilisateur : une liste par navigateur ou code régénéré suffit. Sans plafond, n'importe qui pourrait créer des listes
+// (l'en-tête Origin se falsifie), épuiser le quota KV et faire poster le cron dans son salon.
+export const LISTES_MAX = 20;
 // Code de liste : 26 caractères de l'alphabet Crockford (130 bits). Il est la seule clé de la copie en KV : jamais journalisé.
 export const CODE = /^[0-9A-HJKMNP-TV-Z]{26}$/;
 const ESSAI_PAUSE_MS = 60000;
@@ -26,7 +29,7 @@ const json = (donnees, statut, entetes) => new Response(JSON.stringify(donnees),
 const erreur = (statut, message, entetes) => json({ erreur: message }, statut, entetes);
 
 function entetesCors(origine) {
-  return { 'Access-Control-Allow-Origin': origine, 'Access-Control-Allow-Methods': 'GET, PUT, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Code-Liste', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
+  return { 'Access-Control-Allow-Origin': origine, 'Access-Control-Allow-Methods': 'GET, PUT, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Code-Liste, X-Cle-Sgdb, X-Cle-Relais', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
 }
 
 // Jeton Twitch (« client credentials »), gardé en KV jusqu'à son expiration. `renouveler` force un nouveau jeton après un 401.
@@ -73,12 +76,18 @@ export async function appelIgdb(env, corps) {
 // --- SteamGridDB (jaquettes) : le chemin est fixe, seul un terme borné ou un identifiant entier y entre, jamais une adresse du client. ---
 const SGDB = 'https://www.steamgriddb.com/api/v2';
 
+// Clé envoyée par l'appli (Réglages › Sources de données) dans X-Cle-Sgdb : elle passe avant le secret SGDB_API_KEY du Worker, qui reste le
+// repli. Une valeur qui n'a pas la forme d'une clé (lettres, chiffres, tiret, soulignement, 8 à 100 caractères) est ignorée, jamais transmise.
+const CLE_SGDB_FORME = /^[\w-]{8,100}$/;
+export const cleSgdbDe = (request) => { const c = request.headers.get('X-Cle-Sgdb') ?? ''; return CLE_SGDB_FORME.test(c) ? c : ''; };
+
 // La clé part dans l'en-tête Authorization de CET appel seulement : aucune réponse, aucun message d'erreur ni journal ne la contient.
-export async function appelSgdb(env, chemin) {
-  if (!env.SGDB_API_KEY) throw new ErreurRelais(500, "Clé SteamGridDB absente : ajoute SGDB_API_KEY au Worker.");
+export async function appelSgdb(env, chemin, cleAppli = '') {
+  const cle = cleAppli || env.SGDB_API_KEY;
+  if (!cle) throw new ErreurRelais(500, "Clé SteamGridDB absente : ajoute-la dans Réglages › Sources de données, ou SGDB_API_KEY au Worker.");
   let rep;
-  try { rep = await fetch(`${SGDB}${chemin}`, { headers: { Authorization: `Bearer ${env.SGDB_API_KEY}`, Accept: 'application/json' } }); } catch { throw new ErreurRelais(502, 'SteamGridDB est injoignable : réessaie dans un instant.'); }
-  if (rep.status === 401 || rep.status === 403) throw new ErreurRelais(502, 'SteamGridDB refuse la clé : vérifie SGDB_API_KEY.');
+  try { rep = await fetch(`${SGDB}${chemin}`, { headers: { Authorization: `Bearer ${cle}`, Accept: 'application/json' } }); } catch { throw new ErreurRelais(502, 'SteamGridDB est injoignable : réessaie dans un instant.'); }
+  if (rep.status === 401 || rep.status === 403) throw new ErreurRelais(502, 'SteamGridDB refuse la clé : vérifie-la dans Réglages (ou SGDB_API_KEY au Worker).');
   if (rep.status === 429) throw new ErreurRelais(429, 'SteamGridDB limite les requêtes : réessaie dans un instant.');
   if (!rep.ok) throw new ErreurRelais(502, 'Erreur SteamGridDB : réessaie plus tard.');
   const donnees = await rep.json().catch(() => null);
@@ -92,8 +101,29 @@ export async function empreinte(code) {
   return [...new Uint8Array(hash)].map((o) => o.toString(16).padStart(2, '0')).join('');
 }
 
+// Clé du relais (secret CLE_RELAIS), saisie dans Réglages et envoyée dans X-Cle-Relais : l'en-tête Origin se falsifie, pas elle. Les
+// empreintes se comparent plutôt que les clés : le temps de réponse ne dit rien de la clé. Sans le secret, le relais reste ouvert comme
+// avant, sinon le déploiement couperait l'appli tant qu'Antoni ne l'a pas saisi.
+export async function autorise(request, env) {
+  if (!env.CLE_RELAIS) return true;
+  const recue = request.headers.get('X-Cle-Relais');
+  return Boolean(recue) && (await empreinte(recue)) === (await empreinte(env.CLE_RELAIS));
+}
+
 const codeDe = (request) => { const c = request.headers.get('X-Code-Liste') ?? ''; return CODE.test(c) ? c : ''; };
 const MESSAGE_CODE = 'Code absent ou invalide : génère-le dans Réglages.';
+
+// Toutes les clés d'un préfixe : une page de KV s'arrête à 1 000 clés et la suite se demande avec `cursor` (doc Cloudflare).
+export async function clesKv(kv, prefix) {
+  const cles = [];
+  let cursor;
+  do {
+    const page = await kv.list({ prefix, ...(cursor ? { cursor } : {}) });
+    cles.push(...page.keys);
+    cursor = page.list_complete === false ? page.cursor : undefined;
+  } while (cursor);
+  return cles;
+}
 
 // Entrée non fiable : la liste reçue est revalidée entrée par entrée avant d'être gardée.
 export function validerListe(brut) {
@@ -142,8 +172,7 @@ export async function executerCron(env, maintenantMs, options) {
   if (!env.GT_KV) return { saute: 'kv' };
   const aujourdhui = aujourdhuiParis(maintenantMs);
   const resultat = { envoyes: 0, sautes: 0 };
-  const { keys } = await env.GT_KV.list({ prefix: 'liste:' });
-  for (const { name } of keys) {
+  for (const { name } of await clesKv(env.GT_KV, 'liste:')) {
     const hash = name.slice('liste:'.length);
     const liste = await env.GT_KV.get(name, 'json');
     const etat = (await env.GT_KV.get(`etat:${hash}`, 'json')) ?? {};
@@ -174,6 +203,7 @@ export async function traiter(request, env) {
   if (!ORIGINES.includes(origine)) return erreur(403, "Site non autorisé sur ce relais.", {});
   const cors = entetesCors(origine);
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (!(await autorise(request, env))) return erreur(403, 'Clé du relais absente ou fausse : saisis-la dans Réglages.', cors);
   const { pathname } = new URL(request.url);
   try {
     if (pathname === '/liste') return await routeListe(request, env, cors);
@@ -195,12 +225,12 @@ export async function traiter(request, env) {
       const { q } = (await lireCorps(request)) ?? {};
       const terme = termeSgdb(q);
       if (!terme) return erreur(400, 'La recherche est vide : tape au moins une lettre.', cors);
-      return json({ data: jeuxSgdb(await appelSgdb(env, `/search/autocomplete/${encodeURIComponent(terme)}`)) }, 200, cors);
+      return json({ data: jeuxSgdb(await appelSgdb(env, `/search/autocomplete/${encodeURIComponent(terme)}`, cleSgdbDe(request))) }, 200, cors);
     }
     if (pathname === '/sgdb/grilles') {
       const { id } = (await lireCorps(request)) ?? {};
       if (!Number.isSafeInteger(id) || id <= 0) return erreur(400, "Jeu invalide : choisis un résultat.", cors);
-      return json({ data: grillesSgdb(await appelSgdb(env, `/grids/game/${id}?dimensions=600x900`)) }, 200, cors);
+      return json({ data: grillesSgdb(await appelSgdb(env, `/grids/game/${id}?dimensions=600x900`, cleSgdbDe(request))) }, 200, cors);
     }
     return erreur(404, 'Adresse inconnue.', cors);
   } catch (e) {
@@ -225,6 +255,8 @@ async function routeListe(request, env, cors) {
   try { brut = JSON.parse(texte); } catch { return erreur(400, 'La liste est illisible : réessaie depuis Réglages.', cors); }
   const liste = validerListe(brut);
   if (!liste) return erreur(400, `La liste est invalide : elle doit contenir au plus ${JEUX_MAX} jeux.`, cors);
+  // Compté seulement pour une liste nouvelle : une liste connue se met toujours à jour, même plafond atteint.
+  if ((await env.GT_KV.get(cle)) === null && (await clesKv(env.GT_KV, 'liste:')).length >= LISTES_MAX) return erreur(429, 'Le relais a atteint son nombre maximal de listes : reprends un code existant dans Réglages.', cors);
   await env.GT_KV.put(cle, JSON.stringify(liste));
   const webhook = (await env.GT_KV.get(`webhook:${await empreinte(code)}`)) === 'revoque' ? 'revoque' : 'ok';
   return json({ ok: true, jeux: liste.jeux.length, webhook }, 200, cors);

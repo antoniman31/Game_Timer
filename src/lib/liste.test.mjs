@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lireListe, ecrireListe, ajouter, retirer, reinserer, cleJeu, horsMachines, validerEntree, modifierJeu, pourRelais, urlHttps, CLE } from './liste.js';
+import { lireListe, ecrireListe, ajouter, retirer, reinserer, cleJeu, horsMachines, validerEntree, modifierJeu, pourRelais, urlHttps, choisirConsolePrevue, CLE } from './liste.js';
 
 const faux = (init) => { const m = new Map(init ? [[CLE, init]] : []); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 const jeu = (id, plateformes = ['PC']) => ({ igdbId: id, titre: `Jeu ${id}`, jaquette: 'co4jni', source: 'igdb', ecartees: 0, sorties: plateformes.map((p) => ({ plateforme: p, date: '2027-03-12', precision: 'jour', region: 'europe' })) });
 const MACHINES = ['Switch 2', 'Xbox Series', 'PC'];
 
-test('liste absente : vide, sans alerte', () => {
+test('liste absente ou saine : pas de texte brut à garder', () => {
   assert.deepEqual(lireListe(faux()), { jeux: [], ecartees: 0, alerte: '' });
+  assert.equal(lireListe(faux('[]')).brut, undefined);
 });
 
 test('stockage corrompu : liste vide et alerte qui dit quoi faire, sans rien écraser', () => {
@@ -15,6 +16,10 @@ test('stockage corrompu : liste vide et alerte qui dit quoi faire, sans rien éc
     const r = lireListe(faux(brut));
     assert.deepEqual(r.jeux, []);
     assert.match(r.alerte, /abîmée/);
+    // Le texte abîmé est rendu tel quel : l'appli en garde une copie avant la première écriture.
+    assert.equal(r.brut, brut);
+    assert.match(r.alerte, /copie est gardée dans Réglages › Sauvegarde/);
+    assert.doesNotMatch(r.alerte, /vide-la|exporte-la|écrasera/);
   }
   const casse = { getItem() { throw new Error('x'); } };
   assert.match(lireListe(casse).alerte, /illisible/);
@@ -145,4 +150,48 @@ test('modifierJeu : horsMachines est recalculé, un jeu disparu ou une saisie il
   const vide = modifierJeu(liste, 'igdb:1', { titre: '   ', jaquette: '', sorties: ps5 }, { machines: MACHINES });
   assert.equal(vide.ok, false);
   assert.match(vide.raison, /titre/);
+});
+
+test("le dernier changement de date est gardé s'il est valide, écarté sinon, et n'est jamais envoyé au relais", () => {
+  const report = { plateforme: 'PC', region: 'europe', de: { date: '2027-02-12', precision: 'jour' }, vers: { date: '2027-03-05', precision: 'jour' }, le: '2026-12-14' };
+  assert.deepEqual(validerEntree({ ...jeu(1), report }).report, report);
+  for (const abime of [{ ...report, le: '2026-02-30' }, { ...report, de: { date: '2027-02-30', precision: 'jour' } }, { ...report, vers: { date: null, precision: 'bizarre' } }, { ...report, plateforme: '' }, 'texte', 7]) {
+    assert.equal(validerEntree({ ...jeu(1), report: abime }).report, undefined, JSON.stringify(abime));
+  }
+  assert.equal(pourRelais(validerEntree({ ...jeu(1), report })).report, undefined);
+});
+
+// --- Console d'achat prévue ---
+test('console prévue : gardée si le jeu sort sur cette console, effacée sinon ou si ce n\'est pas une chaîne', () => {
+  const base = { igdbId: 7, titre: 'Alpha', source: 'igdb', ajouteLe: '2026-12-09T10:00:00Z', sorties: [{ plateforme: 'PC', region: 'europe', date: '2027-03-12', precision: 'jour', de: undefined }] };
+  const sortie = { plateforme: 'PC', region: 'europe', date: '2027-03-12', precision: 'jour' };
+  const e = (extra) => validerEntree({ ...base, sorties: [sortie], ...extra });
+  assert.equal(e({ consolePrevue: 'PC' }).consolePrevue, 'PC');
+  assert.equal('consolePrevue' in e({ consolePrevue: 'Xbox Series' }), false);
+  assert.equal('consolePrevue' in e({ consolePrevue: 42 }), false);
+  assert.equal('consolePrevue' in e({}), false);
+});
+
+test('choisirConsolePrevue : choisit, change et efface ; refuse une console que le jeu n\'a pas ; jeu absent', () => {
+  const sortie = (p) => ({ plateforme: p, region: 'europe', date: '2027-03-12', precision: 'jour' });
+  const j = validerEntree({ igdbId: 7, titre: 'Alpha', source: 'igdb', ajouteLe: '2026-12-09T10:00:00Z', sorties: [sortie('PC'), sortie('Xbox Series')] });
+  const cle = cleJeu(j);
+  const a = choisirConsolePrevue([j], cle, 'Xbox Series');
+  assert.equal(a.ok, true);
+  assert.equal(a.jeux[0].consolePrevue, 'Xbox Series');
+  const b = choisirConsolePrevue(a.jeux, cle, 'PC');
+  assert.equal(b.jeux[0].consolePrevue, 'PC');
+  const c = choisirConsolePrevue(b.jeux, cle, '');
+  assert.equal('consolePrevue' in c.jeux[0], false);
+  assert.equal(choisirConsolePrevue([j], cle, 'PS5').ok, false);
+  assert.equal(choisirConsolePrevue([j], 'igdb:999', 'PC').ok, false);
+});
+
+test('console prévue : modifier les dates et retirer cette console efface le choix ; le relais la garde', () => {
+  const sortie = (p) => ({ plateforme: p, region: 'europe', date: '2027-03-12', precision: 'jour' });
+  const j = validerEntree({ igdbId: 7, titre: 'Alpha', source: 'igdb', ajouteLe: '2026-12-09T10:00:00Z', sorties: [sortie('PC'), sortie('Xbox Series')], consolePrevue: 'Xbox Series' });
+  assert.equal(pourRelais(j).consolePrevue, 'Xbox Series');
+  const r = modifierJeu([j], cleJeu(j), { titre: 'Alpha', sorties: [sortie('PC')], jaquette: '', fiche: undefined }, { machines: ['PC', 'Xbox Series'] });
+  assert.equal(r.ok, true);
+  assert.equal('consolePrevue' in r.jeu, false);
 });

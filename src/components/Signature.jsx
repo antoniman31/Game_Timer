@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import { MENTION, versionTexte, estDoubleClic } from "../lib/mention.js";
 
 // Logo AM.31, mention et version (règle commune « Interface », 25/11/2026). Le logo est un vrai bouton : un double appui alterne la couleur
-// de l'appli (son accent) et le bleu d'origine. Rien n'est mémorisé : à chaque ouverture, la couleur de l'appli.
+// « de l'appli » et le bleu d'origine ; dans ce dépôt, « de l'appli » est un neutre qui suit le thème (blanc en sombre, gris en clair),
+// exception décidée par Antoni le 15/12/2026 (voir CLAUDE.md). Rien n'est mémorisé : à chaque ouverture, le neutre.
 export default function Signature({ version }) {
   const [origine, setOrigine] = useState(false);
   const dernier = useRef(0);
@@ -14,7 +15,7 @@ export default function Signature({ version }) {
   return (
     <div className="signature">
       <button type="button" className="am31" data-couleur={origine ? "origine" : "app"} onClick={appui}
-        aria-label="Logo AM.31. Double appui : alterner la couleur de l'appli et le bleu d'origine.">
+        aria-label="Logo AM.31. Double appui : couleur de l'appli ou bleu d'origine.">
         <span className="am31__logo" aria-hidden="true"><i className="am31__c" /><i className="am31__r" /><i className="am31__l" /></span>
       </button>
       <p className="signature__texte">{MENTION.replace("AntoniMan31/Claude Code", "")}<b>AntoniMan31/Claude Code</b></p>

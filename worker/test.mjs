@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { traiter, ORIGINES, empreinte, executerCron, envoyerDiscord } from './index.js';
+import { readFileSync } from 'node:fs';
+import { traiter, ORIGINES, empreinte, executerCron, envoyerDiscord, clesKv, LISTES_MAX } from './index.js';
 import { minuitParis } from '../src/lib/dates.js';
 import { corpsRecherche, corpsJeux, nettoyerQ, termeSgdb, Q_MAX } from './requete.js';
 
@@ -8,8 +9,8 @@ const ORIGINE = ORIGINES[0];
 const SECRET = 'secret-tres-confidentiel';
 const KV = () => { const m = new Map(); return { m, async get(k, t) { const v = m.get(k); return v ? (t === 'json' ? JSON.parse(v) : v) : null; }, async put(k, v) { m.set(k, v); }, async delete(k) { m.delete(k); }, async list({ prefix }) { return { keys: [...m.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }; } }; };
 const env = (extra = {}) => ({ TWITCH_CLIENT_ID: 'client-id', TWITCH_CLIENT_SECRET: SECRET, GT_KV: KV(), ...extra });
-const requete = (chemin, corps, { origine = ORIGINE, methode = 'POST' } = {}) =>
-  new Request(`https://relais.test${chemin}`, { method: methode, headers: { ...(origine ? { Origin: origine } : {}), 'Content-Type': 'application/json' }, body: methode === 'POST' ? (typeof corps === 'string' ? corps : JSON.stringify(corps)) : undefined });
+const requete = (chemin, corps, { origine = ORIGINE, methode = 'POST', entetes = {} } = {}) =>
+  new Request(`https://relais.test${chemin}`, { method: methode, headers: { ...(origine ? { Origin: origine } : {}), 'Content-Type': 'application/json', ...entetes }, body: methode === 'POST' ? (typeof corps === 'string' ? corps : JSON.stringify(corps)) : undefined });
 
 // fetch simulé : Twitch rend un jeton, IGDB rend la file de réponses donnée.
 function simuler(reponsesIgdb, { jetons = ['jeton-1', 'jeton-2'] } = {}) {
@@ -468,4 +469,103 @@ test('SteamGridDB : origine refusée = 403 sans appel ; autre méthode que POST 
   const b = simulerSgdb([{ statut: 200, corps: { data: [] } }]);
   await traiter(requete('/sgdb/recherche', { q: 'x' }), envSgdb());
   assert.deepEqual(b.map((x) => new URL(x.url).hostname), ['www.steamgriddb.com']);
+});
+
+// ---- SteamGridDB : clé saisie dans l'appli (en-tête X-Cle-Sgdb), le secret du Worker reste le repli ----
+const CLE_APPLI = 'cle-appli-abcdef123456';
+const avecCle = (cle) => ({ entetes: { 'X-Cle-Sgdb': cle } });
+
+test("SteamGridDB : la clé de l'appli passe avant le secret du Worker ; sans elle, ou si elle est mal formée, le secret sert", async () => {
+  let a = simulerSgdb([{ statut: 200, corps: { data: [] } }]);
+  await traiter(requete('/sgdb/recherche', { q: 'zelda' }, avecCle(CLE_APPLI)), envSgdb());
+  assert.equal(a[0].init.headers.Authorization, `Bearer ${CLE_APPLI}`);
+  a = simulerSgdb([{ statut: 200, corps: { data: [] } }]);
+  await traiter(requete('/sgdb/grilles', { id: 5 }, avecCle(CLE_APPLI)), envSgdb());
+  assert.equal(a[0].init.headers.Authorization, `Bearer ${CLE_APPLI}`);
+  a = simulerSgdb([{ statut: 200, corps: { data: [] } }]);
+  await traiter(requete('/sgdb/recherche', { q: 'zelda' }), envSgdb());
+  assert.equal(a[0].init.headers.Authorization, `Bearer ${CLE_SGDB}`, 'sans en-tête : le secret');
+  for (const mauvaise of ['court', 'a b c d e f g h i', 'x'.repeat(101), 'cle/../x/y/z/abc', 'cle"quote"abcdefg']) {
+    a = simulerSgdb([{ statut: 200, corps: { data: [] } }]);
+    await traiter(requete('/sgdb/recherche', { q: 'zelda' }, avecCle(mauvaise)), envSgdb());
+    assert.equal(a[0].init.headers.Authorization, `Bearer ${CLE_SGDB}`, `en-tête mal formé ignoré : ${mauvaise}`);
+  }
+});
+
+test("SteamGridDB : la clé de l'appli suffit sans secret ; sans aucune clé, la phrase dit où l'ajouter ; la clé ne ressort jamais", async () => {
+  let a = simulerSgdb([{ statut: 200, corps: { data: [{ id: 5, name: 'Zelda' }] } }]);
+  const ok = await traiter(requete('/sgdb/recherche', { q: 'zelda' }, avecCle(CLE_APPLI)), env());
+  assert.equal(ok.status, 200);
+  assert.equal(a[0].init.headers.Authorization, `Bearer ${CLE_APPLI}`);
+  a = simulerSgdb([]);
+  const sans = await traiter(requete('/sgdb/recherche', { q: 'zelda' }), env());
+  assert.equal(sans.status, 500);
+  assert.match((await sans.json()).erreur, /Réglages/, 'la phrase renvoie à Réglages');
+  assert.equal(a.length, 0);
+  for (const [reponse, statut] of [[{ statut: 401, corps: {} }, 502], [{ statut: 429, corps: {} }, 429], [{ statut: 500, corps: {} }, 502], [new TypeError('réseau'), 502]]) {
+    simulerSgdb([reponse]);
+    const r = await traiter(requete('/sgdb/recherche', { q: 'zelda' }, avecCle(CLE_APPLI)), envSgdb());
+    const texte = await r.text();
+    assert.equal(r.status, statut, texte);
+    assert.equal(texte.includes(CLE_APPLI) || texte.includes(CLE_SGDB), false, 'aucune clé dans la réponse');
+    for (const [nom, valeur] of r.headers) assert.equal(String(valeur).includes(CLE_APPLI), false, `ni dans l'en-tête ${nom}`);
+  }
+});
+
+test("SteamGridDB : l'en-tête X-Cle-Sgdb est autorisé par le CORS du relais", async () => {
+  simulerSgdb([{ statut: 200, corps: { data: [] } }]);
+  const r = await traiter(requete('/sgdb/recherche', { q: 'zelda' }, avecCle(CLE_APPLI)), envSgdb());
+  assert.match(r.headers.get('Access-Control-Allow-Headers'), /X-Cle-Sgdb/);
+  const pre = await traiter(requete('/sgdb/recherche', '', { methode: 'OPTIONS' }), envSgdb());
+  assert.equal(pre.status, 204);
+  assert.match(pre.headers.get('Access-Control-Allow-Headers'), /X-Cle-Sgdb/);
+});
+
+// Un déploiement efface les variables saisies dans le tableau de bord Cloudflare, sauf `keep_vars` (doc Wrangler, « Configuration » :
+// clé de premier niveau, donc avant le premier tableau TOML). Elle a manqué à Antoni le 12/12/2026 : ses identifiants Twitch, saisis en
+// « Texte », ont disparu au déploiement suivant. Les secrets restent la règle ; ceci évite qu'un oubli de type coûte les identifiants.
+test('le déploiement garde les variables du tableau de bord (keep_vars, avant le premier tableau TOML)', () => {
+  const toml = readFileSync(new URL('./wrangler.toml', import.meta.url), 'utf8');
+  const ligne = toml.search(/^keep_vars\s*=\s*true\s*$/m);
+  const premierTableau = toml.search(/^\[/m);
+  assert.ok(ligne >= 0, 'keep_vars = true est absent de worker/wrangler.toml');
+  assert.ok(ligne < premierTableau, 'keep_vars est une clé de premier niveau : elle doit précéder le premier [tableau]');
+});
+
+test('le nombre de listes est plafonné : une nouvelle est refusée, une liste connue se met toujours à jour', async () => {
+  const e = env();
+  const liste = { jeux: [], machines: ['PC'], region: 'europe' };
+  assert.equal((await traiter(put(liste), e)).status, 200);
+  for (let i = 1; i < LISTES_MAX; i += 1) e.GT_KV.m.set(`liste:autre-${i}`, '{}');
+  const refus = await traiter(put(liste, 'Z'.repeat(26)), e);
+  assert.equal(refus.status, 429);
+  assert.match((await refus.json()).erreur, /nombre maximal de listes/);
+  assert.equal((await traiter(put(liste), e)).status, 200);
+});
+
+test('la lecture des clés KV suit toutes les pages', async () => {
+  const pages = { debut: { keys: [{ name: 'liste:a' }], list_complete: false, cursor: 'p2' }, p2: { keys: [{ name: 'liste:b' }], list_complete: true } };
+  assert.deepEqual((await clesKv({ list: async ({ cursor }) => pages[cursor ?? 'debut'] }, 'liste:')).map((k) => k.name), ['liste:a', 'liste:b']);
+});
+
+test('clé du relais : toutes les routes la demandent dès que le secret existe, la prélecture CORS et le relais sans secret restent ouverts', async () => {
+  const cle = 'cle-du-relais-de-test';
+  const e = env({ CLE_RELAIS: cle });
+  const appel = (chemin, entetes = {}) => traiter(requete(chemin, { q: 'x' }, { entetes: { 'X-Code-Liste': CODE, ...entetes } }), e);
+  for (const chemin of ['/liste', '/essai', '/igdb/recherche', '/igdb/jeux', '/sgdb/recherche', '/sgdb/grilles']) {
+    for (const entetes of [{}, { 'X-Cle-Relais': `${cle}x` }]) {
+      const r = await appel(chemin, entetes);
+      assert.equal(r.status, 403, chemin);
+      const texte = await r.text();
+      assert.match(texte, /Clé du relais/);
+      assert.ok(!texte.includes(cle));
+    }
+  }
+  simuler([{ statut: 200, corps: [] }]);
+  assert.equal((await appel('/igdb/recherche', { 'X-Cle-Relais': cle })).status, 200);
+  const pre = await traiter(requete('/liste', undefined, { methode: 'OPTIONS' }), e);
+  assert.equal(pre.status, 204);
+  assert.match(pre.headers.get('Access-Control-Allow-Headers'), /X-Cle-Relais/);
+  simuler([{ statut: 200, corps: [] }]);
+  assert.equal((await traiter(requete('/igdb/recherche', { q: 'x' }), env())).status, 200, 'sans secret : ouvert');
 });

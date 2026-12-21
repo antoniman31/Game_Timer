@@ -1,18 +1,10 @@
-// L'écran « À venir » : groupes de l'agenda, sorties du héros et prochain message Discord. Logique pure, l'heure est passée en
+// L'écran « À venir » : sorties du héros, vue par console et prochain message Discord. Logique pure, l'heure est passée en
 // argument. Toutes les distances sont en jours civils de Paris (jamais en millisecondes : les nuits de changement d'heure).
 import { lignesJeu } from './lignes.js';
-import { aCompteARebours, aujourdhuiParis, joursRestants, ajouterJours, partiesParis } from './dates.js';
+import { aCompteARebours, aujourdhuiParis, ajouterJours, partiesParis } from './dates.js';
 import { JALONS } from '../../worker/discord.js';
 
-export const GROUPES = [
-  { cle: 'semaine', titre: 'Cette semaine' },
-  { cle: 'mois', titre: 'Ce mois-ci' },
-  { cle: 'plus', titre: 'Plus tard' },
-  { cle: 'vague', titre: 'Date vague' },
-  { cle: 'tbd', titre: 'À annoncer' },
-];
-
-// La ligne qui représente le jeu dans l'agenda et le héros : la prochaine date exacte (aujourd'hui compris) ; à défaut, une date
+// La ligne qui représente le jeu dans la vue par console : la prochaine date exacte (aujourd'hui compris) ; à défaut, une date
 // vague ou TBD encore à venir. Une date exacte déjà passée ne représente plus rien : une autre machine attend.
 export function ligneProche(jeu, machines, maintenantMs, options) {
   const lignes = lignesJeu(jeu, machines, options);
@@ -20,28 +12,11 @@ export function ligneProche(jeu, machines, maintenantMs, options) {
   return lignes.find((l) => aCompteARebours(l) && l.date >= aujourdhui) ?? lignes.find((l) => !aCompteARebours(l)) ?? null;
 }
 
-export function groupeDe(ligne, maintenantMs) {
-  if (aCompteARebours(ligne)) {
-    const j = joursRestants(ligne.date, maintenantMs);
-    return j <= 7 ? 'semaine' : j <= 30 ? 'mois' : 'plus';
-  }
-  return ligne.date && ligne.precision !== 'tbd' ? 'vague' : 'tbd';
-}
-
 const parDateEtTitre = (a, b) => String(a.ligne.date ?? '9999').localeCompare(String(b.ligne.date ?? '9999')) || a.jeu.titre.localeCompare(b.jeu.titre, 'fr');
 
-// [{ cle, titre, elements: [{ jeu, ligne }] }] : les groupes vides sont omis, l'ordre est fixe.
-export function grouperAgenda(jeux, machines, maintenantMs, options) {
-  const parCle = new Map(GROUPES.map((g) => [g.cle, []]));
-  for (const jeu of jeux) {
-    const ligne = ligneProche(jeu, machines, maintenantMs, options);
-    if (ligne) parCle.get(groupeDe(ligne, maintenantMs)).push({ jeu, ligne });
-  }
-  return GROUPES.map((g) => ({ ...g, elements: parCle.get(g.cle).sort(parDateEtTitre) })).filter((g) => g.elements.length > 0);
-}
-
-// Sorties du héros : la plus proche, puis, s'il y en a, celles qui tombent dans les 30 jours (trois au plus). Le héros ignore le
-// filtre par console : c'est « la prochaine sortie », pas celle de la console choisie. Sans date exacte à venir : liste vide.
+// Sorties du héros : les trois prochaines à date exacte, même lointaines (Antoni les veut toujours là, sans limite de 30 jours) ; moins
+// de trois jeux, on montre ceux qu'il y a. Le héros ignore le filtre par console : c'est « la prochaine sortie », pas celle de la
+// console choisie. Sans date exacte à venir : liste vide.
 export function sortiesHeros(jeux, machines, maintenantMs, options) {
   const aujourdhui = aujourdhuiParis(maintenantMs);
   const exactes = jeux
@@ -49,8 +24,7 @@ export function sortiesHeros(jeux, machines, maintenantMs, options) {
     .filter((e) => e.ligne)
     .sort(parDateEtTitre);
   if (exactes.length === 0) return [];
-  const [premier, ...autres] = exactes;
-  return [premier, ...autres.filter((e) => joursRestants(e.ligne.date, maintenantMs) <= 30)].slice(0, 3);
+  return exactes.slice(0, 3);
 }
 
 // Le message de 5 h 30 est envoyé à J-30, J-7, J-1 et le jour J (même liste que le Worker). Prochain message pour une sortie :

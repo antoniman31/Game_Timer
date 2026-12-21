@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aAnnoncer, message, messageEssai, masquerUrl, couleurPalier, COULEURS, LIMITES } from './discord.js';
+import { aAnnoncer, message, messageEssai, masquerUrl, couleurPalier, COULEURS, LIMITES, echapper } from './discord.js';
 import { minuitParis } from '../src/lib/dates.js';
 
 const M = ['Switch 2', 'Xbox Series', 'PC'];
@@ -85,7 +85,7 @@ test('le message : une carte par événement, barre au palier, carré de console
   assert.match(m.embeds[0].description, new RegExp(`<t:${minuitParis('2027-06-30') / 1000}:R>`));
   assert.equal(m.embeds[0].color, COULEURS.rose);
   assert.deepEqual(m.allowed_mentions, { parse: [] });
-  assert.match(m.content, /^Game Timer · /);
+  assert.match(m.content, /^Game_Timer · /);
 });
 
 test('palier de couleur : rose sous 24 h, orange sous 7 jours, jaune sous 30 jours, sinon bleu', () => {
@@ -168,4 +168,24 @@ test('le message d\'essai montre aussi les jeux manuels ; un jeu RAWG reste igno
   const m = messageEssai(l, cron('2027-06-20'));
   assert.match(JSON.stringify(m), /Maison/);
   assert.doesNotMatch(JSON.stringify(m), /Rawg/);
+});
+
+test('console prévue : le message ne suit que la date de la console choisie', () => {
+  const j = jeu(1, 'Alpha', [s('PC', '2027-06-30'), s('Xbox Series', '2027-08-15')], { consolePrevue: 'Xbox Series' });
+  const l = liste([j]);
+  assert.equal(aAnnoncer(l, SANS, {}, cron('2027-06-23')).evenements.length, 0, 'J-7 de la PC : pas la console choisie');
+  const r = aAnnoncer(l, SANS, {}, cron('2027-08-08'));
+  assert.equal(r.evenements.length, 1, 'J-7 de la Xbox');
+  assert.deepEqual(r.evenements[0].cles, ['Xbox Series']);
+});
+
+test('un titre piégé ne prend aucune mise en forme Discord, ni en carte ni dans « Cette semaine »', () => {
+  const piege = '**Gras** [clic](https://evil.example)';
+  const attendu = '\\*\\*Gras\\*\\* \\[clic\\](https://evil.example)';
+  assert.equal(echapper(piege), attendu);
+  const l = liste([jeu(1, piege, [s('PC', '2027-06-28')])]);
+  const m = message(aAnnoncer(l, SANS, {}, cron('2027-06-27')), { maintenantMs: cron('2027-06-27') }); // un dimanche, J-1
+  assert.equal(m.embeds.length, 2);
+  assert.ok(m.embeds[0].title.includes(attendu));
+  assert.ok(m.embeds[1].description.includes(attendu));
 });

@@ -2,7 +2,7 @@
 // Limites relues dans la doc Discord le 09/12/2026 : contenu 2000 caractères, 10 embeds au plus, titre 256, description 4096,
 // 6000 caractères pour tous les textes d'embed d'un message ; temps relatif `<t:UNIX:R>`, couleur d'embed en entier.
 import { aujourdhuiParis, ajouterJours, dateRetenue, joursRestants, minuitParis, texteDate, aCompteARebours } from '../src/lib/dates.js';
-import { familleDe } from '../src/lib/plateformes.js';
+import { familleDe, consoleRetenue } from '../src/lib/plateformes.js';
 
 export const JALONS = [30, 7, 1, 0];
 export const LIMITES = { contenu: 2000, embeds: 10, titre: 256, description: 4096, total: 6000 };
@@ -26,11 +26,16 @@ export const fige = (jeu) => jeu.source === 'manuel' || jeu.modifie === true;
 const suivi = (jeu) => (jeu.source === 'igdb' || jeu.source === 'manuel') && !jeu.horsMachines;
 
 const clef = (jeu, cle) => `${jeu.source}:${jeu.igdbId}|${cle}`;
+// Le titre vient d'une liste reçue par le réseau : sans échappement, `[x](https://…)` ou `**` y prendrait la mise en forme de Discord.
+export const echapper = (t) => String(t).replace(/\s+/g, ' ').replace(/[\\`*_~|[\]<>]/g, '\\$&');
 const tronquer = (t, max) => (t.length > max ? `${t.slice(0, max - 1)}…` : t);
 
-// Lignes de sortie par console cochée, avec la date retenue (région prioritaire respectée).
+// Lignes de sortie par console cochée, avec la date retenue (région prioritaire respectée). Si Antoni a choisi sa console d'achat
+// sur la fiche, seule celle-là parle : un message sur une console qu'il n'achète pas n'est que du bruit.
 function lignesCourantes(jeu, machines, preferMonde) {
-  const cles = [...new Set(jeu.sorties.map((s) => s.plateforme))].filter((c) => machines.includes(c));
+  let cles = [...new Set(jeu.sorties.map((s) => s.plateforme))].filter((c) => machines.includes(c));
+  const prevue = consoleRetenue(jeu, cles);
+  if (prevue) cles = [prevue];
   return cles.map((cle) => ({ cle, r: dateRetenue(jeu.sorties.filter((s) => s.plateforme === cle), { preferMonde }) }));
 }
 
@@ -103,11 +108,11 @@ const TITRES = { 30: 'Dans 30 jours', 7: 'Dans 7 jours', 1: 'Demain', 0: "C'est 
 function carte(e, maintenantMs) {
   const jours = e.date && e.precision === 'jour' ? joursRestants(e.date, maintenantMs) : 99;
   if (e.type === 'jalon') {
-    return { title: tronquer(`${TITRES[e.jalon] ?? `Dans ${e.jalon} jours`} · ${e.jeu.titre}`, LIMITES.titre), description: `${consoles(e.cles)} — ${texteDate(e)} · <t:${unix(e.date)}:R>`, color: couleurPalier(e.jalon) };
+    return { title: tronquer(`${TITRES[e.jalon] ?? `Dans ${e.jalon} jours`} · ${echapper(e.jeu.titre)}`, LIMITES.titre), description: `${consoles(e.cles)} — ${texteDate(e)} · <t:${unix(e.date)}:R>`, color: couleurPalier(e.jalon) };
   }
   const entete = e.type === 'report' ? 'Reporté' : e.type === 'avance' ? 'Avancé' : 'Date à confirmer';
   const nouvelle = e.precision === 'jour' ? `${texteDate(e)} · <t:${unix(e.date)}:R>` : texteDate(e);
-  return { title: tronquer(`${entete} · ${e.jeu.titre}`, LIMITES.titre), description: `${consoles(e.cles)} — ~~${texteDate({ date: e.ancienne, precision: 'jour' })}~~ → ${nouvelle}`, color: couleurPalier(jours) };
+  return { title: tronquer(`${entete} · ${echapper(e.jeu.titre)}`, LIMITES.titre), description: `${consoles(e.cles)} — ~~${texteDate({ date: e.ancienne, precision: 'jour' })}~~ → ${nouvelle}`, color: couleurPalier(jours) };
 }
 
 // Un seul message : une carte par événement, plus « Cette semaine » le dimanche. Rien à dire → null. Les limites de Discord sont
@@ -117,19 +122,19 @@ export function message(resultat, { maintenantMs, test = false } = {}) {
   if (evenements.length === 0 && semaine.length === 0) return null;
   const embeds = evenements.map((e) => carte(e, maintenantMs));
   if (semaine.length) {
-    const lignes = semaine.map((s) => `\`${jourCourt(s.date)}\` · ${s.jeu.titre} — ${carre(s.cle)} ${s.cle}`);
+    const lignes = semaine.map((s) => `\`${jourCourt(s.date)}\` · ${echapper(s.jeu.titre)} — ${carre(s.cle)} ${s.cle}`);
     embeds.push({ title: 'Cette semaine', description: tronquer(lignes.join('\n'), LIMITES.description), color: COULEURS.bleu });
   }
   let gardes = embeds;
   if (embeds.length > LIMITES.embeds) {
     const reste = embeds.length - (LIMITES.embeds - 1);
-    gardes = [...embeds.slice(0, LIMITES.embeds - 1), { title: `… et ${reste} autres`, description: 'Ouvre Game Timer pour tout voir.', color: COULEURS.bleu }];
+    gardes = [...embeds.slice(0, LIMITES.embeds - 1), { title: `… et ${reste} autres`, description: 'Ouvre Game_Timer pour tout voir.', color: COULEURS.bleu }];
   }
   // Budget global des caractères : on retire les dernières cartes tant que le total dépasse 6000.
   const poids = (e) => e.title.length + e.description.length;
-  while (gardes.length > 1 && gardes.reduce((n, e) => n + poids(e), 0) > LIMITES.total) gardes = [...gardes.slice(0, -2), { title: '… et d\'autres', description: 'Ouvre Game Timer pour tout voir.', color: COULEURS.bleu }];
+  while (gardes.length > 1 && gardes.reduce((n, e) => n + poids(e), 0) > LIMITES.total) gardes = [...gardes.slice(0, -2), { title: '… et d\'autres', description: 'Ouvre Game_Timer pour tout voir.', color: COULEURS.bleu }];
   const date = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(maintenantMs));
-  const contenu = tronquer(`${test ? '**TEST** — essai manuel, rien n\'a changé. ' : ''}Game Timer · ${date}`, LIMITES.contenu);
+  const contenu = tronquer(`${test ? '**TEST** — essai manuel, rien n\'a changé. ' : ''}Game_Timer · ${date}`, LIMITES.contenu);
   return { content: contenu, embeds: gardes, allowed_mentions: { parse: [] } };
 }
 

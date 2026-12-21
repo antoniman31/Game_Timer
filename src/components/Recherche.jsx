@@ -8,7 +8,7 @@ const DELAI_MS = 300
 
 // Recherche d'un jeu : 300 ms après la dernière frappe, la requête précédente est annulée, les suggestions sont de vrais
 // boutons. Un jeu qui ne sort sur aucune machine cochée demande un choix avant d'être ajouté.
-export default function Recherche({ relais, cleRawg, machines, onAjouter, onMain }) {
+export default function Recherche({ relais, cleRawg, machines, onAjouter, onMain, entete }) {
   const [q, setQ] = useState('')
   const [resultats, setResultats] = useState([])
   const [etat, setEtat] = useState('repos') // repos | chargement | erreur | vide
@@ -54,12 +54,14 @@ export default function Recherche({ relais, cleRawg, machines, onAjouter, onMain
   const confirmer = (jeu) => {
     const r = onAjouter(jeu, { quandMeme: true })
     setEnAttente(null)
-    setRetour(r.ok ? `« ${jeu.titre} » ajouté, même s'il ne sort pas sur tes machines.` : r.raison)
+    setRetour(r.ok ? `« ${jeu.titre} » ajouté (hors de tes machines).` : r.raison)
   }
 
   return (
     <section className="recherche" aria-labelledby="t-recherche">
       <h2 id="t-recherche">Ajouter un jeu</h2>
+      {/* Les onglets « Chercher / À la main » viennent de la feuille : sous le titre, comme dans les autres feuilles. */}
+      {entete}
       <label className="champ">
         <span className="champ__libelle">Nom du jeu</span>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck="false" />
@@ -71,14 +73,14 @@ export default function Recherche({ relais, cleRawg, machines, onAjouter, onMain
         {retour}
       </div>
       {etatAffiche === 'erreur' && <p className="erreur" role="alert">{message}</p>}
-      {(etatAffiche === 'erreur' || etatAffiche === 'vide') && onMain && <button type="button" className="bouton" onClick={() => onMain(q.trim())}>Ajouter « {q.trim()} » à la main</button>}
+      {(etatAffiche === 'erreur' || etatAffiche === 'vide') && onMain && <button type="button" className="bouton bouton--tonal" onClick={() => onMain(q.trim())}>Ajouter « {q.trim()} » à la main</button>}
 
       {enAttente && (
         <div className="alerte" role="alertdialog" aria-labelledby="t-hors">
           <p id="t-hors"><b>« {enAttente.titre} »</b> ne sort sur aucune de tes machines ({machines.join(', ')}). Le suivre quand même ?</p>
           <div className="choix">
-            <button type="button" className="bouton" onClick={() => confirmer(enAttente)}>Suivre quand même</button>
-            <button type="button" className="bouton" onClick={() => setEnAttente(null)}>Ignorer</button>
+            <button type="button" className="bouton bouton--plein" onClick={() => confirmer(enAttente)}>Suivre quand même</button>
+            <button type="button" className="bouton bouton--tonal" onClick={() => setEnAttente(null)}>Ignorer</button>
           </div>
         </div>
       )}

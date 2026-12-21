@@ -40,3 +40,11 @@ test('séparer range chaque jeu d\'un côté ou de l\'autre', () => {
   const r = separer([jeu(1, [s('PC', '2027-01-01')]), jeu(2, [s('PC', '2028-01-01')])], M, jour('2027-06-20'), {});
   assert.deepEqual([r.avenir.map((j) => j.igdbId), r.sortis.map((j) => j.igdbId)], [[2], [1]]);
 });
+
+test('console prévue : le jeu passe en « Sortis » selon la console choisie, pas selon les autres', () => {
+  const t = jour('2027-06-20');
+  const j = jeu(1, [s('PC', '2027-06-01'), s('Switch 2', '2027-07-01')]);
+  assert.equal(estSorti(j, M, t, {}), false, 'sans choix : la Switch 2 attend encore');
+  assert.equal(estSorti({ ...j, consolePrevue: 'PC' }, M, t, {}), true, 'la PC est sortie, c\'est celle de l\'achat');
+  assert.equal(estSorti({ ...j, consolePrevue: 'Switch 2' }, M, t, {}), false, 'la Switch 2 attend, même si la PC est sortie');
+});

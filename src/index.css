@@ -7,6 +7,15 @@
   src: url('/fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
 }
 
+/* Pixelify Sans (graisse 700), embarquée de la même façon : le titre de l'en-tête est la seule chose qui s'en sert. Licence : public/fonts/OFL.txt. */
+@font-face {
+  font-family: 'Pixelify Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/pixelify-sans-latin-700-normal.woff2') format('woff2');
+}
+
 /* Jetons : aucune couleur, taille ni espacement en dur plus bas. Le sombre est le thème de départ, le clair le remplace. */
 :root, :root[data-theme='sombre'] {
   color-scheme: dark;
@@ -29,8 +38,19 @@
   --survol: rgb(228 236 232 / 0.08);
   --appui: rgb(228 236 232 / 0.14);
   --danger: #ff6b6b;
+  --sur-accent-plein: #04122b; /* texte sur l'accent plein : 5,0:1 */
+  --ok: #3fb950; --avert: #e3a008; /* points d'état de Réglages, décoratifs : l'état est aussi dit en texte */
   --logo-contour: #2464c0;
   --logo-remplissage: #4aabff;
+  /* Logo AM.31 par défaut : neutre selon le thème (exception de ce dépôt aux règles communes, 15/12/2026), blanc en sombre. */
+  --logo-neutre: #ffffff;
+  /* Mêmes valeurs dans les deux thèmes : posées sur la couleur d'une console ou sur une image, jamais sur le fond de la page. */
+  --sur-console: #ffffff;
+  --voile-image: rgb(0 0 0 / 0.1); --voile-plein: rgb(0 0 0 / 0.88);
+  --ombre-douce: rgb(0 0 0 / 0.4); --ombre-forte: rgb(0 0 0 / 0.55);
+  /* Changement de date (maquette du 13/12/2026) : violet pour un report (le rouge est celui de la Switch 2 et de J-1), vert pour une sortie
+     avancée. Texte sur fond : 6,5:1 et 7,6:1 ; le contour reprend la couleur du texte. */
+  --report: #b79cff; --report-fond: #2a2050; --avance: #5fd68a; --avance-fond: #143222;
 }
 :root[data-theme='clair'] {
   color-scheme: light;
@@ -49,6 +69,10 @@
   --survol: rgb(16 34 47 / 0.06);
   --appui: rgb(16 34 47 / 0.12);
   --danger: #b91c1c;
+  --sur-accent-plein: #ffffff; /* texte sur l'accent plein : 5,7:1 */
+  --ok: #1a7f37; --avert: #b45309;
+  --logo-neutre: #566b7e; /* gris du texte secondaire (--dim) */
+  --report: #4b2fb0; --report-fond: #ece6ff; --avance: #0f6a3a; --avance-fond: #dff5e8; /* 7,4:1 et 5,8:1 */
 }
 :root {
   --r-s: 4px; --r-m: 8px; --r-l: 12px; --r-pilule: 999px;
@@ -63,7 +87,15 @@
 }
 
 * { box-sizing: border-box; }
-html { background: var(--bg); }
+/* contain : tirer vers le bas en haut de page ne recharge pas la PWA installée (MDN : overscroll-behavior retire le « pull to refresh »). */
+html { background: var(--bg); overscroll-behavior-y: contain; }
+/* Une fenêtre ouverte (fiche, feuille, filtres, recherche) fige la page derrière : sans cela, un glissement dans la fenêtre ou sur le fond
+   grisé faisait défiler la liste en arrière-plan (mesuré : 400 px sous une molette). `contain` sur tout ce qui est dans une fenêtre arrête
+   aussi le chaînage de défilement en bout de course. Pas de `scrollbar-gutter` : essayé, il réservait la place de la barre même masquée
+   et rétrécissait la barre du bas de la largeur d'une barre ; sur PC la page derrière s'élargit donc de la barre à l'ouverture, sous le
+   fond grisé (non regardé sur le PC). */
+html:has(dialog[open]) { overflow: hidden; }
+dialog[open], dialog[open] * { overscroll-behavior: contain; }
 body {
   margin: 0; min-height: 100dvh; background: var(--bg); color: var(--text);
   font-family: var(--police); font-size: 0.9375rem; line-height: 1.5;
@@ -75,9 +107,20 @@ body {
 
 .page { max-width: 40rem; margin: 0 auto; padding: var(--e-4); padding-bottom: calc(var(--barre-basse) + var(--e-5) + env(safe-area-inset-bottom)); padding-inline: max(var(--e-4), env(safe-area-inset-left), env(safe-area-inset-right)); }
 /* En-tête collant à fond plein (comme Bricks_List) : la liste défile dessous sans transparaître ; la zone sûre du haut est respectée. */
-.entete { position: sticky; top: 0; min-height: var(--entete-hauteur); z-index: 9; display: flex; align-items: center; gap: var(--e-3); --gouttiere: max(var(--e-4), env(safe-area-inset-left), env(safe-area-inset-right)); margin: calc(var(--e-4) * -1) calc(var(--gouttiere) * -1) var(--e-3); padding: calc(var(--e-3) + env(safe-area-inset-top)) var(--gouttiere) var(--e-3); background: var(--bg); border-bottom: 1px solid var(--line); }
-.entete__logo { flex: none; width: 36px; height: 36px; border-radius: var(--r-m); }
-.entete h1 { margin: 0; font-family: var(--police-marque); font-size: 1.5rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.entete { position: sticky; top: 0; min-height: var(--entete-hauteur); z-index: 9; display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-3); --gouttiere: max(var(--e-4), env(safe-area-inset-left), env(safe-area-inset-right)); margin: calc(var(--e-4) * -1) calc(var(--gouttiere) * -1) var(--e-3); padding: calc(var(--e-3) + env(safe-area-inset-top)) var(--gouttiere) var(--e-3); background: var(--bg); border-bottom: 1px solid var(--line); }
+.entete__logo { flex: none; width: 36px; height: 36px; }
+.entete__logo-img { display: block; width: 100%; height: 100%; }
+/* Le sombre est le thème de départ, le clair le remplace (même logique que les jetons plus haut). */
+.entete__logo-img--clair { display: none; }
+:root[data-theme='clair'] .entete__logo-img--sombre { display: none; }
+:root[data-theme='clair'] .entete__logo-img--clair { display: block; }
+/* Titre en police rétro (choix d'Antoni, maquette D du 13/12/2026) : « Game_Timer » tel quel, sans capitales forcées. Le « _ » prend l'accent. */
+.entete h1 { margin: 0; min-width: 0; font-family: 'Pixelify Sans', var(--police-marque); font-weight: 700; font-size: 1.625rem; letter-spacing: 0.01em; }
+.entete__us { color: var(--accent); }
+/* Titre-bouton : même aspect qu'un titre, zone tactile de 48 px. Quand titre et boutons ne tiennent plus côte à côte (zoom ou texte à 200 %),
+   les boutons passent sous le titre, à droite, au lieu d'écraser les lettres. */
+.entete__marque { display: flex; align-items: center; gap: var(--e-3); min-height: var(--tap); max-width: 100%; padding: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; color: inherit; background: none; border: 0; border-radius: var(--r-m); cursor: pointer; }
+.entete__actions { margin-left: auto; flex: none; display: flex; align-items: center; gap: var(--e-2); }
 h2 { font-family: var(--police-marque); font-size: 1.125rem; margin: 0 0 var(--e-3); }
 h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4) 0 var(--e-2); color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; }
 .vide { color: var(--dim); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); padding: var(--e-5); }
@@ -87,8 +130,9 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 
 .choix { display: flex; flex-wrap: wrap; gap: var(--e-2); }
 .bouton {
+  max-width: 100%; overflow-wrap: anywhere; /* un libellé long retourne à la ligne, même mot compris, au lieu de déborder à 200 % */
   min-height: var(--tap); min-width: var(--tap); padding: 0 var(--e-4); font: inherit; color: var(--text);
-  background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-pilule); cursor: pointer;
+  background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-l); cursor: pointer;
 }
 /* Sélection tonale : fond teinté et contour d'accent, au lieu d'un aplat plein. */
 .bouton[aria-pressed='true'] { background: var(--accent-conteneur); border-color: var(--accent); color: var(--sur-accent-conteneur); font-weight: 700; }
@@ -96,10 +140,13 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 
 /* Signature AM.31 (règle commune « Interface »), reprise de game-library. */
 .signature { display: grid; justify-items: center; gap: 2px; margin-top: var(--e-3); }
-.signature p { margin: 0; }
+.miseajour { display: grid; justify-items: center; gap: var(--e-2); margin-top: var(--e-4); text-align: center; }
+.miseajour p { margin: 0; }
+.miseajour .choix { justify-content: center; }
+.signature p { margin: 0; max-width: 100%; text-align: center; overflow-wrap: anywhere; }
 .signature__texte b { color: var(--accent); font-weight: 700; }
 .signature__version { font-size: 0.75rem; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: var(--dim); }
-.am31 { --am31-contour: color-mix(in srgb, var(--accent-fond) 58%, black); --am31-remplissage: color-mix(in srgb, var(--accent-fond) 72%, white);
+.am31 { --am31-contour: color-mix(in srgb, var(--logo-neutre) 58%, black); --am31-remplissage: color-mix(in srgb, var(--logo-neutre) 72%, white);
   display: grid; place-items: center; min-width: 130px; min-height: var(--tap); padding: 0; background: none; border: 0; border-radius: var(--r-m); cursor: pointer; }
 .am31[data-couleur='origine'] { --am31-contour: var(--logo-contour); --am31-remplissage: var(--logo-remplissage); }
 .am31__logo { position: relative; display: block; width: 106px; height: 34px; }
@@ -125,82 +172,215 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .suggestions, .jeux, .sorties { list-style: none; margin: 0; padding: 0; }
 .suggestions { display: grid; gap: var(--e-2); margin-top: var(--e-3); }
 .suggestion { display: flex; gap: var(--e-3); width: 100%; min-height: var(--tap); padding: var(--e-2); text-align: left; font: inherit; color: var(--text); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); cursor: pointer; }
-.suggestion__texte, .jeu__texte { display: grid; gap: var(--e-1); align-content: start; min-width: 0; }
-.suggestion img, .jeu img, .sans-jaquette { flex: none; width: 45px; height: 64px; border-radius: var(--r-s); object-fit: cover; background: var(--line); }
-.jeux { display: grid; gap: var(--e-3); }
-.jeu { display: flex; gap: var(--e-3); align-items: flex-start; }
-.jeu__texte { flex: 1; }
+.suggestion__texte { display: grid; gap: var(--e-1); align-content: start; min-width: 0; }
+.suggestion img, .sans-jaquette { flex: none; width: 45px; height: 64px; border-radius: var(--r-s); object-fit: cover; background: var(--line); }
+/* Lien étiré : le titre garde sa hauteur de texte, et `::after` donne à toute la carte (`.etire`) la zone tactile. Sans ça, le titre
+   était un bouton de 48 px de haut : un vide dans le héros et deux lignes de plus par jeu sur le S26 (vu le 12/12/2026). */
+.etire { position: relative; }
+.lien-etire { padding: 0; text-align: left; font: inherit; font-weight: 700; color: var(--text); background: none; border: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+.lien-etire::after { content: ''; position: absolute; inset: 0; }
+/* Ligne à deux étages (liste, par console, Sortis) : titre et compte à rebours, puis pastilles et date. */
+.ligne-jeu { display: flex; gap: var(--e-3); align-items: center; padding: var(--e-2) var(--e-3) var(--e-2) var(--e-2); overflow: hidden; border: 1px solid var(--line); border-left: 4px solid var(--console, var(--line)); border-radius: var(--r-m); background: var(--elevated); }
+.ligne-jeu__corps { display: grid; gap: var(--e-1); flex: 1; min-width: 0; }
+/* Le titre prend la place qui reste ; un compte à rebours long (« 11 h 59 min 58 s ») passe sous lui plutôt que de l'écraser mot par mot. */
+.ligne-jeu__t1 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--e-2); min-width: 0; }
+.ligne-jeu__titre { flex: 1 1 4.5rem; min-width: 0; overflow-wrap: anywhere; }
+.ligne-jeu__chevron { flex: none; display: grid; color: var(--dim); }
+.ligne-jeu__chevron svg { transform: rotate(-90deg); }
+/* Languette : couleur pleine du palier sur toute la hauteur de la ligne (elle prend la place du chevron), texte foncé ou blanc de l'accent plein (≥ 5,0:1). */
+.ligne-jeu__jalon { align-self: stretch; flex: none; display: grid; place-items: center; margin: calc(-1 * var(--e-2)) calc(-1 * var(--e-3)) calc(-1 * var(--e-2)) 0; padding: 0 var(--e-2); width: 4.5rem; background: var(--c); color: var(--sur-palier); font-family: var(--police-marque); font-weight: 700; font-size: 0.95rem; text-align: center; }
+@media (max-width: 20rem) { .ligne-jeu__jalon { width: auto; min-width: 0; font-size: 0.8rem; } } /* sous 20 rem la languette ne doit pas prendre la moitié de la ligne */
+/* Date vague et TBD : la languette reprend le gabarit de « J-46 » mais sans plein de couleur, pour qu'on ne la prenne pas pour un compte à rebours. */
+.ligne-jeu__jalon--vague { gap: 0; background: transparent; color: var(--text); border-left: 2px dashed var(--bordure-champ); line-height: 1.1; }
+.ligne-jeu__jalon--vague b { font-size: 0.82rem; letter-spacing: 0.04em; }
+.ligne-jeu__jalon--vague small { font-size: 0.75rem; font-weight: 700; color: var(--dim); }
+.ligne-jeu__jalon--tbd { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--text) 13%, transparent) 0 6px, transparent 6px 12px); color: var(--text); }
+.palier--mois { --c: var(--p-fond-mois); } .palier--semaine { --c: var(--p-fond-semaine); } .palier--jours { --c: var(--p-fond-jours); }
+.palier--heures { --c: var(--p-fond-heures); } .palier--minutes { --c: var(--p-fond-minutes); } .palier--sorti { --c: var(--p-fond-sorti); }
+.jeux { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); }
+/* Repère de période entre les lignes (Aujourd'hui, Cette semaine, un mois, Date à préciser) : le titre de section du style h3, un filet derrière, le nombre de jeux à droite.
+   C'est un titre (h3) pour les lecteurs d'écran ; il ne se touche pas, donc pas de zone tactile. */
+.periode { list-style: none; }
+.periode h3 { display: flex; align-items: center; gap: var(--e-2); margin: var(--e-1) 0 0; padding: 0 var(--e-1); }
+.periode:first-child h3 { margin-top: 0; }
+.periode h3::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.periode h3 b { order: 2; font-weight: 600; }
+/* Base de 6 rem : une colonne de texte plus étroite passe sous la jaquette au lieu de rétrécir et de laisser déborder le compteur (zoom 200 %). */
+/* Avec la jaquette de 40 px, le compte à rebours (sans retour à la ligne) dépassait le texte de 6 px et collait « Retirer » : dans une carte il peut revenir à la ligne. */
 .sorties { display: grid; gap: var(--e-1); }
 .sorties li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
-.pastille { display: inline-block; padding: 0 var(--e-2); border-radius: var(--r-s); background: var(--console); color: #ffffff; font-size: 0.75rem; font-weight: 700; line-height: 1.5rem; }
+.pastille { display: inline-block; padding: 0 var(--e-2); border-radius: var(--r-s); background: var(--console); color: var(--sur-console); font-size: 0.75rem; font-weight: 700; line-height: 1.5rem; }
 
-/* Compteurs : une couleur par palier. En sombre, les couleurs de la spec ; en clair, des variantes assombries pour tenir 4,5:1 sur
+/* Compteurs : une couleur par palier, qui se réchauffe quand la sortie approche (ardoise, ambre, orange, rouge-orangé, rouge). En sombre,
+   les valeurs sont mesurées sur le fond des cartes (4,67:1 au moins) ; en clair, des variantes assombries pour tenir 4,5:1 sur
    fond blanc (le trait de contour de 1,5 px prévu par la spec ne se mesure pas avec l'outil du dépôt, voir RESTE-A-FAIRE). */
 :root, :root[data-theme='sombre'] {
-  --p-mois: #3380ff; --p-semaine: #3380ff; --p-jours: #8488e7; --p-heures: #be82cf; --p-minutes: #f87db7; --p-sorti: #22c55e;
+  --p-mois: #8c9aa6; --p-semaine: #e6b422; --p-jours: #f59a2b; --p-heures: #f2703a; --p-minutes: #ef4565; --p-sorti: #22c55e;
+  /* Fonds de palier (languette de la liste, bandeau de la grille) : les mêmes couleurs vives dans les deux thèmes, texte noir dessus
+     (5,5:1 au moins). Seul le texte coloré des compteurs s'assombrit en clair ; le thème clair ne redéfinit donc pas ces jetons. */
+  --p-fond-mois: #8c9aa6; --p-fond-semaine: #e6b422; --p-fond-jours: #f59a2b; --p-fond-heures: #f2703a; --p-fond-minutes: #ef4565; --p-fond-sorti: #22c55e;
+  --sur-palier: #05080a;
   --halo: 0 0 12px color-mix(in srgb, currentColor 45%, transparent);
 }
 :root[data-theme='clair'] {
-  --p-mois: #1f5fd9; --p-semaine: #1f5fd9; --p-jours: #4f54c9; --p-heures: #8e3fb3; --p-minutes: #c21a6e; --p-sorti: #127034;
+  --p-mois: #566b7e; --p-semaine: #8a5a00; --p-jours: #a34a00; --p-heures: #b0381a; --p-minutes: #b3123c; --p-sorti: #127034;
   --halo: none;
 }
 .compteur { font-family: var(--police-marque); white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; text-shadow: var(--halo); }
+/* Étroit (206 px, texte à 200 %) : « 11 h 59 min 58 s » dépasse sa carte, que son overflow rogne. Dans une carte, le compte à rebours peut donc
+   passer à la ligne entre deux unités ; il se réduit seulement s'il est déjà seul sur sa ligne. */
+.ligne-jeu .compteur, .grille__sortie .compteur { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+.ligne-jeu .compteur { flex: 0 1 auto; }
 .compteur--mois { color: var(--p-mois); } .compteur--semaine { color: var(--p-semaine); } .compteur--jours { color: var(--p-jours); }
 .compteur--heures { color: var(--p-heures); } .compteur--minutes { color: var(--p-minutes); } .compteur--sorti { color: var(--p-sorti); }
-.tuiles { flex-basis: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-2); margin-top: var(--e-2); }
-.tuile { display: grid; justify-items: center; padding: var(--e-2); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); }
-.tuile__chiffre { font-family: var(--police-marque); font-size: 1.5rem; font-variant-numeric: tabular-nums; text-shadow: var(--halo); }
-.tuile__libelle { font-size: 0.75rem; color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; }
 
 /* Carte de jeu : jaquette à cadre réservé (264 × 374, rapport d'IGDB), liseré de console, lignes de sortie. */
 .jaquette { flex: none; width: 64px; aspect-ratio: 264 / 374; border-radius: var(--r-s); background: var(--line); overflow: hidden; }
+/* Liste : 56 px quand elle mesure au moins 16 rem de large (demande d'Antoni, 13/12/2026 ; 40 px avant, la ligne passe de 75 à 97 px, mesuré à
+   412 px), 40 px sinon. Requête de conteneur et non de média : en rem, une `@media` ignore le texte agrandi du système ; à 200 % de texte le
+   titre ne mesure déjà que 125 px à 412 px, et 56 px de jaquette le ramèneraient à 109 px. Même composant dans « À venir » et dans « Sortis ». */
+.jaquette--petite { width: 40px; }
+.jeux { container-type: inline-size; }
+@container (min-width: 16rem) { .jaquette--petite { width: 56px; } }
+/* À 200 % de texte sur un petit écran (≈ 20 rem), la jaquette des lignes ne laisse plus la place au compte à rebours : elle est décorative, on la retire. */
+@media (max-width: 20rem) { .ligne-jeu > .jaquette--petite { display: none; } }
 .jaquette img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.jeu { flex-wrap: wrap; padding: var(--e-2); border: 1px solid var(--line); border-left: 4px solid var(--console, var(--line)); border-radius: var(--r-m); background: var(--elevated); }
-.jeu__titre { overflow-wrap: anywhere; }
 .ligne { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
 .ligne__pastilles { display: inline-flex; flex-wrap: wrap; gap: var(--e-1); }
 
 /* Filtres et annulation. */
 .filtres { display: grid; gap: var(--e-2); margin-bottom: var(--e-3); }
-.bouton--console[aria-pressed='true'] { background: var(--console); border-color: var(--console); color: #ffffff; } /* la couleur de la console reste pleine : c'est son identité */
+.bouton--console[aria-pressed='true'] { background: var(--console); border-color: var(--console); color: var(--sur-console); } /* la couleur de la console reste pleine : c'est son identité */
 .annulation { position: sticky; bottom: calc(var(--barre-basse) + var(--e-4) + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); margin-top: var(--e-4); padding: var(--e-2) var(--e-3); background: var(--panel); border: 1px solid var(--accent); border-radius: var(--r-m); }
 .bouton:disabled { opacity: 0.5; cursor: not-allowed; }
 
-/* Onglets, grille, fiche, frise. */
-.barre-vue { display: grid; gap: var(--e-2); margin-bottom: var(--e-3); }
-.lien-fiche { min-height: var(--tap); padding: 0; text-align: left; font: inherit; font-weight: 700; color: var(--text); background: none; border: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
-.grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--e-3); }
+/* Onglets, grille, fiche. */
+/* minmax(0, 1fr) : sans lui la colonne prend la largeur du contenu et pousse la page hors de l'écran (texte à 200 % ou zoom). */
+.grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-3); }
+@media (min-width: 600px) { .grille { grid-template-columns: repeat(3, minmax(0, 1fr)); } } /* le rail est là : trois colonnes, comme la maquette */
+/* Grille à 3 colonnes (« Grille 3 ») : une colonne de plus que l'autre grille, 4 quand le rail est là. Trois colonnes seulement si la liste a la place :
+   trois cartes de 5,5 rem + deux écarts de 8 px = 16,5 rem + 16 px (la requête n'accepte pas `var()`) ; plus étroit (texte à 200 % sur un petit écran),
+   elle reste à 2 colonnes, comme l'autre grille. Le conteneur est la section de la liste. */
+.liste { container-type: inline-size; }
+.grille--3 { gap: var(--e-2); }
+@container (min-width: calc(16.5rem + 16px)) { .grille--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 600px) { .grille--3 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .grille__bouton { display: grid; gap: var(--e-1); align-content: start; width: 100%; height: 100%; padding: var(--e-2); text-align: left; font: inherit; color: var(--text); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-l); cursor: pointer; }
 .grille__jaquette { position: relative; display: block; aspect-ratio: 264 / 374; border-radius: var(--r-m); background: var(--line); overflow: hidden; }
 .grille__jaquette img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .grille__pastilles { position: absolute; top: var(--e-1); left: var(--e-1); display: flex; flex-wrap: wrap; gap: var(--e-1); max-width: calc(100% - var(--e-2)); }
+.grille__bandeau { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--e-2); padding: var(--e-1) var(--e-2); background: var(--c); color: var(--sur-palier); font-family: var(--police-marque); font-weight: 700; }
+.grille__bandeau b { font-size: 0.95rem; }
+.grille__bandeau span { font-size: 0.75rem; }
+.grille__bandeau--vague { background: color-mix(in srgb, var(--panel) 94%, transparent); color: var(--text); border-top: 2px dashed var(--bordure-champ); }
+.grille__bandeau--tbd { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--text) 16%, var(--panel)) 0 6px, var(--panel) 6px 12px); color: var(--text); }
 .grille__titre { overflow-wrap: anywhere; }
+/* Grille à 3 colonnes : un titre long se limite à deux lignes (nom complet dans le nom accessible du bouton). */
+.grille--3 .grille__titre { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .grille__sortie { display: grid; gap: 0; font-size: 0.8125rem; }
-.barre { display: block; height: 6px; margin-top: var(--e-1); border-radius: var(--r-s); background: var(--line); overflow: hidden; }
-.barre__rempli { display: block; height: 100%; background: var(--accent-fond); }
 .fiche { width: min(32rem, calc(100% - var(--e-4))); max-height: calc(100dvh - var(--e-4)); padding: 0; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); }
 .fiche::backdrop { background: color-mix(in srgb, var(--bg) 70%, transparent); }
-.fiche__contenu { display: grid; gap: var(--e-3); padding: var(--e-4); }
+.fiche[open] { display: flex; flex-direction: column; overflow: hidden; }
+.fiche__contenu { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-4); min-height: 0; flex: 1; }
+.fiche__titre { flex: 1; min-width: 0; }
+/* Un titre de jeu est en police de texte comme dans la liste (le mono reste pour les chiffres et les en-têtes de section). */
+.fiche__titre h2 { font-family: var(--police); }
+.fiche__titre p { margin: var(--e-1) 0 0; }
+/* Les pastilles passent toujours après le titre (order 4 : le titre est à 0, ou à 3 quand la fiche est étroite). Elles sont une rangée à elles seules sous le titre (pas dans la colonne du titre, trop étroite à texte agrandi) ; le nom d'une console ne se coupe jamais. */
+.fiche__tete { flex-wrap: wrap; }
+.fiche__consoles { order: 4; flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: var(--e-2); margin: 0; padding: 0; list-style: none; }
+.fiche__consoles .pastille { display: inline-flex; flex-wrap: wrap; column-gap: var(--e-2); max-width: 100%; padding: 0 var(--e-2); font-weight: 600; }
+.fiche__consoles .pastille span { white-space: nowrap; }
+.fiche__consoles .pastille b { font-weight: 800; }
+/* Console prévue : un liseré du fond puis un anneau de la couleur du texte (sombre en clair, clair en sombre), au moins 3:1 contre le fond. */
+.fiche__consoles .pastille--prevue { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--text); }
+.fiche__compte { color: var(--text); }
+.jaquette--bouton { display: block; padding: 0; border: 0; cursor: pointer; }
+.jaquette--bouton img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.onglets { display: flex; flex: none; background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-l); overflow: hidden; }
+.onglet { flex: 1; min-width: 0; min-height: var(--tap); padding: 0 var(--e-2); font: inherit; color: var(--text); background: transparent; border: 0; border-left: 1px solid var(--bordure-champ); cursor: pointer; overflow-wrap: anywhere; }
+.onglet:first-child { border-left: 0; }
+.onglet:focus-visible { outline-offset: -3px; }
+.onglet[aria-selected='true'] { background: var(--accent-conteneur); color: var(--sur-accent-conteneur); font-weight: 700; }
+/* Barre à segments, comme les choix d'affichage et de réglages : une seule commande découpée, l'onglet actif en couleur d'accent.
+   Étroit : trois onglets côte à côte se partageaient moins de 50 px chacun à 206 px et « À propos » se coupait au milieu du mot. Ils
+   s'empilent, un par ligne, un filet les sépare. Requête de conteneur et non de média : une `@media` en rem ignore le texte
+   agrandi du système, la fiche elle suit. Seuil mesuré : « À propos » fait 4,14 rem sur une ligne, plus 2 × 8 px de marge par onglet,
+   donc 15,4 rem à 16 px ; la fiche mesure 20,25 rem à 360 px (côte à côte) et 10,63 rem à 206 px (empilés). */
+.fiche { container-type: inline-size; }
+@container (max-width: 16rem) {
+  .onglets { flex-direction: column; }
+  .onglet { flex: none; padding: 0 var(--e-3); text-align: left; border-left: 0; border-top: 1px solid var(--bordure-champ); }
+  .onglet:first-child { border-top: 0; }
+}
+.fiche__panneau { display: grid; gap: var(--e-3); align-content: start; min-height: 0; overflow-y: auto; }
+.fiche__panneau[hidden] { display: none; }
+.fiche__description--coupee { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.image-grande[open] { display: grid; place-items: center; inset: 0; width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: var(--e-4); background: transparent; border: 0; }
+.image-grande::backdrop { background: var(--voile-plein); }
+.image-grande img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--r-m); }
+.image-grande__fermer { position: absolute; top: max(var(--e-3), env(safe-area-inset-top, 0px)); right: max(var(--e-3), env(safe-area-inset-right, 0px)); }
 .fiche__tete { display: flex; gap: var(--e-3); align-items: flex-start; }
 .fiche__tete h2 { margin: 0; overflow-wrap: anywhere; }
-.fiche__frise h3 { margin-top: 0; }
-.frise { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--e-1); }
-.frise__jour { display: grid; place-items: center; min-height: 2rem; font-size: 0.8125rem; font-variant-numeric: tabular-nums; background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-s); }
-.frise__jour--sortie { border: 2px solid var(--p-minutes); color: var(--p-minutes); font-weight: 700; }
+/* Zoom ou texte à 200 % : la colonne du titre tombait à 0 px de large entre la jaquette et la croix (une lettre par ligne, texte coupé par
+   le bord). Étroit, le titre passe sous la jaquette et la croix, sur toute la largeur. */
+@media (max-width: 20rem) {
+  .fiche__tete { flex-wrap: wrap; }
+  .fiche__titre { order: 3; flex: 1 1 100%; }
+  .fiche__tete > .bouton--icone { margin-left: auto; }
+}
+/* Affiche (demande d'Antoni, 13/12/2026) : avec une jaquette, l'en-tête devient une affiche centrée (168 px, puis 128 px le 15/12/2026 : l'en-tête mangeait la moitié de l'écran) sur un fond tiré de la même
+   image, floutée. Elle ne s'applique que s'il y a la place : fiche d'au moins 16 rem de large (requête de conteneur, qui suit le texte
+   agrandi) et écran d'au moins 650 px de haut, faute de quoi l'en-tête compact d'avant reste (jaquette de 64 px) et le contenu garde la place.
+   Seuil : l'affiche mesure 340 px, les onglets 49 px, plus 2 × 12 px d'écart et 16 px de marge basse, soit 429 px avant le contenu ; la
+   fiche mesure la hauteur de l'écran moins 16 px. Pour garder au moins 200 px de contenu (mon choix : environ quatre lignes de texte et
+   un bouton), il faut 429 + 200 + 16 = 645 px, arrondis à 650 px. Elle ne rétrécit jamais (`flex: none`) : mesurée à 700 px d'écran
+   sans cela, elle tombait à 311 px et rognait son titre. */
+.fiche__fond { display: none; }
+@container (min-width: 16rem) {
+  @media (min-height: 650px) {
+    .fiche__tete.fiche__tete--affiche { position: relative; flex: none; flex-direction: column; flex-wrap: nowrap; align-items: center; text-align: center; overflow: hidden;
+      margin: calc(-1 * var(--e-4)) calc(-1 * var(--e-4)) 0; padding: var(--e-5) var(--e-4) var(--e-3); }
+    /* Ordre d'empilement : fond flou (0), fondu vers la couleur du panneau (1), contenu (2). Sans `z-index`, l'image, venue après le `::before`
+       dans le DOM, passait par-dessus le fondu et le titre se lisait mal en thème clair. */
+    .fiche__tete--affiche::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(var(--voile-image), var(--panel) 100%); }
+    .fiche__tete--affiche > * { position: relative; z-index: 2; }
+    .fiche__tete--affiche .fiche__fond { display: block; position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(4px); transform: scale(1.06); }
+    .fiche__tete--affiche .jaquette { width: 128px; box-shadow: 0 10px 28px var(--ombre-forte); }
+    .fiche__tete--affiche > .bouton--icone { position: absolute; top: var(--e-2); right: var(--e-2); margin: 0; }
+    .fiche__tete--affiche .fiche__titre { order: 0; flex: none; width: 100%; }
+    /* Le fond est presque net (flou 4 px, voile 10 %, choix d'Antoni) : du texte posé dessus se lirait mal. Le titre est dans un bloc tonal
+       bleu, le compte à rebours et les notes dans des puces neutres, le bandeau de report a déjà son fond. Tous ont un fond plein. */
+    .fiche__tete--affiche .fiche__titre { display: grid; gap: var(--e-2); justify-items: center; }
+    .fiche__tete--affiche .fiche__titre h2 { width: 100%; padding: var(--e-2) var(--e-3); background: var(--accent-conteneur); color: var(--sur-accent-conteneur); border-radius: var(--r-l); }
+    .fiche__tete--affiche .fiche__titre p { margin: 0; padding: var(--e-1) var(--e-3); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-l); }
+    .fiche__tete--affiche .fiche__titre .bandeau-report { justify-self: stretch; }
+    .fiche__tete--affiche .fiche__consoles { justify-content: center; flex: none; width: 100%; }
+  }
+}
 
 /* Navigation : barre du bas sur téléphone, rail à gauche dès 600 px (même schéma que Bricks_List). */
 .nav { position: fixed; z-index: 10; inset: auto 0 0 0; display: flex; padding-bottom: env(safe-area-inset-bottom); background: var(--panel); border-top: 1px solid var(--line); }
-.nav__item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-1); min-height: var(--barre-basse); border: 0; background: transparent; color: var(--dim); font: inherit; font-size: 0.75rem; cursor: pointer; }
+.nav__item { flex: 1; min-width: 0; padding: 0 2px; text-align: center; overflow-wrap: anywhere; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-1); min-height: var(--barre-basse); border: 0; background: transparent; color: var(--dim); font: inherit; font-size: 0.75rem; cursor: pointer; }
 .nav__icone { display: grid; place-items: center; width: 56px; height: 28px; border-radius: 14px; }
 .nav__item[aria-current='page'] { color: var(--text); font-weight: 600; }
 .nav__item[aria-current='page'] .nav__icone { background: var(--accent-conteneur); color: var(--sur-accent-conteneur); }
 @media (min-width: 600px) {
-  body { padding-left: var(--rail); }
+  /* Zone sûre : en paysage, l'encoche est à gauche (et parfois en haut) ; le rail l'absorbe pour que ses icônes restent visibles. */
+  body { padding-left: calc(var(--rail) + env(safe-area-inset-left)); }
   .page { padding-bottom: var(--e-5); }
-  .nav { inset: 0 auto 0 0; width: var(--rail); flex-direction: column; justify-content: flex-start; gap: var(--e-2); padding: var(--e-4) 0; border-top: 0; border-right: 1px solid var(--line); }
+  .nav { inset: 0 auto 0 0; width: calc(var(--rail) + env(safe-area-inset-left)); flex-direction: column; justify-content: flex-start; gap: var(--e-2); padding: calc(var(--e-4) + env(safe-area-inset-top)) 0 var(--e-4) env(safe-area-inset-left); border-top: 0; border-right: 1px solid var(--line); }
   .nav__item { flex: none; min-height: 72px; }
 }
 @media (min-width: 600px) { .annulation { bottom: var(--e-4); } }
+
+/* Contraste élevé (Windows) : le système remplace les fonds et les couleurs de contour, donc l'état sélectionné, qui ne tenait qu'à un fond
+   teinté, disparaît. Un trait de couleur système (Highlight, jamais écrasée) le rend de nouveau visible. */
+@media (forced-colors: active) {
+  .onglet[aria-selected='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .segment[aria-checked='true'], .vignette[aria-checked='true'], .carte-machine[aria-checked='true'], .carte-sortie[aria-checked='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .bouton[aria-pressed='true'], .nav__item[aria-current='page'] .nav__icone { outline: 2px solid Highlight; outline-offset: -2px; }
+}
 
 /* États : survol (seulement avec une vraie souris) et appui, par couche posée sur le fond du contrôle. */
 @media (hover: hover) {
@@ -208,41 +388,145 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 }
 .bouton:not(:disabled):active, .suggestion:active, .grille__bouton:active, .nav__item:active { box-shadow: inset 0 0 0 999px var(--appui); }
 
-/* Écran « À venir » : héros, sélecteur d'affichage, agenda, « Par console », feuilles. */
+/* Écran « À venir » : héros, sélecteur d'affichage, « Par console », feuilles. */
 .bouton--icone { padding: 0; width: var(--tap); display: inline-grid; place-items: center; }
-.entete__ajout { margin-left: auto; }
 .choix--segments { display: grid; grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr)); gap: var(--e-2); }
 .choix--segments .bouton { padding: 0 var(--e-1); }
-.bouton--filtres { justify-self: start; display: inline-flex; align-items: center; gap: var(--e-2); }
+/* Icône + libellé. Dans un sélecteur à segments l'icône passe au-dessus du libellé : quatre boutons à côté ne tiennent pas à 360 px sinon. */
+.bouton--avec-icone { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); }
+/* Un lien qui a l'allure d'un bouton (le trailer s'ouvre hors de l'appli) : pas de soulignement, même zone tactile. */
+.bouton--lien { text-decoration: none; }
+.choix--segments .bouton--avec-icone { flex-direction: column; gap: 2px; line-height: 1.2; font-size: 0.875rem; }
+/* Barre d'affichage : les quatre icônes puis le filtre, toujours visibles, sur une ligne dès 360 px (quatre icônes de 48 px + le filtre de 48 px + un écart de 8 px
+   = 248 px pour 294 px de liste). `flex-wrap` : à 206 px ou à texte 200 %, le filtre passe sous les icônes au lieu de pousser la page hors de l'écran. */
+.barre-vue { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); margin-bottom: var(--e-3); }
+.barre-vue #choix-affichage { flex: 1 1 calc(4 * var(--tap)); min-width: 0; }
+.choix--segments[hidden] { display: none; }
+/* « Filtres » en icône seule sur la ligne de l'en-tête : avec son texte il passait sur une 2e ligne. La pastille de compte déborde du coin. */
+.bouton--filtres { position: relative; flex: none; margin-left: auto; }
+.bouton--actualiser { flex: none; }
+.bouton--charge svg { animation: tourner 1s linear infinite; } /* coupée par la règle « mouvement réduit » plus haut */
+@keyframes tourner { to { transform: rotate(360deg); } }
+.maj { display: flex; align-items: center; gap: var(--e-3); }
+.maj > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.maj p { margin: 0; }
+.maj p + p { margin-top: var(--e-1); }
+/* Signe d'un changement de date : report (violet), avance (vert), date redevenue vague (gris pointillé). Une pastille à fond plein, lisible
+   aussi sur une jaquette : jamais de fond transparent. */
+.signe { --signe: var(--report); --signe-fond: var(--report-fond); display: inline-flex; align-items: center; align-self: flex-start; padding: 2px var(--e-2); border: 1px solid var(--signe); border-radius: var(--r-s); font: 800 0.75rem/1.4 var(--police-marque); letter-spacing: 0.04em; white-space: nowrap; color: var(--signe); background: var(--signe-fond); }
+.signe--avance { --signe: var(--avance); --signe-fond: var(--avance-fond); }
+.signe--vague { --signe: var(--bordure-champ); --signe-fond: var(--elevated); color: var(--text); border-style: dashed; }
+.hero__signe { display: flex; flex-wrap: wrap; align-items: center; justify-self: start; gap: var(--e-1) var(--e-2); padding: var(--e-1) var(--e-3); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-l); }
+/* Grille : en haut à droite de la jaquette, les pastilles de console étant à gauche. */
+.grille__signe { position: absolute; top: var(--e-1); right: var(--e-1); }
+/* Bandeau de la fiche : le titre dit tout (« Reporté de 43 jours »), le détail donne les dates, la console et le jour du constat. */
+.bandeau-report { --signe: var(--report); --signe-fond: var(--report-fond); display: grid; gap: var(--e-1); padding: var(--e-2) var(--e-3); text-align: left; color: var(--signe); background: var(--signe-fond); border: 1px solid var(--signe); border-radius: var(--r-m); }
+.bandeau-report--avance { --signe: var(--avance); --signe-fond: var(--avance-fond); }
+.bandeau-report--vague { --signe: var(--bordure-champ); --signe-fond: var(--elevated); color: var(--text); border-style: dashed; }
+.bandeau-report span { font-size: 0.875rem; }
+.sorties s { color: var(--dim); }
+.fiche__prevue { display: grid; gap: var(--e-2); }
+.fiche__prevue p { margin: 0; }
+/* Cartes de dates qui sont aussi le choix de la console prévue (boutons radio) : le choisi a un contour d'accent et un rond plein. Le fond
+   reste celui de la fiche : les couleurs du compteur y sont mesurées, pas sur le fond d'accent. */
+.cartes-sortie { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); } /* minmax(0, …) : sans lui, le compteur sur une ligne élargissait la colonne au-delà de la fiche (rognée) à 206 px */
+.carte-sortie .compteur { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+.carte-sortie { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); min-height: var(--tap); padding: var(--e-2) var(--e-3); font: inherit; text-align: left; color: var(--text); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-l); cursor: pointer; }
+.carte-sortie[aria-checked='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.carte-sortie s { color: var(--dim); }
+.carte-sortie__rond { flex: none; width: 1.25rem; height: 1.25rem; border: 2px solid var(--bordure-champ); border-radius: var(--r-pilule); }
+.carte-sortie[aria-checked='true'] .carte-sortie__rond { border-color: var(--accent); background: radial-gradient(var(--accent) 45%, transparent 50%); }
+.carte-sortie__ma { flex-basis: 100%; padding-left: calc(1.25rem + var(--e-2)); color: var(--dim); font-size: 0.8125rem; }
+.fiche__igdb { display: grid; gap: var(--e-2); }
+.fiche__igdb h3, .fiche__igdb p { margin: 0; }
+.bouton--filtres .compte { position: absolute; top: calc(-1 * var(--e-1)); right: calc(-1 * var(--e-1)); }
 .compte { display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding: 0 var(--e-1); border-radius: var(--r-pilule); background: var(--accent-conteneur); color: var(--sur-accent-conteneur); font-size: 0.8125rem; font-weight: 700; }
 
-.hero { margin-top: var(--e-4); }
-.hero__piste { list-style: none; margin: 0; padding: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: var(--r-l); }
+/* Héros, style C (maquette d'Antoni, 12/12/2026) : la jaquette dépasse de la carte par le haut, un trait de la couleur de la console
+   court en bas. La piste réserve la hauteur du dépassement (`overflow` la couperait sinon) ; le bouton « 1/3 » remplace les points. */
+.hero { --depasse: 10px; --jaq: 66px; container-type: inline-size; position: relative; margin-top: var(--e-2); }
+/* Jaquette du héros plus grande que celle des lignes (56 px) : 96 px quand le héros mesure au moins 20 rem de large, 66 px sinon.
+   Requête de conteneur et non `@media` : ses rem suivent le texte agrandi du système, une `@media` en rem l'ignore. Le dépassement
+   garde le même rapport (26/96 comme 18/66). L'image est la `cover_big_2x` (528 px), la `cover_big` serait floue sur un écran dense. */
+@container (min-width: 20rem) { .hero__piste, .hero__compteur { --jaq: 96px; --depasse: 14px; } }
+.hero__piste { list-style: none; margin: 0; padding: var(--depasse) 0 0; display: flex; align-items: flex-start; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .hero__piste::-webkit-scrollbar { display: none; }
-.hero__carte { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; display: grid; gap: var(--e-3); padding: var(--e-4); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); }
-.hero__tete { display: flex; gap: var(--e-3); align-items: flex-start; }
-.hero__texte { display: grid; gap: var(--e-1); align-content: start; min-width: 0; }
-.hero__titre { font-family: var(--police-marque); font-size: 1.125rem; overflow-wrap: anywhere; }
-.hero__carte .tuiles { margin-top: 0; }
-.hero__jour { margin: 0; padding: var(--e-4); text-align: center; font-family: var(--police-marque); font-size: 1.25rem; font-weight: 700; color: var(--p-sorti); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); }
-.hero__note { margin: 0; }
-.hero__points { display: flex; justify-content: center; }
-.hero__point { position: relative; width: var(--tap); height: var(--tap); padding: 0; background: none; border: 0; cursor: pointer; }
-.hero__point::before { content: ''; position: absolute; inset: 0; margin: auto; width: 10px; height: 10px; border-radius: var(--r-pilule); background: var(--bordure-champ); }
-.hero__point[aria-current='true']::before { width: 24px; background: var(--accent); }
+.hero__carte { position: relative; flex: 0 0 100%; min-width: 0; min-height: 92px; scroll-snap-align: start; padding: var(--e-3); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); }
+.hero__carte .jaquette { position: absolute; left: var(--e-3); top: calc(-1 * var(--depasse)); width: var(--jaq); box-shadow: 0 8px 20px var(--ombre-douce); }
+/* Haut de la carte : fond presque net de la jaquette (flou 4 px, voile 10 %, comme l'en-tête de la fiche et la barre du héros), dans la carte, du haut
+   jusqu'un peu sous le bas de la jaquette. `z-index: -1` dans la pile propre de la carte (`isolation`) : sous le contenu sans le positionner
+   (le lien étiré du titre mesure toute la carte). Le texte du haut est dans des blocs pleins : il ne se lit jamais sur l'image. */
+.hero__carte { isolation: isolate; }
+.hero__haut { position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: calc(var(--jaq) * 374 / 264 - var(--depasse) + var(--e-2)); overflow: hidden; border-radius: calc(var(--r-l) - 1px) calc(var(--r-l) - 1px) 0 0; pointer-events: none; }
+.hero__fond { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(4px); transform: scale(1.4); }
+.hero__haut::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(var(--voile-image), var(--panel) 100%); }
+.hero__texte { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); align-content: start; min-width: 0; }
+/* La tête (titre et pastilles) laisse la place de la jaquette à gauche et du bouton « 1/3 » à droite ; sa hauteur minimale garde le billet
+   sous le bas de la jaquette (--jaq de large, rapport 264:374, qui dépasse de --depasse au-dessus de la carte). */
+.hero__tete { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-1); align-content: start; min-width: 0; padding-left: calc(var(--jaq) + 14px); min-height: calc(var(--jaq) * 374 / 264 - var(--depasse) - var(--e-3) + var(--e-2)); }
+/* À texte agrandi la pastille « 3/3 » devient plus large que 48 px : la place réservée à droite suit (mesuré à 412 px ×2 : elle touchait le titre à 0,5 px et sortait de la carte). */
+.hero--plusieurs .hero__tete { padding-right: calc(max(var(--tap), 2.4rem) + var(--e-4) - var(--e-3)); }
+.hero__titre { justify-self: stretch; max-width: 100%; padding: var(--e-2) var(--e-3); font-size: 1.125rem; overflow-wrap: anywhere; background: var(--accent-conteneur); color: var(--sur-accent-conteneur); border-radius: var(--r-l); text-decoration: none; }
+/* Billet : la feuille d'éphéméride, puis les tuiles du compte à rebours ; fond neutre, la couleur du palier reste sur les chiffres. */
+.billet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-3); min-width: 0; padding: var(--e-2); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); }
+.billet__reste { display: flex; flex: 1 1 6rem; min-width: 0; justify-content: center; }
+.hero__jour { font-family: var(--police-marque); font-size: 1.15rem; color: var(--p-sorti); overflow-wrap: anywhere; }
+/* Feuille d'éphéméride : un objet en papier, donc clair dans les deux thèmes ; ses couleurs sont des jetons à part. */
+:root { --feuille-papier: #ecdfbd; --feuille-encre: #05080a; --feuille-an: #5a4a2c; --feuille-neutre: #4b5563; --feuille-ombre: rgb(120 90 30 / 0.28); }
+.eph { position: relative; flex: none; display: flex; flex-direction: column; align-items: stretch; min-width: 92px; padding: 0; overflow: hidden;
+  background-color: var(--feuille-papier); color: var(--feuille-encre); border: 2px solid var(--feuille-encre); border-radius: var(--r-m);
+  box-shadow: inset 0 0 8px var(--feuille-ombre); font-family: var(--police-marque); text-align: center; }
+/* Textes de 12 px au moins (seuil de l'outil) : la feuille se réduit par ses marges et ses interlignes, pas par la taille des lettres.
+   Le mois est un bandeau horizontal de la couleur de la console, au-dessus du jour : le texte vertical se coupait sur le S26 d'Antoni (15/12/2026). */
+.eph__mois { margin: 0; padding: 2px var(--e-2); display: flex; align-items: center; justify-content: center;
+  background: var(--bandeau); color: var(--sur-console); border-bottom: 2px solid var(--feuille-encre); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; line-height: 1.2; }
+.eph__col { display: grid; align-content: center; justify-items: center; padding: var(--e-1) var(--e-3); }
+.eph__jour { font-size: 1.5rem; font-weight: 800; line-height: 1; }
+.eph__sa { display: flex; gap: var(--e-1); align-items: baseline; }
+.eph__semaine { font-size: 0.75rem; font-style: normal; font-weight: 700; letter-spacing: 0.08em; line-height: 1.15; }
+.eph__an { color: var(--feuille-an); font-size: 0.75rem; font-weight: 600; line-height: 1.15; }
+/* Tuiles : un nombre et son unité sur la même ligne, aux couleurs du palier ; elles passent à la ligne plutôt que de déborder. */
+.tuiles { display: block; min-width: 0; }
+.tuiles__liste { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--e-1) var(--e-4); }
+.tuile { display: inline-flex; align-items: baseline; gap: var(--e-1); font-family: var(--police-marque); }
+.tuile b { font-size: 1.5rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--h); }
+.tuile i { font-size: 0.75rem; font-style: normal; font-weight: 600; color: var(--dim); }
+.tuiles--mois { --h: var(--p-mois); } .tuiles--semaine { --h: var(--p-semaine); } .tuiles--jours { --h: var(--p-jours); }
+.tuiles--heures { --h: var(--p-heures); } .tuiles--minutes { --h: var(--p-minutes); }
+/* Zone tactile de 48 × 48 px dans le coin de la carte ; la pastille visible est plus petite. */
+.hero__compteur { position: absolute; top: var(--depasse); right: 0; z-index: 1; display: grid; place-items: center; min-width: var(--tap); height: var(--tap); padding: 0 var(--e-1); background: none; border: 0; cursor: pointer; }
+.hero__compteur span { padding: 2px var(--e-2); border-radius: var(--r-pilule); font: 700 0.75rem/1.5 var(--police-marque); background: color-mix(in srgb, var(--text) 12%, transparent); color: var(--text); }
+/* Sous 20 rem, la jaquette n'a plus la place : elle disparaît, comme dans les lignes. */
+@media (max-width: 20rem) {
+  .hero__carte .jaquette { display: none; }
+  .hero__tete { padding-left: 0; min-height: 0; }
+}
 
 /* Barre réduite : posée SOUS l'en-tête sans prendre de place (position absolue), sinon son apparition déplacerait le héros et
    ferait osciller l'observateur. */
-.barre-heros { position: absolute; top: 100%; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: var(--e-2); min-height: var(--tap); padding: 0 var(--gouttiere); font: inherit; color: var(--text); background: var(--panel); border: 0; border-bottom: 1px solid var(--line); cursor: pointer; }
-.barre-heros__titre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.barre-heros { position: absolute; top: 100%; left: 0; right: 0; display: flex; align-items: center; gap: var(--e-2); min-height: 64px; padding: 0 var(--gouttiere); overflow: hidden; font: inherit; text-align: left; color: var(--text); background: var(--panel); border: 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+/* Ordre d'empilement comme dans le héros : fond presque net (0), fondu vers la couleur du panneau (1), contenu (2). */
+.barre-heros::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, var(--voile-image), var(--panel) 100%); }
+.barre-heros > * { position: relative; z-index: 2; }
+.barre-heros > .barre-heros__fond { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(4px); transform: scale(1.4); }
+.barre-heros__mini { flex: none; width: 36px; aspect-ratio: 264 / 374; border-radius: var(--r-s); object-fit: cover; box-shadow: 0 4px 12px var(--ombre-forte); }
+.barre-heros__titre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: var(--e-2) var(--e-3); font-size: 0.9375rem; background: var(--accent-conteneur); color: var(--sur-accent-conteneur); border-radius: var(--r-l); }
+.barre-heros__puce { flex: none; margin-left: auto; padding: var(--e-1) var(--e-3); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-l); }
+/* Texte à 200 % ou zoom 200 % : le titre ne garderait qu'une lettre devant les points de suspension. Mieux vaut le compteur seul
+   (le titre reste dans le nom accessible du bouton et dans le héros juste au-dessus). Requête de conteneur plutôt que de média :
+   le rem d'une requête de média ignore la taille de texte posée sur la page, celui d'une requête de conteneur la suit.
+   Seuil à 22 rem (choix d'Antoni sur maquette, 14/12/2026) : avec la jaquette, le bloc du titre et la puce, le titre n'a plus la place dessous. */
+.entete { container-type: inline-size; }
+@container (max-width: 22rem) {
+  .barre-heros__titre { display: none; }
+}
+/* Mesuré (build, Chromium, 360 et 340 px) : logo, titre et deux boutons de 48 px demandent 318 px ; l'en-tête offre 328 px à 360 px d'écran,
+   308 px à 340 px. Sous 20 rem de contenu le logo s'efface, le titre reste ; si même cela ne tient plus (zoom ou texte à 200 %), les boutons
+   passent sous le titre. */
+@container (max-width: 20rem) {
+  .entete__logo { display: none; }
+}
 
-.page[data-barre] .agenda__titre { top: calc(var(--entete-hauteur) + var(--tap)); } /* sous la barre réduite quand elle est là */
-.agenda__groupe + .agenda__groupe { margin-top: var(--e-4); }
-.agenda__titre { position: sticky; top: var(--entete-hauteur); z-index: 1; margin: 0 0 var(--e-2); padding: var(--e-1) 0; background: var(--panel); }
-.agenda__bascule { min-height: var(--tap); padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; background: none; border: 0; cursor: pointer; }
-.rangee { display: grid; gap: var(--e-1); padding: var(--e-2) var(--e-3); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); }
-.rangee__titre { overflow-wrap: anywhere; justify-self: start; }
-.rangee__note { font-size: 0.8125rem; }
 .par-console { display: grid; gap: var(--e-3); }
 
 /* Feuille du bas : ancrée en bas, coins arrondis en haut seulement. */
@@ -251,8 +535,8 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .feuille__contenu { display: grid; gap: var(--e-3); padding: var(--e-4); padding-bottom: calc(var(--e-4) + env(safe-area-inset-bottom)); }
 .feuille .recherche { margin: 0; padding: 0; background: none; border: 0; }
 .feuille h2 { margin: 0; }
-@media (hover: hover) { .barre-heros:hover, .hero__point:hover { box-shadow: inset 0 0 0 999px var(--survol); } }
-.barre-heros:active, .hero__point:active { box-shadow: inset 0 0 0 999px var(--appui); }
+@media (hover: hover) { .barre-heros:hover, .hero__compteur:hover, .entete__marque:hover { box-shadow: inset 0 0 0 999px var(--survol); } }
+.barre-heros:active, .hero__compteur:active, .entete__marque:active { box-shadow: inset 0 0 0 999px var(--appui); }
 
 /* Formulaire d'ajout et de modification : champs à 16 px (en dessous, certains navigateurs zooment à la prise de focus). */
 .champ input, .champ select { font-size: 1rem; }
@@ -261,9 +545,37 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .formulaire { display: grid; gap: var(--e-3); }
 .formulaire h2 { margin: 0; }
 .formulaire .dim { margin: 0; }
-.saisie-sortie { display: grid; gap: var(--e-2); margin: 0; padding: var(--e-3); border: 1px solid var(--line); border-radius: var(--r-m); min-width: 0; }
-.saisie-sortie legend { padding: 0 var(--e-1); font-family: var(--police-marque); font-size: 0.8125rem; color: var(--dim); }
-.bouton--principal { background: var(--accent-conteneur); border-color: var(--accent); color: var(--sur-accent-conteneur); font-weight: 700; }
+.saisie-sortie { display: grid; gap: var(--e-2); margin: 0; padding: var(--e-3); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-m); min-width: 0; }
+.saisie-sortie__tete { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); }
+.saisie-sortie__titre { font-family: var(--police-marque); font-size: 0.8125rem; color: var(--dim); }
+
+/* Formulaire d'édition en trois onglets (Infos, Fiche, Sorties) : un panneau à la fois, la barre d'actions fixe en pied de feuille.
+   `.formulaire` est un conteneur : sous 16 rem les onglets s'empilent, comme ceux de la fiche (règle `.onglets` plus haut). */
+.formulaire { container-type: inline-size; }
+.formulaire__panneau { display: grid; gap: var(--e-3); min-width: 0; }
+.formulaire__panneau[hidden] { display: none; }
+/* Deux champs côte à côte seulement s'il y a la place (9 rem chacun) ; sinon l'un sous l'autre. */
+.deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: var(--e-3); }
+.deux > .champ { min-width: 0; }
+/* Aperçu de la jaquette à gauche de son champ d'adresse ; le cadre reste là, vide, sans image. */
+.jaquette-saisie { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--e-3); align-items: start; }
+.visuel { width: 72px; aspect-ratio: 264 / 374; border-radius: var(--r-s); background: var(--line); overflow: hidden; }
+.visuel img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@container (max-width: 16rem) { .jaquette-saisie { grid-template-columns: minmax(0, 1fr); } }
+
+/* Barre d'actions fixe de la feuille : le contenu défile au-dessus, « Annuler » et « Enregistrer » restent toujours à l'écran.
+   `[open]` dans le sélecteur : un <dialog> fermé doit rester masqué par le navigateur (display:none), pas devenir flex. */
+.feuille--avec-pied[open] { display: flex; flex-direction: column; overflow: hidden; }
+.feuille--avec-pied .feuille__contenu { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-bottom: var(--e-4); }
+.feuille__pied { flex: none; display: flex; flex-wrap: wrap; gap: var(--e-2); padding: var(--e-3) var(--e-4); padding-bottom: calc(var(--e-3) + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
+.feuille__pied .bouton { flex: 1 1 8rem; }
+.feuille__pied .bouton--plein { flex-grow: 1.4; }
+/* Actions (A1) : une action principale pleine par contexte, les autres tonales, les risquées en contour.
+   Rectangle de 12 px, jamais la pastille : la pastille reste réservée aux choix (aria-pressed). */
+.bouton--plein, .bouton--tonal, .bouton--risque { border-radius: var(--r-l); }
+.bouton--plein { background: var(--accent-fond); border-color: var(--accent-fond); color: var(--sur-accent-plein); font-weight: 700; }
+.bouton--tonal { background: var(--accent-conteneur); border-color: transparent; color: var(--sur-accent-conteneur); }
+.bouton--risque { background: transparent; border-color: var(--danger); color: var(--danger); }
 
 /* Compléter la fiche (Wikipédia, RAWG) et affichage de la description dans la fiche d'un jeu */
 .completer { display: grid; gap: var(--e-2); margin: 0; padding: var(--e-3); border: 1px solid var(--line); border-radius: var(--r-m); min-width: 0; }
@@ -273,13 +585,137 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .completer__resultats .bouton { width: 100%; justify-content: flex-start; text-align: left; overflow-wrap: anywhere; }
 .fiche__infos { display: grid; gap: var(--e-2); }
 .fiche__description { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
-.fiche__infos dl { display: grid; gap: var(--e-1); margin: 0; }
-.fiche__infos dl div { display: flex; flex-wrap: wrap; gap: var(--e-2); }
-.fiche__infos dt { color: var(--dim); }
+/* Infos du jeu en cartes (Développeur, Éditeur, Modes, Série) : deux colonnes dès que la fiche les contient (8 rem au moins par carte),
+   une seule en dessous (206 px, texte agrandi). */
+.fiche__infos dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--e-2); margin: 0; }
+.fiche__infos dl div { display: grid; gap: 2px; align-content: start; padding: var(--e-2) var(--e-3); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-l); }
+.fiche__infos dt { color: var(--dim); font-size: 0.8125rem; }
+.fiche__danger { display: grid; gap: var(--e-2); padding: var(--e-3); border: 1px solid var(--danger); border-radius: var(--r-l); }
+.fiche__danger h3, .fiche__danger p { margin: 0; }
+.fiche__danger h3 { color: var(--danger); }
+/* Étroit : l'icône passe au-dessus du libellé et les marges se resserrent, pour que « Supprimer » tienne sur une ligne sans être coupé. */
+@container (max-width: 16rem) {
+  .fiche__danger { padding: var(--e-2); }
+  .fiche__danger .bouton { padding: 0 var(--e-2); flex-direction: column; gap: var(--e-1); }
+}
 .fiche__infos dd { margin: 0; overflow-wrap: anywhere; }
 .fiche__infos .dim { margin: 0; }
-.fiche__infos a { color: var(--accent); display: inline-flex; align-items: center; min-height: 3rem; }
+/* Seulement le lien de la source : le bouton du trailer est maintenant dans ce bloc et garde sa couleur de bouton tonal. */
+.fiche__infos .dim a { color: var(--accent); display: inline-flex; align-items: center; min-height: 3rem; }
 /* Jaquettes SteamGridDB : miniatures verticales (600 × 900), chacune un bouton d'au moins 48 px */
-.completer__grilles { display: grid; grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); gap: var(--e-2); margin: 0; padding: 0; list-style: none; }
+.completer__grilles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-2); margin: 0; padding: 0; list-style: none; }
+/* Trois jaquettes par ligne dans la petite feuille ; deux sous 16 rem (206 px, texte 200 %), où trois feraient moins de 50 px chacune. */
+@container (max-width: 16rem) { .completer__grilles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Wikipédia, RAWG, Jaquette : trois colonnes égales sur une ligne, empilés sous 16 rem. Libellés courts : les longs (« Chercher sur
+   Wikipédia ») faisaient 187 px chacun sur 348 disponibles. Le nom complet reste l'aria-label. */
+.completer__actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--e-2); }
+.completer__actions .bouton { padding-inline: var(--e-2); min-width: 0; overflow-wrap: anywhere; }
+@container (max-width: 16rem) { .completer__actions { grid-auto-flow: row; grid-auto-columns: auto; } }
 .completer__grille { display: block; width: 100%; min-height: var(--tap); padding: 0; overflow: hidden; background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-m); cursor: pointer; }
 .completer__grille img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; }
+
+/* Sauvegarde : l'aperçu de restauration reprend le contour d'accent des messages importants. */
+.apercu { display: grid; gap: var(--e-3); margin-top: var(--e-3); padding: var(--e-3); background: var(--elevated); border: 1px solid var(--accent); border-radius: var(--r-m); }
+.apercu p { margin: 0; }
+.apercu > .bouton { justify-self: start; }
+.vide p { margin: 0 0 var(--e-3); }
+/* Écran très étroit (zoom 200 %) : « sauvegarde » ne tient pas à côté de l'icône, qui passe au-dessus plutôt que de casser le mot. */
+.vide { container-type: inline-size; }
+@container (max-width: 11rem) { .vide .bouton--avec-icone { flex-direction: column; gap: var(--e-1); } }
+/* Le champ fichier est masqué (un vrai bouton l'ouvre), mais il garde la taille de texte de l'appli : un champ sous 16 px fait zoomer Safari iOS. */
+input[type='file'] { font-size: 1rem; }
+
+/* Réglages : groupes repliables, choix exclusif en barre découpée (S1), machines en cartes à cocher. */
+.cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.groupe { margin-bottom: var(--e-2); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); }
+.groupe__titre { margin: 0; font: inherit; }
+.groupe__bouton { display: flex; align-items: center; gap: var(--e-3); width: 100%; min-height: 64px; padding: var(--e-2) var(--e-4); font: inherit; color: var(--text); text-align: left; background: none; border: 0; border-radius: var(--r-l); cursor: pointer; }
+.groupe__texte { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.groupe__nom { font-weight: 700; }
+.groupe__resume { color: var(--dim); font-size: 0.875rem; overflow-wrap: anywhere; }
+.groupe[data-etat='alerte'] .groupe__resume { color: var(--text); font-weight: 700; }
+.groupe__icone { position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-m); background: var(--accent-conteneur); color: var(--sur-accent-conteneur); }
+.groupe[data-etat='neutre'] .groupe__icone { background: var(--line); color: var(--text); }
+/* Badge d'état sur l'icône : décoratif, l'état est aussi dit en texte (résumé, « Alerte : »). Le liseré a la couleur de la carte. */
+.groupe__badge { position: absolute; right: -3px; top: -3px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--panel); background: var(--bordure-champ); }
+.groupe[data-etat='ok'] .groupe__badge { background: var(--ok); }
+.groupe[data-etat='alerte'] .groupe__badge { background: var(--avert); }
+.groupe__chevron { flex: none; display: grid; transition: transform 160ms; }
+.groupe__bouton[aria-expanded='true'] .groupe__chevron { transform: rotate(180deg); }
+.groupe__corps { padding: 0 var(--e-4) var(--e-4); }
+
+/* Bandeau de statut : n'existe que s'il y a une alerte ; une ligne par groupe en alerte, qui ouvre ce groupe. */
+.reglages { container-type: inline-size; }
+.statut { margin-bottom: var(--e-3); background: var(--elevated); border: 1px solid var(--bordure-champ); border-left: 4px solid var(--avert); border-radius: var(--r-l); overflow: hidden; }
+.statut__titre { display: flex; align-items: center; gap: var(--e-2); margin: 0; padding: var(--e-3) var(--e-4); }
+.statut__titre svg { flex: none; color: var(--avert); }
+.statut__liste { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.statut__liste li + li { border-top: 1px solid var(--line); }
+.statut__liste button { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); width: 100%; min-height: var(--tap); padding: var(--e-2) var(--e-4); font: inherit; font-size: 0.875rem; color: var(--text); text-align: left; background: none; border: 0; cursor: pointer; overflow-wrap: anywhere; }
+.statut__liste button svg { flex: none; }
+
+/* Thème en vignettes : trois vraies cases radio. Les couleurs de l'aperçu sont celles de chaque thème, quel que soit le thème actif,
+   donc des jetons à part, définis une fois (jamais redéfinis par thème). */
+:root {
+  --vignette-clair-fond: #f4f7fa; --vignette-clair-trait: #d7e1ea; --vignette-clair-accent: #1f5fd9;
+  --vignette-sombre-fond: #0a0d0f; --vignette-sombre-trait: #1e2730; --vignette-sombre-accent: #3380ff;
+}
+.vignettes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-2); }
+.vignette { display: grid; gap: var(--e-1); justify-items: center; align-content: center; min-height: var(--tap); padding: var(--e-2); font: inherit; color: var(--text); background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-m); cursor: pointer; min-width: 0; }
+.vignette:focus-visible { outline-offset: -3px; }
+.vignette[aria-checked='true'] { background: var(--accent-conteneur); color: var(--sur-accent-conteneur); font-weight: 700; outline: 2px solid var(--accent); outline-offset: -2px; }
+.vignette__apercu { display: grid; gap: 4px; width: 100%; padding: 8px; border-radius: var(--r-s); border: 1px solid var(--bordure-champ); }
+.vignette__apercu i { display: block; height: 6px; border-radius: 3px; }
+.vignette__apercu i:first-child { width: 70%; }
+.vignette__apercu--clair { background: var(--vignette-clair-fond); }
+.vignette__apercu--clair i { background: var(--vignette-clair-trait); }
+.vignette__apercu--clair i:first-child { background: var(--vignette-clair-accent); }
+.vignette__apercu--sombre { background: var(--vignette-sombre-fond); }
+.vignette__apercu--sombre i { background: var(--vignette-sombre-trait); }
+.vignette__apercu--sombre i:first-child { background: var(--vignette-sombre-accent); }
+.vignette__apercu--systeme { background: linear-gradient(90deg, var(--vignette-clair-fond) 50%, var(--vignette-sombre-fond) 50%); }
+.vignette__apercu--systeme i { background: var(--vignette-clair-trait); }
+.vignette__apercu--systeme i:first-child { background: var(--vignette-clair-accent); }
+/* Étroit : trois vignettes côte à côte se partageaient moins de 50 px chacune, « Système » ne tenait pas. Elles s'empilent, aperçu de 40 px à gauche (56 px ne laissait pas la place de « Système » à 206 px). */
+@container (max-width: 16rem) {
+  .vignettes { grid-template-columns: minmax(0, 1fr); }
+  .vignette { grid-template-columns: 40px minmax(0, 1fr); justify-items: start; align-items: center; gap: var(--e-2); text-align: left; }
+  .vignette__nom { min-width: 0; overflow-wrap: anywhere; }
+}
+.groupe__corps[hidden] { display: none; }
+.groupe__corps h4 { margin: var(--e-4) 0 var(--e-2); font-size: 1rem; }
+.groupe__corps h4:first-child { margin-top: 0; }
+.reglage__nom { margin: var(--e-3) 0 var(--e-1); color: var(--dim); font-size: 0.875rem; }
+.reglage:first-child .reglage__nom { margin-top: 0; }
+.segments { display: flex; background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-l); overflow: hidden; }
+.segment { flex: 1 1 0; min-width: 0; min-height: var(--tap); display: inline-flex; align-items: center; justify-content: center; gap: var(--e-1); padding: 0 var(--e-2); font: inherit; color: var(--text); background: transparent; border: 0; border-left: 1px solid var(--bordure-champ); cursor: pointer; overflow-wrap: anywhere; }
+.segment:first-child { border-left: 0; }
+.segment:focus-visible { outline-offset: -3px; }
+.segment[aria-checked='true'] { background: var(--accent-conteneur); color: var(--sur-accent-conteneur); font-weight: 700; }
+.segments[hidden] { display: none; }
+/* Avec une icône par option (affichage, façon d'ajouter) : l'icône passe au-dessus du libellé, et la barre passe à la ligne en grille quand quatre segments
+   ne tiennent plus (206 px, texte à 200 %). Les segments se touchent (une seule commande découpée, comme le thème) : le filet est la bordure haute et
+   gauche de chaque segment, décalée de 1 px sous le bord de la barre, qui la rogne (overflow: hidden). */
+/* Plus de quatre options sans icône (console prévue d'un jeu sur beaucoup de machines) : même grille qui passe à la ligne, libellé seul. */
+.segments--grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); }
+.segments--grille .segment { margin: -1px 0 0 -1px; border-top: 1px solid var(--bordure-champ); border-left: 1px solid var(--bordure-champ); }
+.segments--grille .segment:first-child { border-left: 1px solid var(--bordure-champ); }
+.segments--icones { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr)); }
+.segments--icones .segment { flex-direction: column; gap: 2px; padding: var(--e-1); margin: -1px 0 0 -1px; border-top: 1px solid var(--bordure-champ); border-left: 1px solid var(--bordure-champ); line-height: 1.2; font-size: 0.875rem; }
+.segments--icones .segment:first-child { border-left: 1px solid var(--bordure-champ); }
+/* Icônes seules (choix d'affichage, 3 ou 4 modes) : chaque segment garde au moins la zone tactile de 48 px, sans libellé à loger dessous. */
+.segments--seuls { grid-template-columns: repeat(auto-fit, minmax(var(--tap), 1fr)); }
+.segments--seuls .segment { padding: 0; min-height: var(--tap); }
+/* Mes machines : une carte à cocher par console (role=switch), liseré de la couleur de la console, coche quand elle est suivie. Deux colonnes
+   dès 16 rem ; en dessous les noms se couperaient, une seule. `.reglages` est le conteneur (voir le bandeau de statut). */
+.cartes-machines { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2); }
+@container (max-width: 16rem) { .cartes-machines { grid-template-columns: minmax(0, 1fr); } }
+.carte-machine { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); min-height: 56px; min-width: 0; padding: var(--e-1) var(--e-3); font: inherit; color: var(--text); text-align: left; background: var(--elevated); border: 1px solid var(--bordure-champ); border-left: 6px solid var(--console); border-radius: var(--r-m); cursor: pointer; }
+.carte-machine__nom { min-width: 0; font-weight: 700; font-size: 0.9375rem; overflow-wrap: anywhere; }
+.carte-machine__coche { flex: none; display: grid; width: 22px; height: 22px; }
+/* Liseré de console en thème sombre : la variante claire (voir plateformes.js), l'aplat des pastilles étant trop sombre pour un simple trait. */
+:root:not([data-theme='clair']) .ligne-jeu, :root:not([data-theme='clair']) .carte-machine { border-left-color: var(--console-lisere-sombre, var(--console, var(--line))); }
+.carte-machine[aria-checked='true'] { background: var(--accent-conteneur); color: var(--sur-accent-conteneur); outline: 2px solid var(--accent); outline-offset: -2px; }
+.carte-machine[aria-disabled='true'] { opacity: 0.6; cursor: not-allowed; }
+@media (hover: hover) { .groupe__bouton:hover, .segment:hover, .vignette:hover, .carte-machine:hover, .onglet:hover, .carte-sortie:hover, .jaquette--bouton:hover { box-shadow: inset 0 0 0 999px var(--survol); } }
+.groupe__bouton:active, .segment:active, .vignette:active, .carte-machine:active, .onglet:active, .carte-sortie:active, .jaquette--bouton:active { box-shadow: inset 0 0 0 999px var(--appui); }
