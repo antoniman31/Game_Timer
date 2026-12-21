@@ -5,6 +5,9 @@ et la clé SteamGridDB sont en place. Les listes d'essais sur appareil sont part
 
 ## Par quoi reprendre
 
+0. **Fermer le relais** (2 minutes) : invente une clé d'au moins 20 lettres et chiffres, saisis-la dans Réglages (« Clé du relais ») sur ton
+   S26 **et** ton PC, puis ajoute-la en secret `CLE_RELAIS` au Worker (même écran Cloudflare que ci-dessous, type « Secret »). Tant que le
+   secret manque, le relais répond à quiconque connaît son adresse.
 1. **Discord** (à ton rythme ; je te guide pas à pas quand tu me le demandes) : créer un webhook dans un salon à part, saisir son URL
    en `DISCORD_WEBHOOK_URL` dans les secrets du Worker (tableau de bord Cloudflare : Workers > game-timer-proxy > Settings > Variables and
    Secrets, **en type « Secret », pas « Texte »** : un déploiement a effacé tes identifiants Twitch saisis en texte le 12/12/2026),

@@ -1,6 +1,7 @@
 // Seul point de passage réseau de l'appli (convention du dépôt) : le relais `game-timer-proxy`. Aucune clé ici.
 import { normaliserReponse } from './igdb.js';
 import { normaliserReponseRawg } from './rawg.js';
+import { lireCleRelais } from './reglages.js';
 import { jeuxSgdb, grillesSgdb } from './sgdb.js';
 import { titresWikipedia, meilleurTitre, articleWikipedia, qidWikidata, idsWikidata, infosWikidata, ficheDepuisWikipedia, ficheDepuisRawg } from './fiche.js';
 
@@ -17,11 +18,14 @@ export const DELAI_RESEAU_MS = 20000;
 // Un signal donné par l'appelant garde la main (une recherche remplacée par la suivante s'annule elle-même).
 export const signalAvecDelai = (signal, ms = DELAI_RESEAU_MS) => signal ?? AbortSignal.timeout(ms);
 
+// Lue au moment de l'appel : une clé tout juste enregistrée sert dès la requête suivante.
+const enteteRelais = () => { const cle = lireCleRelais(); return cle ? { 'X-Cle-Relais': cle } : {}; };
+
 async function appeler(relais, chemin, corps, { signal, fetchFn = globalThis.fetch, cleSgdb = '' } = {}) {
   if (!relais) throw new ErreurApi(MESSAGE_ABSENT);
   let rep;
   try {
-    rep = await fetchFn(`${relais}${chemin}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(cleSgdb ? { 'X-Cle-Sgdb': cleSgdb } : {}) }, body: JSON.stringify(corps), signal });
+    rep = await fetchFn(`${relais}${chemin}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...enteteRelais(), ...(cleSgdb ? { 'X-Cle-Sgdb': cleSgdb } : {}) }, body: JSON.stringify(corps), signal });
   } catch (e) {
     if (e?.name === 'AbortError') throw e; // une recherche remplacée par la suivante n'est pas une erreur
     throw new ErreurApi(MESSAGE_INJOIGNABLE);
@@ -155,7 +159,7 @@ async function appelerListe(relais, methode, chemin, code, corps, { signal, fetc
   if (!relais) throw new ErreurApi(MESSAGE_ABSENT);
   let rep;
   try {
-    rep = await fetchFn(`${relais}${chemin}`, { method: methode, headers: { 'Content-Type': 'application/json', 'X-Code-Liste': code }, body: corps === undefined ? undefined : JSON.stringify(corps), signal });
+    rep = await fetchFn(`${relais}${chemin}`, { method: methode, headers: { 'Content-Type': 'application/json', ...enteteRelais(), 'X-Code-Liste': code }, body: corps === undefined ? undefined : JSON.stringify(corps), signal });
   } catch (e) {
     if (e?.name === 'AbortError') throw e;
     throw new ErreurApi(MESSAGE_INJOIGNABLE);

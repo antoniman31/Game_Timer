@@ -739,3 +739,10 @@ Audit du 21/12/2026, point 1 : l'en-tête `Origin` se falsifie, donc n'importe q
 - `worker/index.js` : au plus 20 listes (`LISTES_MAX`), compté seulement à la création ; une liste connue se met toujours à jour. `clesKv` suit toutes les pages de `list()` (1 000 clés par page).
 - `worker/discord.js` : `echapper` neutralise la mise en forme Discord dans les titres, qui viennent d'une liste reçue par le réseau.
 - 3 tests, vus échouer sans les correctifs. La clé d'accès au relais fait l'objet d'une PR à part.
+
+### Clé d'accès au relais — 21/12/2026
+
+Audit du 21/12/2026, point 1 (suite) : l'en-tête `Origin` ne protège rien, un `curl` le falsifie.
+- Worker : dès que le secret `CLE_RELAIS` existe, toute route refuse (403) une requête sans la bonne clé dans `X-Cle-Relais`. Sans le secret, rien ne change : la mise en service ne coupe pas l'appli.
+- Appli : champ « Clé du relais » à côté de l'adresse, rangée avec les autres clés (`gt_keys`), donc jamais exportée ; `api.js` la joint à chaque appel.
+- 2 tests, vus échouer sans le contrôle.

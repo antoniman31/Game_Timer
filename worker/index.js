@@ -29,7 +29,7 @@ const json = (donnees, statut, entetes) => new Response(JSON.stringify(donnees),
 const erreur = (statut, message, entetes) => json({ erreur: message }, statut, entetes);
 
 function entetesCors(origine) {
-  return { 'Access-Control-Allow-Origin': origine, 'Access-Control-Allow-Methods': 'GET, PUT, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Code-Liste, X-Cle-Sgdb', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
+  return { 'Access-Control-Allow-Origin': origine, 'Access-Control-Allow-Methods': 'GET, PUT, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Code-Liste, X-Cle-Sgdb, X-Cle-Relais', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
 }
 
 // Jeton Twitch (« client credentials »), gardé en KV jusqu'à son expiration. `renouveler` force un nouveau jeton après un 401.
@@ -99,6 +99,15 @@ export async function appelSgdb(env, chemin, cleAppli = '') {
 export async function empreinte(code) {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
   return [...new Uint8Array(hash)].map((o) => o.toString(16).padStart(2, '0')).join('');
+}
+
+// Clé du relais (secret CLE_RELAIS), saisie dans Réglages et envoyée dans X-Cle-Relais : l'en-tête Origin se falsifie, pas elle. Les
+// empreintes se comparent plutôt que les clés : le temps de réponse ne dit rien de la clé. Sans le secret, le relais reste ouvert comme
+// avant, sinon le déploiement couperait l'appli tant qu'Antoni ne l'a pas saisi.
+export async function autorise(request, env) {
+  if (!env.CLE_RELAIS) return true;
+  const recue = request.headers.get('X-Cle-Relais');
+  return Boolean(recue) && (await empreinte(recue)) === (await empreinte(env.CLE_RELAIS));
 }
 
 const codeDe = (request) => { const c = request.headers.get('X-Code-Liste') ?? ''; return CODE.test(c) ? c : ''; };
@@ -194,6 +203,7 @@ export async function traiter(request, env) {
   if (!ORIGINES.includes(origine)) return erreur(403, "Site non autorisé sur ce relais.", {});
   const cors = entetesCors(origine);
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (!(await autorise(request, env))) return erreur(403, 'Clé du relais absente ou fausse : saisis-la dans Réglages.', cors);
   const { pathname } = new URL(request.url);
   try {
     if (pathname === '/liste') return await routeListe(request, env, cors);

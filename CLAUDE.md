@@ -60,7 +60,7 @@ liste, grille/fiche/Sortis, Discord) sont fusionnées ; reste la mise en service
 
 ## Limites de sécurité
 
-- `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` et `DISCORD_WEBHOOK_URL` vivent dans les secrets Cloudflare du Worker,
+- `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `DISCORD_WEBHOOK_URL` et `CLE_RELAIS` vivent dans les secrets Cloudflare du Worker,
   `CLOUDFLARE_API_TOKEN` dans les secrets GitHub. Aucune route ne les renvoie, aucun journal ne les écrit (URL du webhook
   masquée).
 - Le corps de la requête IGDB est construit par le Worker à partir du seul paramètre `q`, borné : jamais transmis brut.

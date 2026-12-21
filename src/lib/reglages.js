@@ -100,3 +100,6 @@ export const ecrireCleRawg = (cle, stockage = globalThis.localStorage) => ecrire
 // Clé SteamGridDB (jaquettes) : envoyée au relais dans un en-tête, qui la préfère à son secret SGDB_API_KEY.
 export const lireCleSgdb = (stockage = globalThis.localStorage) => propreCle(lireCles(stockage).sgdb);
 export const ecrireCleSgdb = (cle, stockage = globalThis.localStorage) => ecrireCle('sgdb', cle, stockage);
+// Clé du relais (secret CLE_RELAIS du Worker) : jointe à chaque appel du relais par api.js.
+export const lireCleRelais = (stockage = globalThis.localStorage) => propreCle(lireCles(stockage).relais);
+export const ecrireCleRelais = (cle, stockage = globalThis.localStorage) => ecrireCle('relais', cle, stockage);
