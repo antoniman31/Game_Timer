@@ -547,3 +547,25 @@ test('la lecture des clés KV suit toutes les pages', async () => {
   const pages = { debut: { keys: [{ name: 'liste:a' }], list_complete: false, cursor: 'p2' }, p2: { keys: [{ name: 'liste:b' }], list_complete: true } };
   assert.deepEqual((await clesKv({ list: async ({ cursor }) => pages[cursor ?? 'debut'] }, 'liste:')).map((k) => k.name), ['liste:a', 'liste:b']);
 });
+
+test('clé du relais : toutes les routes la demandent dès que le secret existe, la prélecture CORS et le relais sans secret restent ouverts', async () => {
+  const cle = 'cle-du-relais-de-test';
+  const e = env({ CLE_RELAIS: cle });
+  const appel = (chemin, entetes = {}) => traiter(requete(chemin, { q: 'x' }, { entetes: { 'X-Code-Liste': CODE, ...entetes } }), e);
+  for (const chemin of ['/liste', '/essai', '/igdb/recherche', '/igdb/jeux', '/sgdb/recherche', '/sgdb/grilles']) {
+    for (const entetes of [{}, { 'X-Cle-Relais': `${cle}x` }]) {
+      const r = await appel(chemin, entetes);
+      assert.equal(r.status, 403, chemin);
+      const texte = await r.text();
+      assert.match(texte, /Clé du relais/);
+      assert.ok(!texte.includes(cle));
+    }
+  }
+  simuler([{ statut: 200, corps: [] }]);
+  assert.equal((await appel('/igdb/recherche', { 'X-Cle-Relais': cle })).status, 200);
+  const pre = await traiter(requete('/liste', undefined, { methode: 'OPTIONS' }), e);
+  assert.equal(pre.status, 204);
+  assert.match(pre.headers.get('Access-Control-Allow-Headers'), /X-Cle-Relais/);
+  simuler([{ statut: 200, corps: [] }]);
+  assert.equal((await traiter(requete('/igdb/recherche', { q: 'x' }), env())).status, 200, 'sans secret : ouvert');
+});

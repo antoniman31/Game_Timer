@@ -225,3 +225,18 @@ test('un signal donné par l\'appelant garde la main : la recherche remplacée r
   await assert.rejects(p, (e) => e?.name === 'AbortError');
 });
 
+
+test('la clé du relais part dans son en-tête, jamais dans l\'URL ni le corps, et pas du tout si elle est absente', async () => {
+  const vus = [];
+  const fetchFn = async (url, init) => { vus.push({ url, init }); return new Response('[]', { status: 200 }); };
+  const avant = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  try {
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => null } });
+    await rechercherJeux('https://r.test', 'zelda', { fetchFn });
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k) => (k === 'gt_keys' ? '{"relais":"cle-relais-1"}' : null) } });
+    await rechercherJeux('https://r.test', 'zelda', { fetchFn });
+  } finally { if (avant) Object.defineProperty(globalThis, 'localStorage', avant); else delete globalThis.localStorage; }
+  assert.equal('X-Cle-Relais' in vus[0].init.headers, false);
+  assert.equal(vus[1].init.headers['X-Cle-Relais'], 'cle-relais-1');
+  assert.ok(!`${vus[1].url}${vus[1].init.body}`.includes('cle-relais-1'));
+});

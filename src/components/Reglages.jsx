@@ -11,7 +11,7 @@ import { etatSauvegarde } from '../lib/sauvegarde.js'
 import { versionTexte } from '../lib/mention.js'
 import { CHOIX } from '../lib/theme.js'
 import { CLES, styleConsole } from '../lib/plateformes.js'
-import { ecrireRelais, ecrireCleRawg, ecrireCleSgdb } from '../lib/reglages.js'
+import { ecrireRelais, ecrireCleRelais, lireCleRelais, ecrireCleRawg, ecrireCleSgdb } from '../lib/reglages.js'
 import { testerCleRawg, testerCleSgdb } from '../lib/api.js'
 import { genererCode, normaliserCode } from '../lib/synchro.js'
 
@@ -19,6 +19,7 @@ const LIBELLE = { systeme: 'Système', clair: 'Clair', sombre: 'Sombre' }
 
 export default function Reglages({ groupeAOuvrir, choixTheme, onTheme, machines, onMachines, region, onRegion, relais, onRelais, code, onCode, synchro, onEssai, cleRawg, onCleRawg, cleSgdb, onCleSgdb, jeux, derniereSauvegarde, maintenant, preparerExport, onExporte, onAppliquerSauvegarde, abimee, onOublierAbimee }) {
   const [adresse, setAdresse] = useState(relais)
+  const [cleRelais, setCleRelais] = useState(lireCleRelais)
   const [retourRelais, setRetourRelais] = useState('')
   const [cle, setCle] = useState(cleRawg)
   const [retourCle, setRetourCle] = useState('')
@@ -63,8 +64,11 @@ export default function Reglages({ groupeAOuvrir, choixTheme, onTheme, machines,
 
   const enregistrer = (e) => {
     e.preventDefault()
+    // La clé d'abord : changer l'adresse relance l'envoi de la liste, qui doit déjà partir avec la bonne clé.
+    const k = ecrireCleRelais(cleRelais)
+    if (!k.ok) { setRetourRelais(k.raison); return }
     const r = ecrireRelais(adresse)
-    if (r.ok) { onRelais(r.adresse); setAdresse(r.adresse); setRetourRelais('Adresse enregistrée.') } else setRetourRelais(r.raison)
+    if (r.ok) { onRelais(r.adresse); setAdresse(r.adresse); setRetourRelais('Relais enregistré.') } else setRetourRelais(r.raison)
   }
 
   const enregistrerCle = (e) => {
@@ -128,6 +132,10 @@ export default function Reglages({ groupeAOuvrir, choixTheme, onTheme, machines,
           <label className="champ">
             <span className="champ__libelle">Adresse du relais (https)</span>
             <input type="url" value={adresse} onChange={(e) => setAdresse(e.target.value)} autoComplete="off" spellCheck="false" placeholder="https://game-timer-proxy.….workers.dev" />
+          </label>
+          <label className="champ">
+            <span className="champ__libelle">Clé du relais (CLE_RELAIS du Worker)</span>
+            <input type="password" value={cleRelais} onChange={(e) => setCleRelais(e.target.value)} autoComplete="off" spellCheck="false" />
           </label>
           <button type="submit" className="bouton bouton--plein">Enregistrer</button>
         </form>
