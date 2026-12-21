@@ -76,7 +76,11 @@ export default function Hero({ sorties, maintenant, onOuvrir, onHorsEcran }) {
   }, [indice, sorties])
 
   const surDefilement = () => { const p = piste.current; if (p && p.clientWidth) setIndice(Math.round(p.scrollLeft / p.clientWidth)) }
-  const aller = (i) => piste.current?.children[i]?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' })
+  // Lu à chaque appui : le `scroll-behavior: auto !important` de la feuille de style ne coupe pas un « smooth » demandé en JavaScript.
+  const aller = (i) => {
+    const reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    piste.current?.children[i]?.scrollIntoView({ behavior: reduit ? 'auto' : 'smooth', inline: 'start', block: 'nearest' })
+  }
 
   return (
     <section ref={racine} className={`hero${sorties.length > 1 ? ' hero--plusieurs' : ''}`} aria-label="Prochaines sorties">
