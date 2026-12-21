@@ -14,6 +14,9 @@ export const ORIGINES = ['https://antoniman31.github.io', 'http://localhost:5173
 const TAILLE_MAX = 2000;
 const TAILLE_LISTE_MAX = 400000; // octets : bien au-dessous des 25 MiB d'une valeur KV (doc Cloudflare), une liste de 500 jeux fait ~150 Ko
 const JEUX_MAX = 500;
+// Antoni est seul utilisateur : une liste par navigateur ou code régénéré suffit. Sans plafond, n'importe qui pourrait créer des listes
+// (l'en-tête Origin se falsifie), épuiser le quota KV et faire poster le cron dans son salon.
+export const LISTES_MAX = 20;
 // Code de liste : 26 caractères de l'alphabet Crockford (130 bits). Il est la seule clé de la copie en KV : jamais journalisé.
 export const CODE = /^[0-9A-HJKMNP-TV-Z]{26}$/;
 const ESSAI_PAUSE_MS = 60000;
@@ -101,6 +104,18 @@ export async function empreinte(code) {
 const codeDe = (request) => { const c = request.headers.get('X-Code-Liste') ?? ''; return CODE.test(c) ? c : ''; };
 const MESSAGE_CODE = 'Code absent ou invalide : génère-le dans Réglages.';
 
+// Toutes les clés d'un préfixe : une page de KV s'arrête à 1 000 clés et la suite se demande avec `cursor` (doc Cloudflare).
+export async function clesKv(kv, prefix) {
+  const cles = [];
+  let cursor;
+  do {
+    const page = await kv.list({ prefix, ...(cursor ? { cursor } : {}) });
+    cles.push(...page.keys);
+    cursor = page.list_complete === false ? page.cursor : undefined;
+  } while (cursor);
+  return cles;
+}
+
 // Entrée non fiable : la liste reçue est revalidée entrée par entrée avant d'être gardée.
 export function validerListe(brut) {
   if (!brut || typeof brut !== 'object' || !Array.isArray(brut.jeux) || brut.jeux.length > JEUX_MAX) return null;
@@ -148,8 +163,7 @@ export async function executerCron(env, maintenantMs, options) {
   if (!env.GT_KV) return { saute: 'kv' };
   const aujourdhui = aujourdhuiParis(maintenantMs);
   const resultat = { envoyes: 0, sautes: 0 };
-  const { keys } = await env.GT_KV.list({ prefix: 'liste:' });
-  for (const { name } of keys) {
+  for (const { name } of await clesKv(env.GT_KV, 'liste:')) {
     const hash = name.slice('liste:'.length);
     const liste = await env.GT_KV.get(name, 'json');
     const etat = (await env.GT_KV.get(`etat:${hash}`, 'json')) ?? {};
@@ -231,6 +245,8 @@ async function routeListe(request, env, cors) {
   try { brut = JSON.parse(texte); } catch { return erreur(400, 'La liste est illisible : réessaie depuis Réglages.', cors); }
   const liste = validerListe(brut);
   if (!liste) return erreur(400, `La liste est invalide : elle doit contenir au plus ${JEUX_MAX} jeux.`, cors);
+  // Compté seulement pour une liste nouvelle : une liste connue se met toujours à jour, même plafond atteint.
+  if ((await env.GT_KV.get(cle)) === null && (await clesKv(env.GT_KV, 'liste:')).length >= LISTES_MAX) return erreur(429, 'Le relais a atteint son nombre maximal de listes : reprends un code existant dans Réglages.', cors);
   await env.GT_KV.put(cle, JSON.stringify(liste));
   const webhook = (await env.GT_KV.get(`webhook:${await empreinte(code)}`)) === 'revoque' ? 'revoque' : 'ok';
   return json({ ok: true, jeux: liste.jeux.length, webhook }, 200, cors);

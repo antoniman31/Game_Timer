@@ -26,6 +26,8 @@ export const fige = (jeu) => jeu.source === 'manuel' || jeu.modifie === true;
 const suivi = (jeu) => (jeu.source === 'igdb' || jeu.source === 'manuel') && !jeu.horsMachines;
 
 const clef = (jeu, cle) => `${jeu.source}:${jeu.igdbId}|${cle}`;
+// Le titre vient d'une liste reçue par le réseau : sans échappement, `[x](https://…)` ou `**` y prendrait la mise en forme de Discord.
+export const echapper = (t) => String(t).replace(/\s+/g, ' ').replace(/[\\`*_~|[\]<>]/g, '\\$&');
 const tronquer = (t, max) => (t.length > max ? `${t.slice(0, max - 1)}…` : t);
 
 // Lignes de sortie par console cochée, avec la date retenue (région prioritaire respectée). Si Antoni a choisi sa console d'achat
@@ -106,11 +108,11 @@ const TITRES = { 30: 'Dans 30 jours', 7: 'Dans 7 jours', 1: 'Demain', 0: "C'est 
 function carte(e, maintenantMs) {
   const jours = e.date && e.precision === 'jour' ? joursRestants(e.date, maintenantMs) : 99;
   if (e.type === 'jalon') {
-    return { title: tronquer(`${TITRES[e.jalon] ?? `Dans ${e.jalon} jours`} · ${e.jeu.titre}`, LIMITES.titre), description: `${consoles(e.cles)} — ${texteDate(e)} · <t:${unix(e.date)}:R>`, color: couleurPalier(e.jalon) };
+    return { title: tronquer(`${TITRES[e.jalon] ?? `Dans ${e.jalon} jours`} · ${echapper(e.jeu.titre)}`, LIMITES.titre), description: `${consoles(e.cles)} — ${texteDate(e)} · <t:${unix(e.date)}:R>`, color: couleurPalier(e.jalon) };
   }
   const entete = e.type === 'report' ? 'Reporté' : e.type === 'avance' ? 'Avancé' : 'Date à confirmer';
   const nouvelle = e.precision === 'jour' ? `${texteDate(e)} · <t:${unix(e.date)}:R>` : texteDate(e);
-  return { title: tronquer(`${entete} · ${e.jeu.titre}`, LIMITES.titre), description: `${consoles(e.cles)} — ~~${texteDate({ date: e.ancienne, precision: 'jour' })}~~ → ${nouvelle}`, color: couleurPalier(jours) };
+  return { title: tronquer(`${entete} · ${echapper(e.jeu.titre)}`, LIMITES.titre), description: `${consoles(e.cles)} — ~~${texteDate({ date: e.ancienne, precision: 'jour' })}~~ → ${nouvelle}`, color: couleurPalier(jours) };
 }
 
 // Un seul message : une carte par événement, plus « Cette semaine » le dimanche. Rien à dire → null. Les limites de Discord sont
@@ -120,7 +122,7 @@ export function message(resultat, { maintenantMs, test = false } = {}) {
   if (evenements.length === 0 && semaine.length === 0) return null;
   const embeds = evenements.map((e) => carte(e, maintenantMs));
   if (semaine.length) {
-    const lignes = semaine.map((s) => `\`${jourCourt(s.date)}\` · ${s.jeu.titre} — ${carre(s.cle)} ${s.cle}`);
+    const lignes = semaine.map((s) => `\`${jourCourt(s.date)}\` · ${echapper(s.jeu.titre)} — ${carre(s.cle)} ${s.cle}`);
     embeds.push({ title: 'Cette semaine', description: tronquer(lignes.join('\n'), LIMITES.description), color: COULEURS.bleu });
   }
   let gardes = embeds;

@@ -732,3 +732,10 @@ Audit de design du 15/12/2026, point 6 : l'en-tête changeait d'un écran à l'a
 Audit de design du 15/12/2026, point 5 : en clair, la languette « J-1 » et les bandeaux de la grille prenaient des fonds assombris (orange devenu rouille) avec du texte blanc, si bien qu'un palier ne se reconnaissait plus d'un thème à l'autre. Choix d'Antoni : mêmes fonds vifs dans les deux thèmes, texte noir dessus.
 - `index.css` : nouveaux jetons `--p-fond-*` (valeurs du thème sombre, définis une fois, donc partagés) et `--sur-palier` (#05080a) ; `.palier--*` pose `--c` depuis ces jetons ; `.ligne-jeu__jalon` et `.grille__bandeau` prennent `--sur-palier`. Les jetons `--p-*` restent la couleur du texte des compteurs, des tuiles et du jour du héros (assombris en clair).
 - `verif:ui` : `fondsPaliers` compare le fond calculé de chaque languette et bandeau aux teintes attendues et exige 4,5:1 pour le texte ; vu échouer d'abord en clair (sorti, heures, semaine, mois) sur l'ancien CSS.
+
+### Relais : plafond de listes, pagination du KV, titres échappés — 21/12/2026
+
+Audit du 21/12/2026, point 1 : l'en-tête `Origin` se falsifie, donc n'importe qui connaissant l'adresse du relais pouvait créer des listes, épuiser le quota KV et faire poster le cron dans le salon.
+- `worker/index.js` : au plus 20 listes (`LISTES_MAX`), compté seulement à la création ; une liste connue se met toujours à jour. `clesKv` suit toutes les pages de `list()` (1 000 clés par page).
+- `worker/discord.js` : `echapper` neutralise la mise en forme Discord dans les titres, qui viennent d'une liste reçue par le réseau.
+- 3 tests, vus échouer sans les correctifs. La clé d'accès au relais fait l'objet d'une PR à part.
