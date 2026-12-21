@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aAnnoncer, message, messageEssai, masquerUrl, couleurPalier, COULEURS, LIMITES } from './discord.js';
+import { aAnnoncer, message, messageEssai, masquerUrl, couleurPalier, COULEURS, LIMITES, echapper } from './discord.js';
 import { minuitParis } from '../src/lib/dates.js';
 
 const M = ['Switch 2', 'Xbox Series', 'PC'];
@@ -177,4 +177,15 @@ test('console prévue : le message ne suit que la date de la console choisie', (
   const r = aAnnoncer(l, SANS, {}, cron('2027-08-08'));
   assert.equal(r.evenements.length, 1, 'J-7 de la Xbox');
   assert.deepEqual(r.evenements[0].cles, ['Xbox Series']);
+});
+
+test('un titre piégé ne prend aucune mise en forme Discord, ni en carte ni dans « Cette semaine »', () => {
+  const piege = '**Gras** [clic](https://evil.example)';
+  const attendu = '\\*\\*Gras\\*\\* \\[clic\\](https://evil.example)';
+  assert.equal(echapper(piege), attendu);
+  const l = liste([jeu(1, piege, [s('PC', '2027-06-28')])]);
+  const m = message(aAnnoncer(l, SANS, {}, cron('2027-06-27')), { maintenantMs: cron('2027-06-27') }); // un dimanche, J-1
+  assert.equal(m.embeds.length, 2);
+  assert.ok(m.embeds[0].title.includes(attendu));
+  assert.ok(m.embeds[1].description.includes(attendu));
 });

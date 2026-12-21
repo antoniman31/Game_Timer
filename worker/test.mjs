@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { traiter, ORIGINES, empreinte, executerCron, envoyerDiscord } from './index.js';
+import { traiter, ORIGINES, empreinte, executerCron, envoyerDiscord, clesKv, LISTES_MAX } from './index.js';
 import { minuitParis } from '../src/lib/dates.js';
 import { corpsRecherche, corpsJeux, nettoyerQ, termeSgdb, Q_MAX } from './requete.js';
 
@@ -530,4 +530,20 @@ test('le déploiement garde les variables du tableau de bord (keep_vars, avant l
   const premierTableau = toml.search(/^\[/m);
   assert.ok(ligne >= 0, 'keep_vars = true est absent de worker/wrangler.toml');
   assert.ok(ligne < premierTableau, 'keep_vars est une clé de premier niveau : elle doit précéder le premier [tableau]');
+});
+
+test('le nombre de listes est plafonné : une nouvelle est refusée, une liste connue se met toujours à jour', async () => {
+  const e = env();
+  const liste = { jeux: [], machines: ['PC'], region: 'europe' };
+  assert.equal((await traiter(put(liste), e)).status, 200);
+  for (let i = 1; i < LISTES_MAX; i += 1) e.GT_KV.m.set(`liste:autre-${i}`, '{}');
+  const refus = await traiter(put(liste, 'Z'.repeat(26)), e);
+  assert.equal(refus.status, 429);
+  assert.match((await refus.json()).erreur, /nombre maximal de listes/);
+  assert.equal((await traiter(put(liste), e)).status, 200);
+});
+
+test('la lecture des clés KV suit toutes les pages', async () => {
+  const pages = { debut: { keys: [{ name: 'liste:a' }], list_complete: false, cursor: 'p2' }, p2: { keys: [{ name: 'liste:b' }], list_complete: true } };
+  assert.deepEqual((await clesKv({ list: async ({ cursor }) => pages[cursor ?? 'debut'] }, 'liste:')).map((k) => k.name), ['liste:a', 'liste:b']);
 });
