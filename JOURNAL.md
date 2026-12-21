@@ -746,3 +746,11 @@ Audit du 21/12/2026, point 1 (suite) : l'en-tête `Origin` ne protège rien, un 
 - Worker : dès que le secret `CLE_RELAIS` existe, toute route refuse (403) une requête sans la bonne clé dans `X-Cle-Relais`. Sans le secret, rien ne change : la mise en service ne coupe pas l'appli.
 - Appli : champ « Clé du relais » à côté de l'adresse, rangée avec les autres clés (`gt_keys`), donc jamais exportée ; `api.js` la joint à chaque appel.
 - 2 tests, vus échouer sans le contrôle.
+
+### Référent des images, carrousel et couleurs en jetons — 21/12/2026
+
+Audit du 21/12/2026, points 3 à 5.
+- `index.html` : `no-referrer` pour toute la page ; les sites d'images ne reçoivent plus l'adresse de l'appli. IGDB, Wikimédia et RAWG répondent 200 sans référent ; SteamGridDB n'a pas été essayé sur une vraie image.
+- `Hero.jsx` : le bouton « Sortie suivante » ne fait plus glisser le carrousel quand le système demande de réduire les animations.
+- `index.css` : blanc sur console, voiles et ombres passent en jetons, mêmes valeurs qu'avant.
+- `src/lib/couleurs.test.mjs` : 3 tests, vus échouer sur l'ancien code ; le premier refuse toute couleur littérale hors d'un jeton.
