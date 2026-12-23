@@ -758,3 +758,13 @@ Audit du 21/12/2026, points 3 à 5.
 ### Liste « À faire par Antoni » — 21/12/2026
 
 Demandée par Antoni : ses actions étaient éparpillées dans `RESTE-A-FAIRE.md`. Elles sont en tête du fichier, les plus utiles d'abord.
+
+### Précommandé — 23/12/2026
+
+Demandé par Antoni : dire sur la fiche qu'on a précommandé un jeu, et que ça se voie sur la carte et sur le héros. Variantes choisies sur maquettes : carte à cocher dans l'onglet Sorties (fiche), icône ronde après le titre (liste), icône ronde en bas à droite de la jaquette (grille 2 et 3 colonnes), puce « Précommandé » près des consoles (héros) et dans l'en-tête de la fiche.
+
+- `src/lib/liste.js` : champ `precommande` (présent seulement s'il vaut vrai, comme `modifie`) et `basculerPrecommande` ; le relais le garde (`pourRelais` ne retire que fiche, image choisie et report), donc le Worker le reçoit par `validerEntree` sans route ajoutée ni changement du message Discord.
+- Un réglage par jeu, pas par console. La sauvegarde exportée le contient et le relit par `validerEntree` (une valeur autre que vrai est écartée).
+- Grille : l'icône était d'abord en haut à droite et recouvrait les pastilles de console (mesuré à 360 px et en grille 3) ; elle est en bas, au-dessus du bandeau de date, et disparaît sous 80 px de jaquette (zoom 200 %). Son nom est dit dans le nom accessible de la carte.
+- `scripts/verif-ui.mjs` : marques présentes sur les jeux précommandés et seulement eux, nom accessible, tailles, contraste du glyphe (3:1), pas de recouvrement, puce du héros dans sa carte, carte de la fiche (48 px, coche, enregistrement). Étapes vues échouer d'abord, y compris le recouvrement de la première version de la grille.
+- Tests : `liste.test.mjs` (3), `sauvegarde.test.mjs` (1), `worker/test.mjs` (1), vus échouer sur l'ancien code.

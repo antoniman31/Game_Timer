@@ -15,7 +15,7 @@ import EditionJeu from './components/EditionJeu.jsx'
 import { useHorloge } from './components/useHorloge.js'
 import { lireChoix, ecrireChoix, appliquerTheme } from './lib/theme.js'
 import { construireSauvegarde, nomFichier, fusionner, conserverAbimee, lireAbimee, oublierAbimee, alerteAbimee } from './lib/sauvegarde.js'
-import { lireListe, ecrireListe, ajouter, retirer, reinserer, modifierJeu, choisirConsolePrevue, cleJeu, pourRelais } from './lib/liste.js'
+import { lireListe, ecrireListe, ajouter, retirer, reinserer, modifierJeu, choisirConsolePrevue, basculerPrecommande, cleJeu, pourRelais } from './lib/liste.js'
 import { brouillonVide, brouillonDepuisJeu, nouveauJeuManuel } from './lib/edition.js'
 import { jaquetteDe } from './lib/igdb.js'
 import { lireCode, ecrireCode, statutDepot } from './lib/synchro.js'
@@ -200,6 +200,16 @@ export default function App() {
   // Console d'achat prévue (choisie sur la fiche) : on enregistre puis on affiche ; un échec d'écriture se voit à l'écran.
   const choisirConsole = (jeu, console) => {
     const r = choisirConsolePrevue(jeux, cleJeu(jeu), console)
+    if (!r.ok) { setErreur(r.raison); return }
+    const e = ecrireListe(r.jeux)
+    if (!e.ok) { setErreur(e.raison); return }
+    setJeux(r.jeux)
+    setErreur('')
+  }
+
+  // Précommandé (coché sur la fiche) : même chemin que la console prévue, on enregistre puis on affiche ; un échec d'écriture se voit à l'écran.
+  const precommander = (jeu, valeur) => {
+    const r = basculerPrecommande(jeux, cleJeu(jeu), valeur)
     if (!r.ok) { setErreur(r.raison); return }
     const e = ecrireListe(r.jeux)
     if (!e.ok) { setErreur(e.raison); return }
@@ -420,7 +430,7 @@ export default function App() {
         </Feuille>
       )}
 
-      {ouvert && <Fiche jeu={jeux.find((j) => cleJeu(j) === cleJeu(ouvert)) ?? ouvert} relais={relais} onReprendre={reprendreDates} onConsolePrevue={choisirConsole} machines={machines} region={region} maintenant={maintenant} onFermer={() => setOuvert(null)} onRetirer={retirerJeu} onModifier={(j) => { setOuvert(null); setEdition(j) }} />}
+      {ouvert && <Fiche jeu={jeux.find((j) => cleJeu(j) === cleJeu(ouvert)) ?? ouvert} relais={relais} onReprendre={reprendreDates} onConsolePrevue={choisirConsole} onPrecommande={precommander} machines={machines} region={region} maintenant={maintenant} onFermer={() => setOuvert(null)} onRetirer={retirerJeu} onModifier={(j) => { setOuvert(null); setEdition(j) }} />}
 
       {retire && (
         <div className="annulation" role="status">

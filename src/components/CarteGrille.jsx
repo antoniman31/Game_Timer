@@ -4,6 +4,7 @@ import { jaquetteDe } from '../lib/igdb.js'
 import { lignesJeu } from '../lib/lignes.js'
 import { aCompteARebours, aujourdhuiParis, compteur, dateNumerique, jalon, repereVague, texteDate } from '../lib/dates.js'
 import { detailReport, signeReport } from '../lib/actualiser.js'
+import Icone from './Icone.jsx'
 
 // Carte de la grille : jaquette avec les pastilles de console en haut à gauche et un bandeau en bas qui dit où en est la sortie : plein
 // « J-46 » + date courte pour une sortie à venir, plein vert « SORTI » + date courte pour une sortie passée, pointillé « Mars 2027 » pour
@@ -21,8 +22,8 @@ export default function CarteGrille({ jeu, machines, region, filtre, maintenant,
   const passee = exacte && repere === null
   const vague = proche && !exacte ? repereVague(proche) : null
   const signe = proche ? signeReport(jeu, proche, maintenant) : null
-  // La pastille est décorative : le changement de date est dit dans le nom accessible de la carte.
-  const dit = signe ? `, ${detailReport(jeu, maintenant).titre.toLowerCase()}` : ''
+  // Les pastilles de signe et de précommande sont décoratives : elles sont dites dans le nom accessible de la carte.
+  const dit = `${jeu.precommande ? ', précommandé' : ''}${signe ? `, ${detailReport(jeu, maintenant).titre.toLowerCase()}` : ''}`
   const suite = autres > 0 ? `+${autres} console${autres > 1 ? 's' : ''}` : ''
   return (
     <li className="grille__carte">
@@ -31,9 +32,13 @@ export default function CarteGrille({ jeu, machines, region, filtre, maintenant,
           {url ? <img src={url} alt="" loading="lazy" /> : null}
           <span className="grille__pastilles">{cles.map((cle) => <Pastille key={cle} cle={cle} />)}</span>
           {signe && <span className={`signe signe--${signe.sorte} grille__signe`} aria-hidden="true">{signe.court}</span>}
-          {repere && <span className={`grille__bandeau palier--${compteur(proche.date, maintenant).palier}`} aria-hidden="true"><b>{repere}</b><span>{dateNumerique(proche.date, maintenant)}</span></span>}
-          {passee && <span className="grille__bandeau palier--sorti" aria-hidden="true"><b>SORTI</b><span>{dateNumerique(proche.date, maintenant)}</span></span>}
-          {vague && <span className={`grille__bandeau ${vague.tbd ? 'grille__bandeau--tbd' : 'grille__bandeau--vague'}`} aria-hidden="true"><b>{texteDate(proche)}</b></span>}
+          {/* Bas de la jaquette : l'icône « précommandé » au-dessus du bandeau de date, à droite. En haut elle recouvrait les pastilles de console (mesuré à 360 px et en grille 3). */}
+          <span className="grille__bas">
+            {jeu.precommande && <span className="pre-rond" aria-hidden="true"><Icone nom="precommande" taille={18} /></span>}
+            {repere && <span className={`grille__bandeau palier--${compteur(proche.date, maintenant).palier}`} aria-hidden="true"><b>{repere}</b><span>{dateNumerique(proche.date, maintenant)}</span></span>}
+            {passee && <span className="grille__bandeau palier--sorti" aria-hidden="true"><b>SORTI</b><span>{dateNumerique(proche.date, maintenant)}</span></span>}
+            {vague && <span className={`grille__bandeau ${vague.tbd ? 'grille__bandeau--tbd' : 'grille__bandeau--vague'}`} aria-hidden="true"><b>{texteDate(proche)}</b></span>}
+          </span>
         </span>
         <b className="grille__titre">{jeu.titre}</b>
         {proche ? (

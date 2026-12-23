@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lireListe, ecrireListe, ajouter, retirer, reinserer, cleJeu, horsMachines, validerEntree, modifierJeu, pourRelais, urlHttps, choisirConsolePrevue, CLE } from './liste.js';
+import { lireListe, ecrireListe, ajouter, retirer, reinserer, cleJeu, horsMachines, validerEntree, modifierJeu, pourRelais, urlHttps, choisirConsolePrevue, basculerPrecommande, CLE } from './liste.js';
 
 const faux = (init) => { const m = new Map(init ? [[CLE, init]] : []); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 const jeu = (id, plateformes = ['PC']) => ({ igdbId: id, titre: `Jeu ${id}`, jaquette: 'co4jni', source: 'igdb', ecartees: 0, sorties: plateformes.map((p) => ({ plateforme: p, date: '2027-03-12', precision: 'jour', region: 'europe' })) });
@@ -194,4 +194,34 @@ test('console prévue : modifier les dates et retirer cette console efface le ch
   const r = modifierJeu([j], cleJeu(j), { titre: 'Alpha', sorties: [sortie('PC')], jaquette: '', fiche: undefined }, { machines: ['PC', 'Xbox Series'] });
   assert.equal(r.ok, true);
   assert.equal('consolePrevue' in r.jeu, false);
+});
+
+// --- Précommandé ---
+const jeuPre = (extra = {}) => validerEntree({ igdbId: 7, titre: 'Alpha', source: 'igdb', ajouteLe: '2026-12-09T10:00:00Z', sorties: [{ plateforme: 'PC', region: 'europe', date: '2027-03-12', precision: 'jour' }], ...extra });
+
+test('précommandé : gardé seulement quand il vaut vrai, absent sinon ; le relais le garde', () => {
+  assert.equal(jeuPre({ precommande: true }).precommande, true);
+  for (const faux of [false, 'oui', 1, null, undefined, {}]) assert.equal('precommande' in jeuPre({ precommande: faux }), false, String(faux));
+  assert.equal(pourRelais(jeuPre({ precommande: true })).precommande, true);
+});
+
+test('basculerPrecommande : active et désactive, garde la console prévue et le reste, refuse un jeu absent', () => {
+  const j = jeuPre({ consolePrevue: 'PC', modifie: true });
+  const cle = cleJeu(j);
+  const a = basculerPrecommande([j], cle, true);
+  assert.equal(a.ok, true);
+  assert.equal(a.jeux[0].precommande, true);
+  assert.equal(a.jeux[0].consolePrevue, 'PC');
+  assert.equal(a.jeux[0].modifie, true);
+  const b = basculerPrecommande(a.jeux, cle, false);
+  assert.equal(b.ok, true);
+  assert.equal('precommande' in b.jeux[0], false);
+  assert.equal(basculerPrecommande([j], 'igdb:999', true).ok, false);
+});
+
+test('précommandé : une modification du jeu (titre, dates) le garde', () => {
+  const j = jeuPre({ precommande: true });
+  const r = modifierJeu([j], cleJeu(j), { titre: 'Alpha 2', sorties: j.sorties, jaquette: '', fiche: undefined }, { machines: ['PC'] });
+  assert.equal(r.ok, true);
+  assert.equal(r.jeu.precommande, true);
 });

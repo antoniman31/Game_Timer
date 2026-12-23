@@ -200,3 +200,11 @@ test('affichage : un fichier d\'avant la séparation des écrans se restaure san
   // La grille à 3 colonnes se restaure dans les deux écrans.
   assert.deepEqual(lireSauvegarde(brut({ affichage: 'grille3', affichageSortis: 'grille3' })).reglages, { affichage: 'grille3', affichageSortis: 'grille3' });
 });
+
+test("précommandé : exporté, relu, et écarté s'il n'est pas vrai (fichier non fiable)", () => {
+  const r = lireSauvegarde(fichier([jeu(1, ['PC'], { precommande: true }), jeu(2, ['PC'], { precommande: 'oui' }), jeu(3)]));
+  assert.equal(r.ok, true);
+  assert.equal(r.jeux[0].precommande, true);
+  assert.equal('precommande' in r.jeux[1], false);
+  assert.equal('precommande' in r.jeux[2], false);
+});

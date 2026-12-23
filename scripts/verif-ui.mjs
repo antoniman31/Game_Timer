@@ -62,12 +62,12 @@ const MAINTENANT = '2027-06-01T10:00:00Z'; // horloge fixée : les compteurs son
 const jeu = (id, titre, sorties, extra = {}) => ({ igdbId: id, titre, jaquette: 'co4jni', source: 'igdb', ajouteLe: '2027-05-01T00:00:00.000Z', horsMachines: false, sorties, ...extra });
 const s = (plateforme, date, precision = 'jour', region = 'europe') => ({ plateforme, date, precision, region });
 const LISTE = [
-  jeu(1, 'Alpha Quest', [s('PC', '2027-06-02'), s('Switch 2', '2027-06-02')], { fiche: { description: 'Un jeu d\'aventure long à décrire. '.repeat(8), developpeurs: ['Studio Alpha'], editeurs: ['Éditeur Beta'], modes: ['solo', 'coopératif'], serie: 'Alpha Saga', source: { nom: 'wikipedia', titre: 'Alpha Quest' } } }),
+  jeu(1, 'Alpha Quest', [s('PC', '2027-06-02'), s('Switch 2', '2027-06-02')], { precommande: true, fiche: { description: 'Un jeu d\'aventure long à décrire. '.repeat(8), developpeurs: ['Studio Alpha'], editeurs: ['Éditeur Beta'], modes: ['solo', 'coopératif'], serie: 'Alpha Saga', source: { nom: 'wikipedia', titre: 'Alpha Quest' } } }),
   // Reporté du 5/6 au 20/6 (15 jours), constaté le 25/5 : 7 jours avant l'horloge de la vérification, donc encore signalé sur les cartes.
   jeu(2, 'Bravo Racing', [s('PC', '2027-06-20')], { report: { plateforme: 'PC', region: 'europe', de: { date: '2027-06-05', precision: 'jour' }, vers: { date: '2027-06-20', precision: 'jour' }, le: '2027-05-25' } }),
-  jeu(3, 'Charlie Tactics avec un titre vraiment très long pour vérifier le retour à la ligne', [s('PC', '2027-06-28'), s('Xbox Series X|S', '2027-07-15')]),
+  jeu(3, 'Charlie Tactics avec un titre vraiment très long pour vérifier le retour à la ligne', [s('PC', '2027-06-28'), s('Xbox Series X|S', '2027-07-15')], { precommande: true }),
   // Date redevenue vague (elle était le 20/8).
-  jeu(4, 'Delta Dungeon', [s('Switch 2', '2027-09-01', 'mois')], { report: { plateforme: 'Switch 2', region: 'europe', de: { date: '2027-08-20', precision: 'jour' }, vers: { date: '2027-09-01', precision: 'mois' }, le: '2027-05-25' } }),
+  jeu(4, 'Delta Dungeon', [s('Switch 2', '2027-09-01', 'mois')], { precommande: true, report: { plateforme: 'Switch 2', region: 'europe', de: { date: '2027-08-20', precision: 'jour' }, vers: { date: '2027-09-01', precision: 'mois' }, le: '2027-05-25' } }),
   jeu(5, 'Echo Odyssey', [s('PC', '2027-10-01', 'trimestre')]),
   jeu(6, 'Foxtrot Legacy', [s('PC', '2028-01-01', 'annee')]),
   jeu(7, 'Golf Unknown', [s('Switch 2', null, 'tbd')]),
@@ -383,6 +383,51 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     const faibles = m.filter((x) => x.contraste < 4.5);
     if (faibles.length) signaler(ou, `texte de palier sous 4,5:1 : ${[...new Set(faibles.map((x) => `${x.palier} ${x.contraste.toFixed(2)}:1`))].join(', ')}`, []);
   };
+  // Précommandé : la marque est sur les cartes des jeux précommandés (Alpha Quest, Charlie Tactics, Delta Dungeon) et sur aucune autre.
+  // Liste et grille : une icône ronde qui porte son nom (« Précommandé », lu par TalkBack) ; héros : une puce avec le mot. Mesuré sur le rendu.
+  const PRECOMMANDES = ['Alpha Quest', 'Charlie Tactics', 'Delta Dungeon'];
+  const marquesPre = async (etape, carte, titre, marque) => {
+    const m = await page.evaluate(([carte, titre, marque]) => [...document.querySelectorAll(carte)].map((c) => ({ titre: (c.querySelector(titre)?.textContent || '').trim(), n: c.querySelectorAll(marque).length })), [carte, titre, marque]);
+    const ou = `${taille} ${theme} · ${etape}`;
+    const estPre = (t) => PRECOMMANDES.some((p) => t.startsWith(p));
+    const vus = m.filter((x) => estPre(x.titre));
+    if (!vus.length) { signaler(ou, `aucune carte précommandée trouvée (${carte})`, []); return; }
+    const manque = vus.filter((x) => x.n !== 1).map((x) => `${x.titre} (${x.n})`);
+    if (manque.length) signaler(ou, `marque « précommandé » absente ou en double : ${manque.join(', ')} (attendu : une seule)`, []);
+    const en_trop = m.filter((x) => !estPre(x.titre) && x.n).map((x) => x.titre);
+    if (en_trop.length) signaler(ou, `marque « précommandé » sur un jeu qui ne l'est pas : ${en_trop.join(', ')}`, []);
+  };
+  // Icône ronde : nom accessible, taille minimale et glyphe contre son fond (un graphique : 3:1 au moins, WCAG 1.4.11).
+  const iconesPre = async (etape, sel, minimum, decor = false) => {
+    const m = await page.evaluate((sel) => {
+      const rgb = (c) => { const n = c.match(/-?[\d.]+/g).map(Number); return c.startsWith('color(') ? n.slice(0, 3).map((v) => v * 255) : n.slice(0, 3); };
+      const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const ratio = (a, b) => { const [x, y] = [lum(rgb(a)), lum(rgb(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+      return [...document.querySelectorAll(sel)].filter((e) => e.getBoundingClientRect().width > 0).map((e) => { const r = e.getBoundingClientRect(), st = getComputedStyle(e); const bord = e.closest('.grille__jaquette, .jaquette, li')?.getBoundingClientRect();
+        return { nom: e.getAttribute('aria-label') || '', role: e.getAttribute('role') || '', cache: e.getAttribute('aria-hidden') === 'true', carte: (e.closest('.grille__bouton')?.getAttribute('aria-label') || ''), taille: Math.round(r.width), contraste: ratio(st.color, st.backgroundColor), dedans: !bord || (r.left >= bord.left - 1 && r.right <= bord.right + 1 && r.top >= bord.top - 1) }; });
+    }, sel);
+    const ou = `${taille} ${theme} · ${etape}`;
+    // Liste : l'icône est hors du bouton, elle porte son nom. Grille : elle est dans un bouton qui a déjà son nom, donc décorative, et ce nom dit « précommandé ».
+    if (!decor && m.some((x) => x.nom !== 'Précommandé' || x.role !== 'img')) signaler(ou, `icône « précommandé » sans nom accessible : ${m.map((x) => `${x.role}/${x.nom}`).join(', ')}`, []);
+    if (decor && m.some((x) => !x.cache || !/précommandé/.test(x.carte))) signaler(ou, `icône « précommandé » : décorative ${m.map((x) => x.cache).join(', ')}, nom de la carte « ${m.map((x) => x.carte).join(' | ')} » (« précommandé » attendu)`, []);
+    if (m.some((x) => x.taille < minimum)) signaler(ou, `icône « précommandé » de ${m.map((x) => x.taille).join(', ')} px (au moins ${minimum} px attendus)`, []);
+    if (m.some((x) => x.contraste < 3)) signaler(ou, `glyphe « précommandé » à ${Math.min(...m.map((x) => x.contraste)).toFixed(1)}:1 contre son fond (au moins 3:1 attendus)`, []);
+    if (m.some((x) => !x.dedans)) signaler(ou, 'icône « précommandé » hors de sa jaquette', []);
+  };
+  // Grille : l'icône se pose en bas à droite de la jaquette, au-dessus du bandeau de date ; elle ne doit recouvrir ni les pastilles de console ni
+  // le signe de report ni le bandeau (en haut elle recouvrait les pastilles : constat de la première mesure, à 360 px et en grille 3).
+  const grillePre = async (etape) => {
+    const m = await page.evaluate(() => [...document.querySelectorAll('.grille__jaquette')].filter((j) => j.querySelector('.pre-rond')).map((j) => {
+      const r = (e) => e.getBoundingClientRect(), ic = r(j.querySelector('.pre-rond'));
+      const croise = (e) => { const b = r(e); return b.width > 0 && ic.left < b.right && ic.right > b.left && ic.top < b.bottom && ic.bottom > b.top; };
+      return { titre: (j.closest('.grille__carte').querySelector('.grille__titre')?.textContent || '').trim(), pastilles: [...j.querySelectorAll('.grille__pastilles .pastille')].some(croise), signe: [...j.querySelectorAll('.grille__signe')].some(croise), bandeau: [...j.querySelectorAll('.grille__bandeau')].some(croise), largeur: r(j).width, visible: ic.width > 0 }; }));
+    const ou = `${taille} ${theme} · ${etape}`;
+    const faux = m.filter((x) => x.visible && (x.pastilles || x.signe || x.bandeau)).map((x) => `${x.titre} (${x.pastilles ? 'pastilles' : x.signe ? 'signe de report' : 'bandeau'})`);
+    if (faux.length) signaler(ou, `l'icône « précommandé » en recouvre une autre : ${faux.join(', ')}`, []);
+    // Masquée seulement quand la jaquette fait moins de 80 px (zoom 200 %) ; au-dessus, elle doit se voir.
+    const cachee = m.filter((x) => !x.visible && x.largeur > 80).map((x) => `${x.titre} (${Math.round(x.largeur)} px)`);
+    if (cachee.length) signaler(ou, `icône « précommandé » masquée sur une jaquette de plus de 80 px : ${cachee.join(', ')}`, []);
+  };
   const exigerAucun = async (etape, sel) => { const n = await page.locator(sel).count(); if (n) signaler(`${taille} ${theme} · ${etape}`, `${n} élément(s) ${sel} alors qu'il ne devrait y en avoir aucun`, []); };
   const exigerAuMoins = async (etape, sel) => { if (!(await page.locator(sel).count())) signaler(`${taille} ${theme} · ${etape}`, `aucun élément ${sel}`, []); };
   const modeSortis = (m, attendus) => async () => {
@@ -406,8 +451,14 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await exigerTextes('À venir · liste', '.liste .ligne-jeu__jalon', ['J-1', 'J-27', 'J-72', 'JOUR J', 'SEPT.', 'T4', '2028', 'TBD']);
       await exigerAucun('À venir · liste', '.liste .ligne-jeu .compteur');
       await fondsPaliers('À venir · liste', '.liste .ligne-jeu__jalon[class*="palier--"]');
+      await marquesPre('À venir · liste', '.liste .ligne-jeu', '.ligne-jeu__titre', '.pre-rond');
+      await iconesPre('À venir · liste', '.liste .ligne-jeu .pre-rond', 24);
       await jaquetteDeLigne('À venir · liste');
       await jaquetteDuHero('À venir · liste');
+      // Héros : une puce « Précommandé » dans la tête de la carte, près des pastilles de console, dans la carte (rien de coupé).
+      await marquesPre('À venir · héros', '.hero__carte', '.hero__titre', '.puce-pre');
+      const puce = await page.evaluate(() => [...document.querySelectorAll('.hero__carte .puce-pre')].map((e) => { const r = e.getBoundingClientRect(), c = e.closest('.hero__carte').getBoundingClientRect(); return { texte: e.textContent.trim().toLowerCase(), dedans: r.right <= c.right + 0.5 && r.left >= c.left - 0.5 }; }));
+      if (puce.some((x) => x.texte !== 'précommandé' || !x.dedans)) signaler(`${taille} ${theme} · À venir · héros`, `puce « précommandé » : ${puce.map((x) => `${x.texte}${x.dedans ? '' : ' (déborde de la carte)'}`).join(', ')}`, []);
       await logoEntete('À venir · liste');
       await titreEntete('À venir · liste');
       // Héros : feuille d'éphéméride (mois, jour de la semaine, jour du mois ; l'année est absente puisque la sortie est dans l'année en cours)
@@ -529,6 +580,9 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await exigerTextes('À venir · grille', '.grille__bandeau b', ['J-1', 'J-27', 'J-72', 'JOUR J', 'Septembre 2027', 'T4 2027', '2028', 'TBD']);
       await exigerAuMoins('À venir · grille', '.grille__sortie .compteur');
       await fondsPaliers('À venir · grille', '.grille__bandeau[class*="palier--"]');
+      await marquesPre('À venir · grille', '.grille__carte', '.grille__titre', '.pre-rond');
+      await iconesPre('À venir · grille', '.grille__carte .pre-rond', 28, true);
+      await grillePre('À venir · grille');
       await exigerTextes('À venir · grille', '.grille__signe', ['+15 j', 'vague']);
     }],
     // Repères de période de la liste « À venir » triée par date (horloge du 1/6/2027) : un titre h3 par groupe, avec le nombre de jeux. Aucun dans la grille.
@@ -547,6 +601,9 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       const attendu = largeur >= 900 ? 4 : echelle === 1 && largeur >= 360 ? 3 : 2;
       if (n !== attendu) signaler(`${taille} ${theme} · grille 3`, `${n} colonne(s) (attendu : ${attendu})`, []);
       await exigerTextes('À venir · grille 3', '.grille__bandeau b', ['J-1', 'J-27', 'J-72', 'JOUR J', 'Septembre 2027', 'T4 2027', '2028', 'TBD']);
+      await marquesPre('À venir · grille 3', '.grille__carte', '.grille__titre', '.pre-rond');
+      await iconesPre('À venir · grille 3', '.grille__carte .pre-rond', 28, true);
+      await grillePre('À venir · grille 3');
       // Grille aérée (audit de design du 15/12/2026, point 7) : jamais de secondes (« 11 h 59 min 56 s » se coupait sur deux lignes), et un titre long
       // se limite à deux lignes. Le titre long est greffé sur la première carte : la liste de test n'en a pas.
       const g = await page.evaluate(() => { const t = document.querySelector('.grille--3 .grille__titre'); t.textContent = 'Tomb Raider: Legacy of Atlantis, édition complète du réalisateur';
@@ -684,6 +741,30 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       if (apres.prevues.length !== 1 || !apres.prevues[0].texte.startsWith('Switch 2')) signaler(ou, `consoles entourées après le choix de Switch 2 : ${apres.prevues.map((p) => p.texte).join(' | ') || 'aucune'} (attendu : Switch 2 seule)`, []);
       else if (apres.prevues[0].anneau < 3) signaler(ou, `anneau de la console prévue à ${apres.prevues[0].anneau.toFixed(1)}:1 contre le fond (au moins 3:1 attendus)`, []);
       await page.getByRole('radio', { name: 'Aucune', exact: true }).click();
+      // Le clic sur « Aucune » fait défiler le panneau : à 206 px, avec l'en-tête plus haut (puce « précommandé »), une carte à moitié défilée a son rectangle
+      // qui déborde de 5 px sous les onglets alors que sa partie coupée n'est pas touchable. L'étape mesure l'en-tête : on remet le panneau en haut, comme à l'ouverture.
+      await page.evaluate(() => { document.getElementById('panneau-sorties').scrollTop = 0; });
+    }],
+    // Précommandé (F1) : une carte à cocher dans « Sorties », sous le choix de console ; cochée, la puce apparaît dans l'en-tête de la fiche, quel que
+    // soit l'onglet. Alpha Quest l'est au départ : on le décoche, on vérifie la liste enregistrée, puis on le recoche (les étapes suivantes retrouvent le jeu intact).
+    ['Fiche · précommandé', async () => {
+      const ou = `${taille} ${theme} · fiche · précommandé`;
+      const carte = page.locator('#panneau-sorties').getByRole('switch', { name: 'Précommandé', exact: true });
+      if ((await carte.count()) !== 1) { signaler(ou, `${await carte.count()} carte(s) « Précommandé » dans Sorties (attendu : une)`, []); return; }
+      const etat = () => page.evaluate(() => ({ coche: document.querySelector('#panneau-sorties [role=switch]')?.getAttribute('aria-checked'), puces: document.querySelectorAll('.fiche__tete .puce-pre').length,
+        haut: Math.round(document.querySelector('#panneau-sorties [role=switch]')?.getBoundingClientRect().height || 0), enregistre: (JSON.parse(localStorage.getItem('gt_v1') || '[]').find((j) => j.titre === 'Alpha Quest') || {}).precommande === true }));
+      const avant = await etat();
+      if (avant.coche !== 'true' || avant.puces !== 1 || !avant.enregistre) signaler(ou, `au départ : carte ${avant.coche}, ${avant.puces} puce(s) dans l'en-tête, enregistré ${avant.enregistre} (attendu : true, 1, true)`, []);
+      if (avant.haut < 48) signaler(ou, `carte « Précommandé » de ${avant.haut} px de haut (au moins 48 px attendus)`, []);
+      await carte.click();
+      const off = await etat();
+      if (off.coche !== 'false' || off.puces !== 0 || off.enregistre) signaler(ou, `décochée : carte ${off.coche}, ${off.puces} puce(s), enregistré ${off.enregistre} (attendu : false, 0, false)`, []);
+      await carte.click();
+      const on = await etat();
+      if (on.coche !== 'true' || on.puces !== 1 || !on.enregistre) signaler(ou, `recochée : carte ${on.coche}, ${on.puces} puce(s), enregistré ${on.enregistre} (attendu : true, 1, true)`, []);
+      await debordeDuPanneau('précommandé · débordement');
+      // Le clic a fait défiler le panneau (surtout à 206 px) : on le remet en haut pour que les étapes suivantes partent du même état qu'avant.
+      await page.evaluate(() => { document.getElementById('panneau-sorties').scrollTop = 0; });
     }],
     ['Fiche · console prévue choisie', async () => { await page.getByRole('radio', { name: /^Switch 2/ }).click();
       await page.waitForSelector('.fiche__prevue:has-text("Les cartes montrent seulement la date de cette console.")');
