@@ -26,6 +26,8 @@ export default function LigneJeu({ jeu, ligne, plus = 0, consoleUnique = '', not
       <div className="ligne-jeu__corps">
         <span className="ligne-jeu__t1">
           <button type="button" className="lien-etire ligne-jeu__titre" onClick={() => onOuvrir(jeu)} aria-label={`Ouvrir la fiche de ${jeu.titre}`}>{jeu.titre}</button>
+          {/* Précommandé : une icône après le titre, hors du bouton (qui garde son nom) pour que son propre nom soit lu. */}
+          {jeu.precommande && <span className="pre-rond" role="img" aria-label="Précommandé"><Icone nom="precommande" taille={16} /></span>}
         </span>
         {ligne ? (
           <span className="ligne">

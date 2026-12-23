@@ -82,7 +82,7 @@ function DatesFigees({ jeu, relais, maintenant, onReprendre }) {
   )
 }
 
-export default function Fiche({ jeu, relais, machines, region, maintenant, onFermer, onRetirer, onModifier, onReprendre, onConsolePrevue }) {
+export default function Fiche({ jeu, relais, machines, region, maintenant, onFermer, onRetirer, onModifier, onReprendre, onConsolePrevue, onPrecommande }) {
   const ref = useRef(null)
   const refsOnglets = useRef([])
   const [onglet, setOnglet] = useState(jeu.fiche ? 'apropos' : 'sorties') // sans description, « À propos » n'aurait qu'un message d'aide : on ouvre sur la date
@@ -139,6 +139,7 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
           <div className="fiche__titre">
             <h2 id="t-fiche">{jeu.titre}</h2>
             {proche && <p className="fiche__compte">{libelleDate(proche, maintenant)} · <Compteur iso={proche.date} maintenant={maintenant} /></p>}
+            {jeu.precommande && <p><span className="puce-pre"><Icone nom="precommande" taille={14} />Précommandé</span></p>}
             {report && <div className={`bandeau-report bandeau-report--${report.sorte}`}><b>{report.titre}</b><span>{report.detail}</span></div>}
             {jeu.horsMachines && <p className="dim">Hors de tes machines</p>}
             {jeu.source === 'manuel' && <p className="dim">Ajouté à la main</p>}
@@ -176,6 +177,15 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
               {parConsole.map((l) => <LigneSortie key={l.cles[0]} ligne={l} maintenant={maintenant} signe={signeDe(l)} />)}
             </ul>
           )}
+          {/* Précommandé : une carte à cocher sous les dates (même gabarit que les consoles de Réglages) ; cochée, la puce apparaît dans l'en-tête,
+              la carte du jeu et le héros. Un réglage par jeu, pas par console. */}
+          <div className="fiche__pre">
+            <button type="button" role="switch" className="carte-machine" aria-checked={jeu.precommande === true} onClick={() => onPrecommande(jeu, jeu.precommande !== true)}>
+              <span className="carte-machine__nom carte-machine__nom--icone"><Icone nom="precommande" taille={22} />Précommandé</span>
+              <span className="carte-machine__coche" aria-hidden="true">{jeu.precommande && <Icone nom="coche" />}</span>
+            </button>
+            <p className="dim">Se voit sur la carte du jeu et dans le héros.</p>
+          </div>
           {message && <p className="dim">Prochain message Discord : {message}</p>}
           {jeu.modifie && jeu.source === 'igdb' && <DatesFigees jeu={jeu} relais={relais} maintenant={maintenant} onReprendre={onReprendre} />}
         </div>

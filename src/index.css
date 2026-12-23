@@ -184,6 +184,11 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .ligne-jeu__corps { display: grid; gap: var(--e-1); flex: 1; min-width: 0; }
 /* Le titre prend la place qui reste ; un compte à rebours long (« 11 h 59 min 58 s ») passe sous lui plutôt que de l'écraser mot par mot. */
 .ligne-jeu__t1 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--e-2); min-width: 0; }
+/* Précommandé : l'accent tonal de l'appli (fond de conteneur, texte dessus, trait d'accent) ; une puce avec le mot quand il y a la place (héros, fiche),
+   une icône ronde quand il n'y en a pas (liste, grille). */
+.puce-pre { display: inline-flex; align-items: center; gap: var(--e-1); padding: 2px var(--e-2); border: 1px solid var(--accent); border-radius: var(--r-s); font: 800 0.75rem/1.4 var(--police-marque); letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; color: var(--sur-accent-conteneur); background: var(--accent-conteneur); }
+.pre-rond { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--accent); border-radius: var(--r-pilule); color: var(--sur-accent-conteneur); background: var(--accent-conteneur); box-shadow: 0 0 0 2px var(--panel); }
+.ligne-jeu__t1 .pre-rond { align-self: center; }
 .ligne-jeu__titre { flex: 1 1 4.5rem; min-width: 0; overflow-wrap: anywhere; }
 .ligne-jeu__chevron { flex: none; display: grid; color: var(--dim); }
 .ligne-jeu__chevron svg { transform: rotate(-90deg); }
@@ -295,6 +300,11 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 /* Console prévue : un liseré du fond puis un anneau de la couleur du texte (sombre en clair, clair en sombre), au moins 3:1 contre le fond. */
 .fiche__consoles .pastille--prevue { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--text); }
 .fiche__compte { color: var(--text); }
+/* Réglage « Précommandé » de la fiche : la carte à cocher de Réglages, au liseré d'accent ; sa note est une ligne de texte discret. */
+.fiche__pre { display: grid; gap: var(--e-2); }
+.fiche__pre p { margin: 0; }
+.fiche__pre .carte-machine { --console: var(--accent); width: 100%; }
+.carte-machine__nom--icone { display: inline-flex; align-items: center; gap: var(--e-2); }
 .jaquette--bouton { display: block; padding: 0; border: 0; cursor: pointer; }
 .jaquette--bouton img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .onglets { display: flex; flex: none; background: var(--elevated); border: 1px solid var(--bordure-champ); border-radius: var(--r-l); overflow: hidden; }
@@ -419,6 +429,14 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .hero__signe { display: flex; flex-wrap: wrap; align-items: center; justify-self: start; gap: var(--e-1) var(--e-2); padding: var(--e-1) var(--e-3); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-l); }
 /* Grille : en haut à droite de la jaquette, les pastilles de console étant à gauche. */
 .grille__signe { position: absolute; top: var(--e-1); right: var(--e-1); }
+/* Grille : bas de la jaquette, l'icône « précommandé » au-dessus du bandeau de date (en haut, à droite, elle recouvrait les pastilles de
+   console : mesuré à 360 px et en grille 3). Le bandeau, jusque-là collé en bas par lui-même, y est rangé avec elle. Sous 80 px de jaquette (zoom 200 %)
+   l'icône disparaît : 28 px y mangeraient la moitié de l'image, et « précommandé » reste dans le nom accessible de la carte. */
+.grille__jaquette { container-type: inline-size; }
+.grille__bas { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: stretch; }
+.grille__bas .grille__bandeau { position: static; }
+.grille__bas .pre-rond { align-self: flex-end; width: 28px; height: 28px; margin: 0 var(--e-1) var(--e-1) 0; }
+@container (max-width: 80px) { .grille__bas .pre-rond { display: none; } }
 /* Bandeau de la fiche : le titre dit tout (« Reporté de 43 jours »), le détail donne les dates, la console et le jour du constat. */
 .bandeau-report { --signe: var(--report); --signe-fond: var(--report-fond); display: grid; gap: var(--e-1); padding: var(--e-2) var(--e-3); text-align: left; color: var(--signe); background: var(--signe-fond); border: 1px solid var(--signe); border-radius: var(--r-m); }
 .bandeau-report--avance { --signe: var(--avance); --signe-fond: var(--avance-fond); }

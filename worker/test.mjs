@@ -175,6 +175,16 @@ test('la copie ne garde ni fiche ni image choisie, même si le client les envoie
   assert.equal(lue.jeux[0].titre, 'Jeu 1');
 });
 
+test('la copie garde « précommandé » quand il vaut vrai, et l\'écarte sinon', async () => {
+  const e = env();
+  const r = await traiter(put({ jeux: [jeuValide(1, { precommande: true }), jeuValide(2, { precommande: 'oui' }), jeuValide(3)], machines: ['PC'], region: 'monde' }), e);
+  assert.equal(r.status, 200);
+  const lue = await (await traiter(get(), e)).json();
+  assert.equal(lue.jeux[0].precommande, true);
+  assert.equal('precommande' in lue.jeux[1], false);
+  assert.equal('precommande' in lue.jeux[2], false);
+});
+
 test('code absent ou mal formé : 400 ; liste inconnue : 404 ; origine refusée : 403', async () => {
   const e = env();
   for (const code of ['', 'trop-court', 'ABCDEFGHJKMNPQRSTVWXYZ012I', 'abcdefghjkmnpqrstvwxyz0123']) assert.equal((await traiter(put({ jeux: [] }, code), e)).status, 400, code);

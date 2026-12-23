@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Pastille from './Pastille.jsx'
 import { Compteur, Tuiles } from './Compteur.jsx'
 import Ephemeride from './Ephemeride.jsx'
+import Icone from './Icone.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
 import { couleurDe } from '../lib/plateformes.js'
 import { aujourdhuiParis, libelleDate, texteDate } from '../lib/dates.js'
@@ -24,7 +25,7 @@ function Carte({ entree, maintenant, onOuvrir }) {
         {/* La tête laisse la place de la jaquette et du bouton « 1/3 » ; le billet, dessous, prend toute la largeur de la carte. */}
         <div className="hero__tete">
           <button type="button" className="lien-etire hero__titre" onClick={() => onOuvrir(jeu)} aria-label={`Ouvrir la fiche de ${jeu.titre}`}>{jeu.titre}</button>
-          <span className="ligne__pastilles">{ligne.cles.map((cle) => <Pastille key={cle} cle={cle} />)}</span>
+          <span className="ligne__pastilles">{ligne.cles.map((cle) => <Pastille key={cle} cle={cle} />)}{jeu.precommande && <span className="puce-pre"><Icone nom="precommande" taille={14} />Précommandé</span>}</span>
           {signe && <span className="hero__signe"><span className={`signe signe--${signe.sorte}`}>{signe.libelle}</span><span className="dim">était le <s>{libelleDate(signe.de, maintenant)}</s></span></span>}
         </div>
         {/* Billet : la feuille d'éphéméride à gauche (décorative, la date complète en lettres est lue en texte masqué), le compte à rebours
