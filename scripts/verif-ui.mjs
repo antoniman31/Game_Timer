@@ -420,13 +420,13 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     const m = await page.evaluate(() => [...document.querySelectorAll('.grille__jaquette')].filter((j) => j.querySelector('.pre-rond')).map((j) => {
       const r = (e) => e.getBoundingClientRect(), ic = r(j.querySelector('.pre-rond'));
       const croise = (e) => { const b = r(e); return b.width > 0 && ic.left < b.right && ic.right > b.left && ic.top < b.bottom && ic.bottom > b.top; };
-      return { titre: (j.closest('.grille__carte').querySelector('.grille__titre')?.textContent || '').trim(), pastilles: [...j.querySelectorAll('.grille__pastilles .pastille')].some(croise), signe: [...j.querySelectorAll('.grille__signe')].some(croise), bandeau: [...j.querySelectorAll('.grille__bandeau')].some(croise), largeur: r(j).width, visible: ic.width > 0 }; }));
+      return { titre: (j.closest('.grille__carte').querySelector('.grille__titre')?.textContent || '').trim(), pastilles: [...j.querySelectorAll('.grille__pastilles .pastille')].some(croise), signe: [...j.querySelectorAll('.grille__signe')].some(croise), bandeau: [...j.querySelectorAll('.grille__bandeau')].some(croise), largeur: r(j).width, rem: parseFloat(getComputedStyle(document.documentElement).fontSize), visible: ic.width > 0 }; }));
     const ou = `${taille} ${theme} · ${etape}`;
     const faux = m.filter((x) => x.visible && (x.pastilles || x.signe || x.bandeau)).map((x) => `${x.titre} (${x.pastilles ? 'pastilles' : x.signe ? 'signe de report' : 'bandeau'})`);
     if (faux.length) signaler(ou, `l'icône « précommandé » en recouvre une autre : ${faux.join(', ')}`, []);
-    // Masquée seulement quand la jaquette fait moins de 80 px (zoom 200 %) ; au-dessus, elle doit se voir.
-    const cachee = m.filter((x) => !x.visible && x.largeur > 80).map((x) => `${x.titre} (${Math.round(x.largeur)} px)`);
-    if (cachee.length) signaler(ou, `icône « précommandé » masquée sur une jaquette de plus de 80 px : ${cachee.join(', ')}`, []);
+    // Masquée seulement sous 6 rem de jaquette (le seuil suit le zoom) ; au-dessus, elle doit se voir.
+    const cachee = m.filter((x) => !x.visible && x.largeur > 6 * x.rem).map((x) => `${x.titre} (${Math.round(x.largeur)} px)`);
+    if (cachee.length) signaler(ou, `icône « précommandé » masquée sur une jaquette de plus de 6 rem : ${cachee.join(', ')}`, []);
   };
   const exigerAucun = async (etape, sel) => { const n = await page.locator(sel).count(); if (n) signaler(`${taille} ${theme} · ${etape}`, `${n} élément(s) ${sel} alors qu'il ne devrait y en avoir aucun`, []); };
   const exigerAuMoins = async (etape, sel) => { if (!(await page.locator(sel).count())) signaler(`${taille} ${theme} · ${etape}`, `aucun élément ${sel}`, []); };
@@ -469,7 +469,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await exigerAucun('À venir · héros', '.hero .eph__an');
       await exigerTextes('À venir · liste', '.liste .ligne-jeu .signe', ['REPORTÉ +15 j', 'DATE VAGUE']);
       await exigerTextes('À venir · héros', '.hero .signe', ['REPORTÉ +15 j']);
-      await exigerTextes('À venir · héros', '.hero .hero__signe s', ['5/6']);
+      await exigerTextes('À venir · héros', '.hero .hero__signe s', ['05/06']);
       await exigerAucun('À venir · héros', '.hero .tuiles__liste > :nth-child(4)');
       await exigerTextes('À venir · héros', '.hero .tuile b', ['11']);
       await exigerTextes('À venir · héros', '.hero .tuile i', ['heures', 'min', 'sec']);
@@ -619,7 +619,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await exigerTextes('Fiche · report', '.fiche .sorties .signe', ['+15 j']);
       // textContent et non innerText : le mot « ancienne date » est masqué à l'œil (classe .cache), innerText le met sur une autre ligne.
       const barrees = (await page.locator('.fiche .sorties s').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim());
-      if (!barrees.includes('ancienne date 5/6')) signaler(`${taille} ${theme} · Fiche · report`, `« ancienne date 5/6 » absent de .fiche .sorties s (trouvé : ${barrees.join(', ') || 'rien'})`, []);
+      if (!barrees.includes('ancienne date 05/06')) signaler(`${taille} ${theme} · Fiche · report`, `« ancienne date 05/06 » absent de .fiche .sorties s (trouvé : ${barrees.join(', ') || 'rien'})`, []);
       await fermerTout(); }],
     ['À venir · console', async () => { await mode('Console')(); const proposes = await nomsAffichage();
       if (proposes.join('|') !== 'Liste|Grille 2|Grille 3|Console') signaler(`${taille} ${theme} · affichage`, `boutons proposés : ${proposes.join(', ')} (attendus : Liste, Grille 2, Grille 3, Console)`, []); }],
@@ -753,6 +753,10 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       if ((await carte.count()) !== 1) { signaler(ou, `${await carte.count()} carte(s) « Précommandé » dans Sorties (attendu : une)`, []); return; }
       const etat = () => page.evaluate(() => ({ coche: document.querySelector('#panneau-sorties [role=switch]')?.getAttribute('aria-checked'), puces: document.querySelectorAll('.fiche__tete .puce-pre').length,
         haut: Math.round(document.querySelector('#panneau-sorties [role=switch]')?.getBoundingClientRect().height || 0), enregistre: (JSON.parse(localStorage.getItem('gt_v1') || '[]').find((j) => j.titre === 'Alpha Quest') || {}).precommande === true }));
+      // La carte doit être atteignable : une fois amenée à l'écran, rien d'autre ne la recouvre (à 200 % l'en-tête de la fiche prenait tout l'écran et les onglets passaient dessus).
+      await carte.scrollIntoViewIfNeeded();
+      const recouverte = await page.evaluate(() => { const e = document.querySelector('#panneau-sorties [role=switch]'); const r = e.getBoundingClientRect(); const d = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 1)); return d && !e.contains(d) ? `${d.tagName.toLowerCase()}.${String(d.className).split(' ')[0]}` : ''; });
+      if (recouverte) signaler(ou, `la carte « Précommandé » est recouverte par ${recouverte} une fois amenée à l'écran`, []);
       const avant = await etat();
       if (avant.coche !== 'true' || avant.puces !== 1 || !avant.enregistre) signaler(ou, `au départ : carte ${avant.coche}, ${avant.puces} puce(s) dans l'en-tête, enregistré ${avant.enregistre} (attendu : true, 1, true)`, []);
       if (avant.haut < 48) signaler(ou, `carte « Précommandé » de ${avant.haut} px de haut (au moins 48 px attendus)`, []);
@@ -876,13 +880,13 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await page.route(IGDB_JEUX, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([igdbAlpha('2027-07-15')]) }));
       await page.getByRole('button', { name: /^Actualiser les dates/ }).click();
       await attendreMessage('Dates mises à jour : 1 report.');
-      await attendreMessage('Alpha Quest : 2/6 → 15/7');
+      await attendreMessage('Alpha Quest : 02/06 → 15/07');
     }],
     ['Actualiser · fiche reportée', async () => {
       await page.getByRole('button', { name: 'OK', exact: true }).click();
       await page.locator('.jeux').getByRole('button', { name: /Alpha Quest/ }).first().click();
       // Le report est dans l'en-tête de la fiche : visible dès l'ouverture, quel que soit l'onglet (la fiche s'ouvre sur « À propos »).
-      try { await page.locator('.fiche .bandeau-report', { hasText: '2/6 → 15/7' }).waitFor({ timeout: 4000 }); } catch { signaler(`${taille} ${theme} · actualiser`, 'le bandeau de la fiche ne dit pas « 2/6 → 15/7 »', []); }
+      try { await page.locator('.fiche .bandeau-report', { hasText: '02/06 → 15/07' }).waitFor({ timeout: 4000 }); } catch { signaler(`${taille} ${theme} · actualiser`, 'le bandeau de la fiche ne dit pas « 02/06 → 15/07 »', []); }
     }],
     ['Actualiser · jeu figé', async () => {
       await fermerTout();
@@ -898,7 +902,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     }],
     ['Actualiser · dates reprises', async () => {
       await page.getByRole('button', { name: "Reprendre les dates d'IGDB" }).click();
-      try { await page.locator('.fiche .bandeau-report', { hasText: '2/6 → 15/7' }).waitFor({ timeout: 4000 }); } catch { signaler(`${taille} ${theme} · actualiser`, 'après « Reprendre », le bandeau de la fiche ne montre pas le report', []); }
+      try { await page.locator('.fiche .bandeau-report', { hasText: '02/06 → 15/07' }).waitFor({ timeout: 4000 }); } catch { signaler(`${taille} ${theme} · actualiser`, 'après « Reprendre », le bandeau de la fiche ne montre pas le report', []); }
       await page.unroute(IGDB_JEUX);
       await fermerTout();
       await page.evaluate(([l]) => localStorage.setItem('gt_v1', JSON.stringify(l)), [LISTE]);
@@ -913,7 +917,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await exigerTextes('Sortis · liste', '.ligne-jeu__jalon', ['SORTI']);
       await exigerAucun('Sortis · liste', '.ligne-jeu .compteur');
       await jaquetteDeLigne('Sortis · liste');
-      await exigerAuMoins('Sortis · liste', '.ligne-jeu .dim:has-text("10/5 · il y a 22 j")');
+      await exigerAuMoins('Sortis · liste', '.ligne-jeu .dim:has-text("10/05 · il y a 22 j")');
     }],
     ['Réglages', vue('Réglages')],
     // En-tête identique sur les trois écrans (audit de design du 15/12/2026, point 6) : « Actualiser » partout, « Ajouter un jeu » seulement sur « À venir ».

@@ -159,23 +159,23 @@ test('jalon : tient les nuits de changement d\'heure (jours civils, pas millisec
   for (const mauvais of [null, undefined, '', '2027-02-30', 'demain', 20270128]) assert.equal(jalon(mauvais, a('2026-12-12')), null, String(mauvais));
 });
 
-test('dateNumerique : jour/mois sans zéro de tête, l\'année sur deux chiffres seulement si ce n\'est pas l\'année en cours à Paris', () => {
+test('dateNumerique : jour et mois sur deux chiffres (zéro de tête), l\'année sur deux chiffres seulement si ce n\'est pas l\'année en cours à Paris', () => {
   assert.equal(dateNumerique('2026-12-16', a('2026-12-12')), '16/12');
-  assert.equal(dateNumerique('2026-12-04', a('2026-12-12')), '4/12');
-  assert.equal(dateNumerique('2026-01-05', a('2026-12-12')), '5/1');
-  assert.equal(dateNumerique('2027-01-28', a('2026-12-12')), '28/1/27');
-  assert.equal(dateNumerique('2027-06-01', a('2026-12-12')), '1/6/27', 'le premier du mois : « 1/6 », pas « 1er »');
-  assert.equal(dateNumerique('2105-03-09', a('2026-12-12')), '9/3/05', 'l\'année garde ses deux chiffres, même avec un zéro');
+  assert.equal(dateNumerique('2026-12-04', a('2026-12-12')), '04/12');
+  assert.equal(dateNumerique('2026-01-05', a('2026-12-12')), '05/01');
+  assert.equal(dateNumerique('2027-01-28', a('2026-12-12')), '28/01/27');
+  assert.equal(dateNumerique('2027-06-01', a('2026-12-12')), '01/06/27', 'le premier du mois : « 01/06 », pas « 1er »');
+  assert.equal(dateNumerique('2105-03-09', a('2026-12-12')), '09/03/05', 'l\'année garde ses deux chiffres, même avec un zéro');
   // Minuit du nouvel an : à Paris on est déjà en 2027 alors qu'en UTC il est encore le 31/12/2026, c'est Paris qui compte.
-  assert.equal(dateNumerique('2027-01-05', a('2027-01-01', 0, 30)), '5/1');
-  assert.equal(dateNumerique('2027-01-05', a('2026-12-31', 23, 30)), '5/1/27');
+  assert.equal(dateNumerique('2027-01-05', a('2027-01-01', 0, 30)), '05/01');
+  assert.equal(dateNumerique('2027-01-05', a('2026-12-31', 23, 30)), '05/01/27');
   for (const mauvais of [null, undefined, '', '2027-02-30', 'demain', 20270128]) assert.equal(dateNumerique(mauvais, a('2026-12-12')), null, String(mauvais));
 });
 
 test('libelleDate : numérique pour un jour exact, texte pour une date vague ou TBD', () => {
   const m = a('2026-12-12');
   assert.equal(libelleDate({ date: '2026-12-16', precision: 'jour' }, m), '16/12');
-  assert.equal(libelleDate({ date: '2027-03-05', precision: 'jour' }, m), '5/3/27');
+  assert.equal(libelleDate({ date: '2027-03-05', precision: 'jour' }, m), '05/03/27');
   assert.equal(libelleDate({ date: '2027-03-01', precision: 'mois' }, m), 'Mars 2027');
   assert.equal(libelleDate({ date: '2027-04-01', precision: 'trimestre' }, m), 'T2 2027');
   assert.equal(libelleDate({ date: '2028-01-01', precision: 'annee' }, m), '2028');

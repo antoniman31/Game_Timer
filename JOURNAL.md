@@ -768,3 +768,13 @@ Demandé par Antoni : dire sur la fiche qu'on a précommandé un jeu, et que ça
 - Grille : l'icône était d'abord en haut à droite et recouvrait les pastilles de console (mesuré à 360 px et en grille 3) ; elle est en bas, au-dessus du bandeau de date, et disparaît sous 80 px de jaquette (zoom 200 %). Son nom est dit dans le nom accessible de la carte.
 - `scripts/verif-ui.mjs` : marques présentes sur les jeux précommandés et seulement eux, nom accessible, tailles, contraste du glyphe (3:1), pas de recouvrement, puce du héros dans sa carte, carte de la fiche (48 px, coche, enregistrement). Étapes vues échouer d'abord, y compris le recouvrement de la première version de la grille.
 - Tests : `liste.test.mjs` (3), `sauvegarde.test.mjs` (1), `worker/test.mjs` (1), vus échouer sur l'ancien code.
+
+### Zéros de tête dans les dates — 23/12/2026
+
+Demandé par Antoni : « Rajouter les zéros aux dates ». `dateNumerique` écrit jour et mois sur deux chiffres (« 02/06 », « 28/01/27 ») partout où elle sert : lignes, grille, fiche, bandeau de report, « Dernière sauvegarde le 03/12 ». Les messages Discord et la feuille d'éphéméride ne changent pas.
+
+Le zéro élargit les textes, et trois endroits qui tenaient de justesse ont cédé à la mesure (`verif:ui`) :
+- barre du héros à 206 px : « Sorti le 01/06 » dépassait ; la puce peut maintenant rétrécir et passer à la ligne.
+- grille à texte 200 % : l'icône « précommandé » recouvrait les pastilles (17 px libres pour 28) ; elle disparaît sous 6 rem de jaquette (le seuil suit le zoom, avant 80 px fixes) ; son nom reste dans celui de la carte.
+- fiche à texte 200 % sur un téléphone : en-tête d'un jeu figé et précommandé plus haut que l'écran, panneau inatteignable (« Reprendre les dates » sous les onglets) ; le panneau garde au moins 10 rem (40 % de l'écran au plus) et c'est tout le contenu qui défile quand l'en-tête en laisse moins. Ce dernier cas tenait déjà de justesse avant ce lot ; le contrôle de la carte « Précommandé » vérifie qu'elle n'est pas recouverte.
+- Tests : `dates.test.mjs`, `actualiser.test.mjs`, `sauvegarde.test.mjs` adaptés et vus échouer sur l'ancien code.
