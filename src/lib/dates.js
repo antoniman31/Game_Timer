@@ -94,14 +94,14 @@ export function texteDate(sortie) {
   }
 }
 
-// Date écrite en chiffres sur tout le site, sans zéro de tête : « 4/12 », « 28/1/27 ». L'année (deux chiffres) n'apparaît que si ce
+// Date écrite en chiffres sur tout le site, jour et mois sur deux chiffres (même largeur d'une ligne à l'autre, dates alignées) : « 04/12 », « 28/01/27 ». L'année (deux chiffres) n'apparaît que si ce
 // n'est pas l'année en cours à Paris. Les parties se lisent dans la chaîne ISO, jamais via un instant UTC. null pour une entrée
 // invalide. Les messages Discord n'utilisent pas cette fonction : ils gardent `texteDate`, dates écrites en toutes lettres.
 export function dateNumerique(iso, maintenantMs = Date.now()) {
   if (!jourValide(iso)) return null;
   const { a, m, j } = civil(iso);
   const annee = a === partiesParis(maintenantMs).an ? '' : `/${String(a % 100).padStart(2, '0')}`;
-  return `${j}/${m}${annee}`;
+  return `${String(j).padStart(2, '0')}/${String(m).padStart(2, '0')}${annee}`;
 }
 
 const JOURS_COURT = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];

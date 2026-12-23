@@ -110,7 +110,7 @@ test('rappel : jamais sauvegardé, récent, trop ancien, liste vide', () => {
   const maintenant = Date.parse('2026-12-10T08:00:00Z');
   assert.deepEqual(etatSauvegarde({ derniere: '', nbJeux: 3, maintenantMs: maintenant }).avertir, true);
   assert.match(etatSauvegarde({ derniere: '', nbJeux: 3, maintenantMs: maintenant }).texte, /Jamais sauvegardé/);
-  assert.deepEqual(etatSauvegarde({ derniere: '2026-12-03', nbJeux: 3, maintenantMs: maintenant }), { texte: 'Dernière sauvegarde le 3/12.', avertir: false });
+  assert.deepEqual(etatSauvegarde({ derniere: '2026-12-03', nbJeux: 3, maintenantMs: maintenant }), { texte: 'Dernière sauvegarde le 03/12.', avertir: false });
   assert.equal(etatSauvegarde({ derniere: '2025-12-30', nbJeux: 3, maintenantMs: maintenant }).texte.startsWith('Dernière sauvegarde le 30/12/25, il y a '), true, 'une autre année garde son année sur deux chiffres');
   assert.equal(etatSauvegarde({ derniere: '2026-11-10', nbJeux: 3, maintenantMs: maintenant }).avertir, false, `exactement ${RAPPEL_JOURS} jours : pas encore d'avertissement`);
   const vieux = etatSauvegarde({ derniere: '2026-11-09', nbJeux: 3, maintenantMs: maintenant });
@@ -122,7 +122,7 @@ test('rappel : le décompte se fait en jours civils de Paris, sans décalage au 
   // Passage à l'heure d'été le 28/03/2027 (la journée n'a que 23 h). Du 26/02 au 28/03 : 30 jours civils, au 29/03 : 31.
   const derniere = '2027-02-26';
   const avant = etatSauvegarde({ derniere, nbJeux: 1, maintenantMs: Date.parse('2027-03-28T21:30:00Z') }); // 23 h 30 à Paris le 28/03
-  assert.equal(avant.avertir, false); assert.equal(avant.texte, 'Dernière sauvegarde le 26/2.');
+  assert.equal(avant.avertir, false); assert.equal(avant.texte, 'Dernière sauvegarde le 26/02.');
   const apres = etatSauvegarde({ derniere, nbJeux: 1, maintenantMs: Date.parse('2027-03-28T22:30:00Z') }); // 0 h 30 à Paris le 29/03
   assert.equal(apres.avertir, true); assert.match(apres.texte, /il y a 31 jours/);
 });

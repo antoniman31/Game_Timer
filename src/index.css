@@ -325,6 +325,11 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 }
 .fiche__panneau { display: grid; gap: var(--e-3); align-content: start; min-height: 0; overflow-y: auto; }
 .fiche__panneau[hidden] { display: none; }
+/* Le panneau garde au moins 10 rem de haut (au plus 40 % de l'écran) ; si l'en-tête et les onglets en laissent moins, c'est tout le contenu de la fiche qui
+   défile. Sans ça, à texte 200 % sur un téléphone, un en-tête de jeu figé et précommandé prenait tout l'écran : le panneau, sans place, n'était plus
+   atteignable (« Reprendre les dates » passait sous les onglets à 412 px). Un panneau plus court que ça n'existe pas : le plus court fait plus de 10 rem. */
+.fiche__contenu { overflow-y: auto; }
+.fiche__panneau { min-height: min(10rem, 40dvh); }
 .fiche__description--coupee { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .image-grande[open] { display: grid; place-items: center; inset: 0; width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: var(--e-4); background: transparent; border: 0; }
 .image-grande::backdrop { background: var(--voile-plein); }
@@ -430,13 +435,14 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 /* Grille : en haut à droite de la jaquette, les pastilles de console étant à gauche. */
 .grille__signe { position: absolute; top: var(--e-1); right: var(--e-1); }
 /* Grille : bas de la jaquette, l'icône « précommandé » au-dessus du bandeau de date (en haut, à droite, elle recouvrait les pastilles de
-   console : mesuré à 360 px et en grille 3). Le bandeau, jusque-là collé en bas par lui-même, y est rangé avec elle. Sous 80 px de jaquette (zoom 200 %)
-   l'icône disparaît : 28 px y mangeraient la moitié de l'image, et « précommandé » reste dans le nom accessible de la carte. */
+   console : mesuré à 360 px et en grille 3). Le bandeau, jusque-là collé en bas par lui-même, y est rangé avec elle. Sous 6 rem de jaquette (96 px
+   à 100 %, 192 px à texte 200 % : le seuil suit le zoom) l'icône disparaît : à 200 % deux rangées de pastilles et un bandeau de 90 px ne lui laissent
+   plus la place (mesuré : 17 px libres pour 28), et « précommandé » reste dans le nom accessible de la carte. */
 .grille__jaquette { container-type: inline-size; }
 .grille__bas { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: stretch; }
 .grille__bas .grille__bandeau { position: static; }
 .grille__bas .pre-rond { align-self: flex-end; width: 28px; height: 28px; margin: 0 var(--e-1) var(--e-1) 0; }
-@container (max-width: 80px) { .grille__bas .pre-rond { display: none; } }
+@container (max-width: 6rem) { .grille__bas .pre-rond { display: none; } }
 /* Bandeau de la fiche : le titre dit tout (« Reporté de 43 jours »), le détail donne les dates, la console et le jour du constat. */
 .bandeau-report { --signe: var(--report); --signe-fond: var(--report-fond); display: grid; gap: var(--e-1); padding: var(--e-2) var(--e-3); text-align: left; color: var(--signe); background: var(--signe-fond); border: 1px solid var(--signe); border-radius: var(--r-m); }
 .bandeau-report--avance { --signe: var(--avance); --signe-fond: var(--avance-fond); }
@@ -529,7 +535,10 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .barre-heros > .barre-heros__fond { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(4px); transform: scale(1.4); }
 .barre-heros__mini { flex: none; width: 36px; aspect-ratio: 264 / 374; border-radius: var(--r-s); object-fit: cover; box-shadow: 0 4px 12px var(--ombre-forte); }
 .barre-heros__titre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: var(--e-2) var(--e-3); font-size: 0.9375rem; background: var(--accent-conteneur); color: var(--sur-accent-conteneur); border-radius: var(--r-l); }
-.barre-heros__puce { flex: none; margin-left: auto; padding: var(--e-1) var(--e-3); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-l); }
+/* La puce peut rétrécir et passer à la ligne : « Sorti le 01/06 » (zéros de tête, 15/12 → 23/12) débordait de la barre à 206 px. */
+.barre-heros__puce { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; text-align: right; margin-left: auto; padding: var(--e-1) var(--e-3); background: var(--elevated); border: 1px solid var(--line); border-radius: var(--r-l); }
+/* Le compte à rebours d'une carte ne se coupe jamais ; dans cette puce étroite, « Sorti le 01/06 » passe à la ligne plutôt que de sortir de la barre. */
+.barre-heros__puce .compteur { white-space: normal; }
 /* Texte à 200 % ou zoom 200 % : le titre ne garderait qu'une lettre devant les points de suspension. Mieux vaut le compteur seul
    (le titre reste dans le nom accessible du bouton et dans le héros juste au-dessus). Requête de conteneur plutôt que de média :
    le rem d'une requête de média ignore la taille de texte posée sur la page, celui d'une requête de conteneur la suit.

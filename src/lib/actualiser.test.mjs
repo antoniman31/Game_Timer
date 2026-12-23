@@ -122,7 +122,7 @@ test('le résumé dit ce qui a changé, avec le détail des trois premiers', () 
   const r = fusionnerDates(avant, frais(jeu(1, 'Tomb Raider', [s('PC', '2027-03-05')]), jeu(2, 'B', [s('PC', '2027-04-02')]), jeu(3, 'C', [s('PC', '2027-07-01')])), OPT);
   const lignes = resumeMaj(r, MAINTENANT);
   assert.equal(lignes[0], 'Dates mises à jour : 1 report, 1 avance.');
-  assert.ok(lignes.includes('Tomb Raider : 12/2/27 → 5/3/27'));
+  assert.ok(lignes.includes('Tomb Raider : 12/02/27 → 05/03/27'));
   assert.ok(lignes.some((l) => /1 jeu figé : autre date chez IGDB, voir la fiche/.test(l)));
   assert.deepEqual(resumeMaj({ compte: { report: 0, avance: 0, vague: 0, precisee: 0, autre: 0 }, details: [], verrouilles: 0, relus: 3 }), ['Dates à jour : 3 jeux relus.']);
   assert.deepEqual(resumeMaj({ compte: { report: 0, avance: 0, vague: 0, precisee: 0, autre: 0 }, details: [], verrouilles: 0, relus: 1 }), ['Dates à jour : 1 jeu relu.']);
@@ -131,13 +131,13 @@ test('le résumé dit ce qui a changé, avec le détail des trois premiers', () 
 test('la fiche dit le dernier changement de date, tant qu\'il décrit la date actuelle', () => {
   const r = fusionnerDates([jeu(1, 'A', [s('PC', '2027-02-12')])], frais(jeu(1, 'A', [s('PC', '2027-03-05')])), OPT);
   const j = r.jeux[0];
-  assert.deepEqual(detailReport(j, MAINTENANT), { sorte: 'report', titre: 'Reporté de 21 jours', detail: '12/2/27 → 5/3/27 (PC), constaté le 14/12' });
+  assert.deepEqual(detailReport(j, MAINTENANT), { sorte: 'report', titre: 'Reporté de 21 jours', detail: '12/02/27 → 05/03/27 (PC), constaté le 14/12' });
   assert.equal(detailReport({ ...j, sorties: [s('PC', '2027-04-01')] }, MAINTENANT), null); // dates corrigées à la main depuis : le report est périmé
   assert.equal(detailReport(jeu(1, 'A', [s('PC', '2027-02-12')]), MAINTENANT), null);
   const avance = fusionnerDates([jeu(1, 'A', [s('PC', '2027-03-05')])], frais(jeu(1, 'A', [s('PC', '2027-02-12')])), OPT).jeux[0];
-  assert.deepEqual(detailReport(avance, MAINTENANT), { sorte: 'avance', titre: 'Avancé de 21 jours', detail: '5/3/27 → 12/2/27 (PC), constaté le 14/12' });
+  assert.deepEqual(detailReport(avance, MAINTENANT), { sorte: 'avance', titre: 'Avancé de 21 jours', detail: '05/03/27 → 12/02/27 (PC), constaté le 14/12' });
   const vague = fusionnerDates([jeu(1, 'A', [s('PC', '2027-03-05')])], frais(jeu(1, 'A', [s('PC', '2027-03-01', 'mois')])), OPT).jeux[0];
-  assert.deepEqual(detailReport(vague, MAINTENANT), { sorte: 'vague', titre: 'Date redevenue vague', detail: 'Mars 2027 · elle était le 5/3/27 (PC), constaté le 14/12' });
+  assert.deepEqual(detailReport(vague, MAINTENANT), { sorte: 'vague', titre: 'Date redevenue vague', detail: 'Mars 2027 · elle était le 05/03/27 (PC), constaté le 14/12' });
   const unJour = fusionnerDates([jeu(1, 'A', [s('PC', '2027-03-05')])], frais(jeu(1, 'A', [s('PC', '2027-03-06')])), OPT).jeux[0];
   assert.equal(detailReport(unJour, MAINTENANT).titre, 'Reporté de 1 jour');
 });
@@ -169,12 +169,12 @@ test('le signe quitte les cartes 30 jours après le constat, jamais la fiche', (
   assert.ok(detailReport(j, Date.parse('2027-02-01T10:00:00Z')));
 });
 
-test('jourCourtParis : jour/mois de Paris sans zéro de tête, l\'année seulement si ce n\'est pas l\'année en cours', () => {
-  assert.equal(jourCourtParis(Date.parse('2026-12-04T10:00:00Z'), MAINTENANT), '4/12');
+test('jourCourtParis : jour/mois de Paris sur deux chiffres, l\'année seulement si ce n\'est pas l\'année en cours', () => {
+  assert.equal(jourCourtParis(Date.parse('2026-12-04T10:00:00Z'), MAINTENANT), '04/12');
   assert.equal(jourCourtParis(Date.parse('2025-12-30T10:00:00Z'), MAINTENANT), '30/12/25');
   // 23 h 30 à Paris le 28/03/2027 : c'est encore le 28, même si l'UTC est déjà passé minuit ailleurs ; et à 0 h 30 le 29, le 29.
-  assert.equal(jourCourtParis(Date.parse('2027-03-28T21:30:00Z'), Date.parse('2027-04-01T10:00:00Z')), '28/3');
-  assert.equal(jourCourtParis(Date.parse('2027-03-28T22:30:00Z'), Date.parse('2027-04-01T10:00:00Z')), '29/3');
-  // Minuit du nouvel an : à 0 h 30 à Paris le 1er janvier c'est déjà « 1/1 » alors que l'UTC est encore le 31/12.
-  assert.equal(jourCourtParis(Date.parse('2026-12-31T23:30:00Z'), Date.parse('2027-01-10T10:00:00Z')), '1/1');
+  assert.equal(jourCourtParis(Date.parse('2027-03-28T21:30:00Z'), Date.parse('2027-04-01T10:00:00Z')), '28/03');
+  assert.equal(jourCourtParis(Date.parse('2027-03-28T22:30:00Z'), Date.parse('2027-04-01T10:00:00Z')), '29/03');
+  // Minuit du nouvel an : à 0 h 30 à Paris le 1er janvier c'est déjà « 01/01 » alors que l'UTC est encore le 31/12.
+  assert.equal(jourCourtParis(Date.parse('2026-12-31T23:30:00Z'), Date.parse('2027-01-10T10:00:00Z')), '01/01');
 });
