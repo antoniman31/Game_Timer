@@ -435,14 +435,14 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 /* Grille : en haut à droite de la jaquette, les pastilles de console étant à gauche. */
 .grille__signe { position: absolute; top: var(--e-1); right: var(--e-1); }
 /* Grille : bas de la jaquette, l'icône « précommandé » au-dessus du bandeau de date (en haut, à droite, elle recouvrait les pastilles de
-   console : mesuré à 360 px et en grille 3). Le bandeau, jusque-là collé en bas par lui-même, y est rangé avec elle. Sous 6 rem de jaquette (96 px
-   à 100 %, 192 px à texte 200 % : le seuil suit le zoom) l'icône disparaît : à 200 % deux rangées de pastilles et un bandeau de 90 px ne lui laissent
+   console : mesuré à 360 px et en grille 3). Le bandeau, jusque-là collé en bas par lui-même, y est rangé avec elle. Sous 5 rem de jaquette (80 px
+   à 100 %, 160 px à texte 200 % : le seuil suit le zoom ; 6 rem la cachait en grille 3 à 412 px où la jaquette fait 92 px) l'icône disparaît : à 200 % deux rangées de pastilles et un bandeau de 90 px ne lui laissent
    plus la place (mesuré : 17 px libres pour 28), et « précommandé » reste dans le nom accessible de la carte. */
 .grille__jaquette { container-type: inline-size; }
 .grille__bas { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: stretch; }
 .grille__bas .grille__bandeau { position: static; }
 .grille__bas .pre-rond { align-self: flex-end; width: 28px; height: 28px; margin: 0 var(--e-1) var(--e-1) 0; }
-@container (max-width: 6rem) { .grille__bas .pre-rond { display: none; } }
+@container (max-width: 5rem) { .grille__bas .pre-rond { display: none; } }
 /* Bandeau de la fiche : le titre dit tout (« Reporté de 43 jours »), le détail donne les dates, la console et le jour du constat. */
 .bandeau-report { --signe: var(--report); --signe-fond: var(--report-fond); display: grid; gap: var(--e-1); padding: var(--e-2) var(--e-3); text-align: left; color: var(--signe); background: var(--signe-fond); border: 1px solid var(--signe); border-radius: var(--r-m); }
 .bandeau-report--avance { --signe: var(--avance); --signe-fond: var(--avance-fond); }

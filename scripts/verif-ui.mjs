@@ -424,9 +424,10 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     const ou = `${taille} ${theme} · ${etape}`;
     const faux = m.filter((x) => x.visible && (x.pastilles || x.signe || x.bandeau)).map((x) => `${x.titre} (${x.pastilles ? 'pastilles' : x.signe ? 'signe de report' : 'bandeau'})`);
     if (faux.length) signaler(ou, `l'icône « précommandé » en recouvre une autre : ${faux.join(', ')}`, []);
-    // Masquée seulement sous 6 rem de jaquette (le seuil suit le zoom) ; au-dessus, elle doit se voir.
-    const cachee = m.filter((x) => !x.visible && x.largeur > 6 * x.rem).map((x) => `${x.titre} (${Math.round(x.largeur)} px)`);
-    if (cachee.length) signaler(ou, `icône « précommandé » masquée sur une jaquette de plus de 6 rem : ${cachee.join(', ')}`, []);
+    // Masquée seulement sous 5 rem de jaquette (le seuil suit le zoom) ; au-dessus, elle doit se voir. Mesuré : 92 px en grille 3 à 412 px (5,75 rem), 149 px
+    // en grille 2 à texte 200 % (4,66 rem, là elle recouvre les pastilles). Un seuil à 6 rem la cachait en grille 3 sur le S26 (constat d'Antoni le 24/12/2026).
+    const cachee = m.filter((x) => !x.visible && x.largeur > 5 * x.rem).map((x) => `${x.titre} (${Math.round(x.largeur)} px)`);
+    if (cachee.length) signaler(ou, `icône « précommandé » masquée sur une jaquette de plus de 5 rem : ${cachee.join(', ')}`, []);
   };
   const exigerAucun = async (etape, sel) => { const n = await page.locator(sel).count(); if (n) signaler(`${taille} ${theme} · ${etape}`, `${n} élément(s) ${sel} alors qu'il ne devrait y en avoir aucun`, []); };
   const exigerAuMoins = async (etape, sel) => { if (!(await page.locator(sel).count())) signaler(`${taille} ${theme} · ${etape}`, `aucun élément ${sel}`, []); };
