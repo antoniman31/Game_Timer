@@ -778,3 +778,10 @@ Le zéro élargit les textes, et trois endroits qui tenaient de justesse ont cé
 - grille à texte 200 % : l'icône « précommandé » recouvrait les pastilles (17 px libres pour 28) ; elle disparaît sous 6 rem de jaquette (le seuil suit le zoom, avant 80 px fixes) ; son nom reste dans celui de la carte.
 - fiche à texte 200 % sur un téléphone : en-tête d'un jeu figé et précommandé plus haut que l'écran, panneau inatteignable (« Reprendre les dates » sous les onglets) ; le panneau garde au moins 10 rem (40 % de l'écran au plus) et c'est tout le contenu qui défile quand l'en-tête en laisse moins. Ce dernier cas tenait déjà de justesse avant ce lot ; le contrôle de la carte « Précommandé » vérifie qu'elle n'est pas recouverte.
 - Tests : `dates.test.mjs`, `actualiser.test.mjs`, `sauvegarde.test.mjs` adaptés et vus échouer sur l'ancien code.
+
+### Précommandé : puce courte dans le héros — 24/12/2026
+
+Constat d'Antoni sur son S26 : dans le héros, « PRÉCOMMANDÉ » passait sous la pastille « Xbox Series » (120 px de puce contre environ 190 px de tête de carte à 412 px, pastille de 80 px). Choix d'Antoni : puce courte « PRÉCO. » sur tous les héros, icône ronde dans l'en-tête de la fiche. Le nom entier « Précommandé » reste dit au lecteur d'écran (texte masqué).
+
+- `Hero.jsx` : puce « PRÉCO. » (icône + texte abrégé en `aria-hidden`, nom entier en `.cache`). `Fiche.jsx` : le rond de la liste, `role="img"` nommé « Précommandé ».
+- `scripts/verif-ui.mjs` : la puce du héros mesure 100 px au plus (120 avant : contrôle vu échouer), son texte visible est « préco. » et son nom « Précommandé » ; avec une seule console, à 412 px et plus, elle est sur la même ligne que la pastille ; « Bravo Racing » est ajouté aux jeux précommandés de la vérification (une seule console, dans le héros). Limite connue : à 360 px, « Switch 2 » plus la puce ne tiennent pas côte à côte (mesuré), la puce passe dessous.

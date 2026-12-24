@@ -139,7 +139,7 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
           <div className="fiche__titre">
             <h2 id="t-fiche">{jeu.titre}</h2>
             {proche && <p className="fiche__compte">{libelleDate(proche, maintenant)} · <Compteur iso={proche.date} maintenant={maintenant} /></p>}
-            {jeu.precommande && <p><span className="puce-pre"><Icone nom="precommande" taille={14} />Précommandé</span></p>}
+            {jeu.precommande && <p><span className="pre-rond" role="img" aria-label="Précommandé"><Icone nom="precommande" taille={16} /></span></p>}
             {report && <div className={`bandeau-report bandeau-report--${report.sorte}`}><b>{report.titre}</b><span>{report.detail}</span></div>}
             {jeu.horsMachines && <p className="dim">Hors de tes machines</p>}
             {jeu.source === 'manuel' && <p className="dim">Ajouté à la main</p>}

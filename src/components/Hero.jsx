@@ -23,9 +23,10 @@ function Carte({ entree, maintenant, onOuvrir }) {
       <div className="jaquette">{url ? <img src={url} alt="" /> : null}</div>
       <div className="hero__texte">
         {/* La tête laisse la place de la jaquette et du bouton « 1/3 » ; le billet, dessous, prend toute la largeur de la carte. */}
+        {/* Précommandé : « PRÉCO. » (le mot entier passait sous la pastille de console, constat d'Antoni sur son S26) ; le nom entier est dit au lecteur d'écran. */}
         <div className="hero__tete">
           <button type="button" className="lien-etire hero__titre" onClick={() => onOuvrir(jeu)} aria-label={`Ouvrir la fiche de ${jeu.titre}`}>{jeu.titre}</button>
-          <span className="ligne__pastilles">{ligne.cles.map((cle) => <Pastille key={cle} cle={cle} />)}{jeu.precommande && <span className="puce-pre"><Icone nom="precommande" taille={14} />Précommandé</span>}</span>
+          <span className="ligne__pastilles">{ligne.cles.map((cle) => <Pastille key={cle} cle={cle} />)}{jeu.precommande && <span className="puce-pre"><Icone nom="precommande" taille={14} /><span aria-hidden="true">PRÉCO.</span><span className="cache">Précommandé</span></span>}</span>
           {signe && <span className="hero__signe"><span className={`signe signe--${signe.sorte}`}>{signe.libelle}</span><span className="dim">était le <s>{libelleDate(signe.de, maintenant)}</s></span></span>}
         </div>
         {/* Billet : la feuille d'éphéméride à gauche (décorative, la date complète en lettres est lue en texte masqué), le compte à rebours
