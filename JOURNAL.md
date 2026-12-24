@@ -785,3 +785,7 @@ Constat d'Antoni sur son S26 : dans le héros, « PRÉCOMMANDÉ » passait sous 
 
 - `Hero.jsx` : puce « PRÉCO. » (icône + texte abrégé en `aria-hidden`, nom entier en `.cache`). `Fiche.jsx` : le rond de la liste, `role="img"` nommé « Précommandé ».
 - `scripts/verif-ui.mjs` : la puce du héros mesure 100 px au plus (120 avant : contrôle vu échouer), son texte visible est « préco. » et son nom « Précommandé » ; avec une seule console, à 412 px et plus, elle est sur la même ligne que la pastille ; « Bravo Racing » est ajouté aux jeux précommandés de la vérification (une seule console, dans le héros). Limite connue : à 360 px, « Switch 2 » plus la puce ne tiennent pas côte à côte (mesuré), la puce passe dessous.
+
+### Précommandé : icône de nouveau visible en grille 3 — 24/12/2026
+
+Constat d'Antoni sur son S26 : pas d'icône « précommandé » en grille 3 colonnes. Cause (la mienne) : le seuil de masquage de l'icône, passé à 6 rem le 23/12 pour le texte à 200 %, cachait aussi la grille 3 à 100 % (jaquette mesurée : 92 px à 412 px, 74,7 px à 360 px, 119,5 px à 900 px ; 6 rem = 96 px), et le contrôle de `verif:ui` utilisait le même seuil, donc ne pouvait pas le voir. Seuil ramené à 5 rem (80 px à 100 %, 160 px à texte 200 %, où la jaquette de 149 px ne laisse plus la place) ; le contrôle exige maintenant l'icône au-dessus de 5 rem et a été vu échouer d'abord (3 cartes à 92 px). Limite connue : à 360 px la jaquette de la grille 3 fait 74,7 px, sous le seuil, donc pas d'icône sur un écran aussi étroit (le nom reste dit dans la carte).
