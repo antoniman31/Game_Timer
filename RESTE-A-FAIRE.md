@@ -160,3 +160,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 - [ ] **S26 (PC en jaune)** : pastille PC jaune à texte noir, liseré des jeux PC seuls, filtre PC allumé, « Mes machines », bandeau du mois du héros, en sombre et en clair (liseré plus foncé) : lisibilité et ressemblance avec l'orange du J-1 ?
 
 - [ ] **S26 (vignette précommandé teintée)** : rond et puce à la couleur de la console d'achat (jaune PC, rouge Switch 2, vert Xbox, gris sans choix), en sombre et en clair ; un jeu précommandé sous filtre n'a qu'un panier.
+
+- [ ] **S26 (interrupteur « Précommandé »)** : allumé, il a la couleur de la console d'achat (gris sans choix), en sombre et en clair.

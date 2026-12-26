@@ -107,7 +107,8 @@ const mesurer = ({ hauteur, largeur, texte, champ, ecart, contraste, barre }) =>
   const COMMANDES = 'button, a[href], input, select, textarea, [role="button"]';
 
   // Contraste : couleur du texte composée sur la pile de fonds de ses ancêtres (alpha compris), opacité héritée comprise.
-  const rgba = (c) => { const m = c.match(/[\d.]+/g).map(Number); return [m[0], m[1], m[2], m.length > 3 ? m[3] : 1]; };
+  // `color-mix` se calcule en `color(srgb r g b)`, composantes de 0 à 1 : sans la mise à l'échelle, le fond teinté se lisait presque noir.
+  const rgba = (c) => { const m = c.match(/[\d.]+/g).map(Number); const k = c.startsWith('color(') ? 255 : 1; return [m[0] * k, m[1] * k, m[2] * k, m.length > 3 ? m[3] : 1]; };
   const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const melange = (haut, bas) => { const a = haut[3]; return [haut[0] * a + bas[0] * (1 - a), haut[1] * a + bas[1] * (1 - a), haut[2] * a + bas[2] * (1 - a), 1]; };
   const fondDe = (el) => {
@@ -831,6 +832,11 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       const avant = await etat();
       if (avant.coche !== 'true' || avant.puces !== 1 || !avant.enregistre) signaler(ou, `au départ : carte ${avant.coche}, ${avant.puces} puce(s) dans l'en-tête, enregistré ${avant.enregistre} (attendu : true, 1, true)`, []);
       if (avant.haut < 48) signaler(ou, `carte « Précommandé » de ${avant.haut} px de haut (au moins 48 px attendus)`, []);
+      // Allumée, la carte prend la couleur de la console d'achat, comme les vignettes : Alpha Quest a deux consoles sans choix, donc gris neutre.
+      const teinte = () => page.evaluate(() => { const c = document.querySelector('#panneau-sorties [role=switch]'); return { bord: getComputedStyle(c).outlineColor, icone: getComputedStyle(c.querySelector('svg')).color }; });
+      const gris = theme === 'light' ? 'rgb(75, 85, 99)' : 'rgb(138, 148, 163)';
+      const t0 = await teinte();
+      if (t0.bord !== gris || t0.icone !== gris) signaler(ou, `carte « Précommandé » sans choix : contour ${t0.bord}, icône ${t0.icone} (attendu ${gris})`, []);
       await carte.click();
       const off = await etat();
       if (off.coche !== 'false' || off.puces !== 0 || off.enregistre) signaler(ou, `décochée : carte ${off.coche}, ${off.puces} puce(s), enregistré ${off.enregistre} (attendu : false, 0, false)`, []);
@@ -843,6 +849,9 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     }],
     ['Fiche · console prévue choisie', async () => { await page.getByRole('radio', { name: /^Switch 2/ }).click();
       await page.waitForSelector('.fiche__prevue:has-text("Les cartes montrent seulement la date de cette console.")');
+      const rouge = theme === 'light' ? 'rgb(228, 0, 15)' : 'rgb(233, 51, 63)';
+      const bord = await page.evaluate(() => getComputedStyle(document.querySelector('#panneau-sorties [role=switch][aria-checked=true]')).outlineColor);
+      if (bord !== rouge) signaler(`${taille} ${theme} · fiche · précommandé`, `carte « Précommandé » avec achat Switch 2 : contour ${bord} (attendu ${rouge})`, []);
       const etats = await page.getByRole('radiogroup', { name: 'Console prévue' }).getByRole('radio').evaluateAll((els) => els.map((e) => e.getAttribute('aria-checked')));
       if (etats.join() !== 'false,true,false') signaler(`${taille} ${theme} · console prévue`, `états cochés après le choix de Switch 2 : ${etats.join(', ')} (attendu : false, true, false)`, []); }],
     ['Fiche · console prévue retirée', async () => { await page.getByRole('radio', { name: 'Aucune', exact: true }).click();
