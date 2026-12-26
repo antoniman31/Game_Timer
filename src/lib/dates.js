@@ -166,6 +166,20 @@ export function repereVague(sortie) {
 }
 
 // Seule une date exacte au jour a un compte à rebours (convention du dépôt).
+// Dernier jour de la période d'une date vague (mois, trimestre, année) : « juillet 2027 » finit le 31/07/2027, « T2 2027 » le 30/06/2027.
+// Sert à ranger une date vague parmi les dates exactes sans promettre qu'elle sort avant elles. null pour un jour exact, TBD ou une date illisible.
+export function finDePeriode(sortie) {
+  if (!sortie || !jourValide(sortie.date)) return null;
+  const { a, m } = civil(sortie.date);
+  const dernierDuMois = (mois) => versISO(a, mois, new Date(Date.UTC(a, mois, 0)).getUTCDate());
+  switch (sortie.precision) {
+    case 'mois': return dernierDuMois(m);
+    case 'trimestre': return dernierDuMois(Math.ceil(m / 3) * 3);
+    case 'annee': return versISO(a, 12, 31);
+    default: return null;
+  }
+}
+
 export const aCompteARebours = (sortie) => !!sortie && sortie.precision === 'jour' && jourValide(sortie.date);
 
 // --- Date retenue pour une console ---

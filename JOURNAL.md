@@ -797,3 +797,11 @@ Constat d'Antoni sur son S26 : les jeux de « Sortis » sont mal triés (GTA VI 
 - `src/lib/reglages.js` : `lireTriSortis`/`ecrireTriSortis` et `lireFiltreSortis`/`ecrireFiltreSortis` (clés `gt_tri_sortis`, `gt_filtre_sortis`, défaut non écrit). `src/lib/sauvegarde.js` : champ `triSortis` exporté, relu, écarté s'il est invalide ; un fichier d'avant n'y touche pas.
 - `App.jsx` : chaque onglet sépare « à venir » et « sortis » avec son propre filtre ; `Filtres.jsx` propose Récents, Anciens, Titre, Ajout dans « Sortis ».
 - Tests : `tri.test.mjs`, `reglages.test.mjs`, `sauvegarde.test.mjs`, vus échouer d'abord. `scripts/verif-ui.mjs` : « Lima Récent » (sorti le 25/05, après « Hotel » dans l'ordre des titres) et l'étape « Sortis · tri » (ordre par défaut, quatre choix, Anciens, Titre, retour ; « À venir » garde ses trois choix), vue échouer sur l'ancien code.
+
+### À venir : les dates vagues à la fin de leur période — 26/12/2026
+
+Constat d'Antoni (« les dates vagues sont mal placées ») : toutes les dates vagues (mois, trimestre, année) tombaient après toutes les dates exactes, dans « Date à préciser », même « mars 2027 » quand une date exacte tombait en 2028. Arbitrage : à la fin de leur période, parce que « quelque part en mars » ne promet pas de sortir avant le 5 mars.
+- `src/lib/dates.js` : `finDePeriode` (31/07 pour « juillet 2027 », 30/06 pour « T2 2027 », 31/12 pour une année ; février bissextile compris ; null pour un jour exact, TBD ou date illisible).
+- `src/lib/tri.js` : `rangProche` devient `[groupe, clé, précision, date]` ; une date vague à venir se range avec les dates exactes (clé `AAAA-MM-JJ|n`, n = 0 jour, 1 mois, 2 trimestre, 3 année, le plus précis d'abord à fin égale) ; une période finie passe dans le groupe 1 avec les dates à préciser ; un jeu avec une date exacte à venir garde sa date exacte.
+- `src/lib/periodes.js` : un mois vague va dans son mois, un trimestre (« T4 2027 ») et une année (« 2028 ») ont leur repère propre.
+- Tests vus échouer d'abord (`dates`, `tri`, `periodes`). `scripts/verif-ui.mjs` : les repères de « À venir » attendent Septembre 2027, T4 2027, 2028 puis Date à préciser (Golf Unknown seul), vus échouer sur l'ancien code.
