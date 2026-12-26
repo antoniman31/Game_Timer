@@ -805,3 +805,11 @@ Constat d'Antoni (« les dates vagues sont mal placées ») : toutes les dates v
 - `src/lib/tri.js` : `rangProche` devient `[groupe, clé, précision, date]` ; une date vague à venir se range avec les dates exactes (clé `AAAA-MM-JJ|n`, n = 0 jour, 1 mois, 2 trimestre, 3 année, le plus précis d'abord à fin égale) ; une période finie passe dans le groupe 1 avec les dates à préciser ; un jeu avec une date exacte à venir garde sa date exacte.
 - `src/lib/periodes.js` : un mois vague va dans son mois, un trimestre (« T4 2027 ») et une année (« 2028 ») ont leur repère propre.
 - Tests vus échouer d'abord (`dates`, `tri`, `periodes`). `scripts/verif-ui.mjs` : les repères de « À venir » attendent Septembre 2027, T4 2027, 2028 puis Date à préciser (Golf Unknown seul), vus échouer sur l'ancien code.
+
+### Segments sans coche, tri de Sortis sur deux lignes quand c'est étroit — 26/12/2026
+
+Constat d'Antoni sur son S26 : « Récents » se coupait en « Récent / s » dans la feuille Filtres de Sortis (quatre segments d'environ 94 px, coche de 20 px comprise). Antoni a choisi de retirer la coche des segments (« Supprime les coches partout ») : je l'avais signalé comme un recul sur le repère non coloré ; le choix reste marqué par le fond d'accent, le gras et `aria-checked`.
+- `Segments.jsx` : plus de coche (thème, région, tri) ; un groupe de quatre libellés en toutes lettres prend la classe `segments--quatre`.
+- `index.css` : `.filtres` devient un conteneur ; sous 19 rem de large (206 px, texte à 200 %), `segments--quatre` passe en deux lignes de deux, pour qu'un mot ne se coupe jamais.
+- `scripts/verif-ui.mjs` : aucun mot du tri de Sortis ne tient sur deux lignes, à toutes les tailles ; vu échouer d'abord (412 et 360 px), puis encore à 206 px et texte 200 % avant la grille de repli.
+- Pas touché : les coches des cartes à cocher (« Mes machines », « Précommandé »), qui sont l'état d'un interrupteur, pas un choix exclusif.

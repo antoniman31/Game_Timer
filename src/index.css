@@ -254,7 +254,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .ligne__pastilles { display: inline-flex; flex-wrap: wrap; gap: var(--e-1); }
 
 /* Filtres et annulation. */
-.filtres { display: grid; gap: var(--e-2); margin-bottom: var(--e-3); }
+.filtres { display: grid; gap: var(--e-2); margin-bottom: var(--e-3); container-type: inline-size; }
 .bouton--console[aria-pressed='true'] { background: var(--console); border-color: var(--console); color: var(--sur-console); } /* la couleur de la console reste pleine : c'est son identité */
 .annulation { position: sticky; bottom: calc(var(--barre-basse) + var(--e-4) + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); margin-top: var(--e-4); padding: var(--e-2) var(--e-3); background: var(--panel); border: 1px solid var(--accent); border-radius: var(--r-m); }
 .bouton:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -727,6 +727,13 @@ input[type='file'] { font-size: 1rem; }
 .segments--grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); }
 .segments--grille .segment { margin: -1px 0 0 -1px; border-top: 1px solid var(--bordure-champ); border-left: 1px solid var(--bordure-champ); }
 .segments--grille .segment:first-child { border-left: 1px solid var(--bordure-champ); }
+/* Quatre libellés en toutes lettres (tri de « Sortis ») : sur une ligne tant que la barre mesure 19 rem, sinon deux lignes de deux (206 px, texte à
+   200 %), pour qu'un mot ne se coupe jamais. La mesure est celle de la feuille Filtres (`.filtres`), en rem : elle suit la taille du texte. */
+@container (max-width: 19rem) {
+  .segments--quatre { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .segments--quatre .segment { margin: -1px 0 0 -1px; border-top: 1px solid var(--bordure-champ); border-left: 1px solid var(--bordure-champ); }
+  .segments--quatre .segment:first-child { border-left: 1px solid var(--bordure-champ); }
+}
 .segments--icones { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr)); }
 .segments--icones .segment { flex-direction: column; gap: 2px; padding: var(--e-1); margin: -1px 0 0 -1px; border-top: 1px solid var(--bordure-champ); border-left: 1px solid var(--bordure-champ); line-height: 1.2; font-size: 0.875rem; }
 .segments--icones .segment:first-child { border-left: 1px solid var(--bordure-champ); }
