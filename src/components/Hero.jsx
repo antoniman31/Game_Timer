@@ -4,11 +4,12 @@ import { Compteur, Tuiles } from './Compteur.jsx'
 import Ephemeride from './Ephemeride.jsx'
 import Icone from './Icone.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
-import { couleurDe, texteDe } from '../lib/plateformes.js'
+import { couleurDe, texteDe, styleConsole } from '../lib/plateformes.js'
 import { aujourdhuiParis, libelleDate, texteDate } from '../lib/dates.js'
 import { signeReport } from '../lib/actualiser.js'
+import { consoleAchat } from '../lib/lignes.js'
 
-function Carte({ entree, maintenant, onOuvrir }) {
+function Carte({ entree, machines, maintenant, onOuvrir }) {
   const { jeu, ligne } = entree
   const jourJ = ligne.date === aujourdhuiParis(maintenant)
   const signe = signeReport(jeu, ligne, maintenant)
@@ -27,7 +28,7 @@ function Carte({ entree, maintenant, onOuvrir }) {
         {/* Précommandé : « PRÉCO. » (le mot entier passait sous la pastille de console, constat d'Antoni sur son S26) ; le nom entier est dit au lecteur d'écran. */}
         <div className="hero__tete">
           <button type="button" className="lien-etire hero__titre" onClick={() => onOuvrir(jeu)} aria-label={`Ouvrir la fiche de ${jeu.titre}`}>{jeu.titre}</button>
-          <span className="ligne__pastilles">{ligne.cles.map((cle) => <Pastille key={cle} cle={cle} />)}{jeu.precommande && <span className="puce-pre"><Icone nom="precommande" taille={14} /><span aria-hidden="true">PRÉCO.</span><span className="cache">Précommandé</span></span>}</span>
+          <span className="ligne__pastilles">{ligne.cles.map((cle) => <Pastille key={cle} cle={cle} />)}{jeu.precommande && <span className="puce-pre" style={styleConsole(consoleAchat(jeu, machines))}><Icone nom="precommande" taille={14} /><span aria-hidden="true">PRÉCO.</span><span className="cache">Précommandé</span></span>}</span>
           {signe && <span className="hero__signe"><span className={`signe signe--${signe.sorte}`}>{signe.libelle}</span><span className="dim">était le <s>{libelleDate(signe.de, maintenant)}</s></span></span>}
         </div>
         {/* Billet : la feuille d'éphéméride à gauche (décorative, la date complète en lettres est lue en texte masqué), le compte à rebours
@@ -48,7 +49,7 @@ function Carte({ entree, maintenant, onOuvrir }) {
 // Héros : la prochaine sortie à date exacte, en grand ; on glisse de côté pour les suivantes (trois au plus, seulement celles des
 // 30 prochains jours). Il prévient `onHorsEcran` quand il quitte l'écran par le haut : l'en-tête montre alors la barre réduite.
 // La piste est un défileur natif (flèches du clavier comprises) ; le bouton « 1/3 » passe à la sortie suivante et boucle après la dernière.
-export default function Hero({ sorties, maintenant, onOuvrir, onHorsEcran }) {
+export default function Hero({ sorties, machines, maintenant, onOuvrir, onHorsEcran }) {
   const racine = useRef(null)
   const piste = useRef(null)
   const [indice, setIndice] = useState(0)
@@ -88,7 +89,7 @@ export default function Hero({ sorties, maintenant, onOuvrir, onHorsEcran }) {
   return (
     <section ref={racine} className={`hero${sorties.length > 1 ? ' hero--plusieurs' : ''}`} aria-label="Prochaines sorties">
       <ul ref={piste} className="hero__piste" tabIndex={0} onScroll={surDefilement}>
-        {sorties.map((e) => <Carte key={`${e.jeu.source}:${e.jeu.igdbId}`} entree={e} maintenant={maintenant} onOuvrir={onOuvrir} />)}
+        {sorties.map((e) => <Carte key={`${e.jeu.source}:${e.jeu.igdbId}`} entree={e} machines={machines} maintenant={maintenant} onOuvrir={onOuvrir} />)}
       </ul>
       {sorties.length > 1 && (
         <button type="button" className="hero__compteur" aria-label={`Sortie suivante : ${indice + 1}/${sorties.length}`} onClick={() => aller((indice + 1) % sorties.length)}>

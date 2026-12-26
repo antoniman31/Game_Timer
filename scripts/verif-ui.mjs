@@ -458,6 +458,10 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await fondsPaliers('À venir · liste', '.liste .ligne-jeu__jalon[class*="palier--"]');
       await marquesPre('À venir · liste', '.liste .ligne-jeu', '.ligne-jeu__titre', '.pre-rond');
       await iconesPre('À venir · liste', '.liste .ligne-jeu .pre-rond', 24);
+      // La vignette prend la couleur de la console d'achat : PC seul (jaune), Switch 2 seul (rouge), plusieurs consoles sans choix (gris neutre).
+      const attendues = theme === 'light' ? { 'Bravo Racing': '161, 124, 0', 'Delta Dungeon': '228, 0, 15', 'Alpha Quest': '75, 85, 99' } : { 'Bravo Racing': '245, 196, 0', 'Delta Dungeon': '233, 51, 63', 'Alpha Quest': '138, 148, 163' };
+      const couleurs = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.liste .ligne-jeu')].filter((l) => l.querySelector('.pre-rond')).map((l) => [(l.querySelector('.ligne-jeu__titre')?.textContent || '').trim(), getComputedStyle(l.querySelector('.pre-rond')).borderTopColor])));
+      for (const [titre, rgb] of Object.entries(attendues)) if (couleurs[titre] !== `rgb(${rgb})`) signaler(`${taille} ${theme} · À venir · liste`, `vignette « précommandé » de ${titre} : contour ${couleurs[titre] ?? 'absente'} (attendu rgb(${rgb}))`, []);
       await jaquetteDeLigne('À venir · liste');
       await jaquetteDuHero('À venir · liste');
       // Héros : une puce « Précommandé » dans la tête de la carte, près des pastilles de console, dans la carte (rien de coupé).

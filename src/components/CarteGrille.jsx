@@ -1,10 +1,11 @@
 import Pastille from './Pastille.jsx'
 import { Compteur } from './Compteur.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
-import { lignesJeu, achatAilleurs } from '../lib/lignes.js'
+import { lignesJeu, achatAilleurs, consoleAchat } from '../lib/lignes.js'
 import { aCompteARebours, aujourdhuiParis, compteur, dateNumerique, jalon, repereVague, texteDate } from '../lib/dates.js'
 import { detailReport, signeReport } from '../lib/actualiser.js'
 import Icone from './Icone.jsx'
+import { styleConsole } from '../lib/plateformes.js'
 import Achat from './Achat.jsx'
 
 // Carte de la grille : jaquette avec les pastilles de console en haut à gauche et un bandeau en bas qui dit où en est la sortie : plein
@@ -24,7 +25,8 @@ export default function CarteGrille({ jeu, machines, region, filtre, maintenant,
   const vague = proche && !exacte ? repereVague(proche) : null
   const signe = proche ? signeReport(jeu, proche, maintenant) : null
   // Les pastilles de signe, de précommande et d'achat prévu sont décoratives : elles sont dites dans le nom accessible de la carte.
-  const achat = achatAilleurs(jeu, machines, filtre)
+  // Précommandé : sa vignette prend déjà la couleur de la console d'achat, le panier d'achat prévu ferait doublon.
+  const achat = jeu.precommande ? '' : achatAilleurs(jeu, machines, filtre)
   const dit = `${jeu.precommande ? ', précommandé' : ''}${achat ? `, achat prévu sur ${achat}` : ''}${signe ? `, ${detailReport(jeu, maintenant).titre.toLowerCase()}` : ''}`
   const suite = autres > 0 ? `+${autres} console${autres > 1 ? 's' : ''}` : ''
   return (
@@ -39,7 +41,7 @@ export default function CarteGrille({ jeu, machines, region, filtre, maintenant,
             {(achat || jeu.precommande) && (
               <span className="grille__marques">
                 {achat && <Achat cle={achat} decor />}
-                {jeu.precommande && <span className="pre-rond" aria-hidden="true"><Icone nom="precommande" taille={18} /></span>}
+                {jeu.precommande && <span className="pre-rond" style={styleConsole(consoleAchat(jeu, machines))} aria-hidden="true"><Icone nom="precommande" taille={18} /></span>}
               </span>
             )}
             {repere && <span className={`grille__bandeau palier--${compteur(proche.date, maintenant).palier}`} aria-hidden="true"><b>{repere}</b><span>{dateNumerique(proche.date, maintenant)}</span></span>}

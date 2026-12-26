@@ -13,7 +13,7 @@ import { signeReport } from '../lib/actualiser.js'
 // sortie à venir (le compte à rebours exact est dans le héros et la fiche), « SORTI » en vert pour une sortie passée, languette pointillée
 // « MARS / 2027 » pour une date vague, languette hachurée « TBD » sans date. La languette est décorative (aria-hidden) : son sens est
 // aussi dans le texte de la ligne, lisible par un lecteur d'écran (date écrite, « Sorti le … », ou texte masqué `.cache` pour une date vague).
-export default function LigneJeu({ jeu, ligne, plus = 0, consoleUnique = '', achat = '', note = '', maintenant, onOuvrir }) {
+export default function LigneJeu({ jeu, ligne, plus = 0, consoleUnique = '', achat = '', teinte = '', note = '', maintenant, onOuvrir }) {
   const exacte = ligne ? aCompteARebours(ligne) : false
   const url = jaquetteDe(jeu, 'cover_big')
   const repere = exacte ? jalon(ligne.date, maintenant) : null
@@ -32,7 +32,7 @@ export default function LigneJeu({ jeu, ligne, plus = 0, consoleUnique = '', ach
         <span className="ligne-jeu__t1">
           <button type="button" className="lien-etire ligne-jeu__titre" onClick={() => onOuvrir(jeu)} aria-label={`Ouvrir la fiche de ${jeu.titre}`}>{jeu.titre}</button>
           {/* Précommandé : une icône après le titre, hors du bouton (qui garde son nom) pour que son propre nom soit lu. */}
-          {jeu.precommande && <span className="pre-rond" role="img" aria-label="Précommandé"><Icone nom="precommande" taille={16} /></span>}
+          {jeu.precommande && <span className="pre-rond" style={styleConsole(teinte)} role="img" aria-label="Précommandé"><Icone nom="precommande" taille={16} /></span>}
         </span>
         {ligne ? (
           <span className="ligne">
