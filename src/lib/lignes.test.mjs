@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lignesJeu, texteEcartees, resumerLignes, achatAilleurs } from './lignes.js';
+import { lignesJeu, texteEcartees, resumerLignes, achatAilleurs, consoleAchat } from './lignes.js';
 
 const s = (plateforme, date, precision = 'jour', region = 'europe') => ({ plateforme, date, precision, region });
 const jeu = { source: 'igdb', horsMachines: false, sorties: [s('Switch 2', '2027-03-12'), s('PC', '2027-03-12'), s('Xbox Series', '2027-04-01', 'mois', 'monde'), s('PS5', '2027-02-01')] };
@@ -86,4 +86,12 @@ test('achat ailleurs : la console prévue, seulement sous un filtre qui en dési
   assert.equal(achatAilleurs(j, MACHINES, 'PC'), '', 'le filtre est la console prévue');
   assert.equal(achatAilleurs(jeuPlusieurs, MACHINES, 'Switch 2'), '', 'pas de console prévue');
   assert.equal(achatAilleurs({ ...jeuPlusieurs, consolePrevue: 'PS5' }, MACHINES, 'Switch 2'), '', 'console prévue non cochée : ignorée comme partout');
+});
+
+test('console d\'achat (couleur de la vignette précommandé) : la console prévue, sinon la seule du jeu, sinon aucune', () => {
+  assert.equal(consoleAchat({ ...jeuPlusieurs, consolePrevue: 'PC' }, MACHINES), 'PC');
+  assert.equal(consoleAchat({ ...jeuPlusieurs, sorties: [s('PC', '2027-05-20')] }, MACHINES), 'PC');
+  assert.equal(consoleAchat(jeuPlusieurs, MACHINES), '', 'plusieurs consoles, aucune choisie : gris neutre');
+  assert.equal(consoleAchat({ ...jeuPlusieurs, consolePrevue: 'PS5' }, MACHINES), '', 'console prévue non cochée : ignorée');
+  assert.equal(consoleAchat({ ...jeuPlusieurs, sorties: [s('PS5', '2027-05-20')] }, MACHINES), '', 'aucune console cochée');
 });

@@ -48,3 +48,11 @@ export function achatAilleurs(jeu, machines, filtre) {
   const prevue = consoleRetenue(jeu, cles);
   return prevue && prevue !== filtre ? prevue : '';
 }
+
+// Console dont la vignette « précommandé » prend la couleur : la console d'achat prévue ; à défaut, la seule du jeu (pas d'ambiguïté) ;
+// sinon aucune (vignette grise : on ne devine pas un choix qui n'a pas été fait).
+export function consoleAchat(jeu, machines) {
+  let cles = [...new Set(jeu.sorties.map((s) => s.plateforme))];
+  if (!jeu.horsMachines) cles = cles.filter((c) => machines.includes(c));
+  return consoleRetenue(jeu, cles) || (cles.length === 1 ? cles[0] : '');
+}

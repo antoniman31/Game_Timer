@@ -371,7 +371,7 @@ export default function App() {
               <button type="button" className="bouton bouton--tonal" onClick={() => setInfoMaj(null)}>OK</button>
             </div>
           )}
-          {vue === 'avenir' && heros.length > 0 && <Hero sorties={heros} maintenant={maintenant} onOuvrir={setOuvert} onHorsEcran={setHeroHorsEcran} />}
+          {vue === 'avenir' && heros.length > 0 && <Hero sorties={heros} machines={machines} maintenant={maintenant} onOuvrir={setOuvert} onHorsEcran={setHeroHorsEcran} />}
 
           {/* Pas de titre visible : l'onglet du bas dit déjà où l'on est. Le nom reste pour les lecteurs d'écran. */}
           <section className="liste" aria-label={vue === 'sortis' ? 'Sortis' : 'À venir'}>

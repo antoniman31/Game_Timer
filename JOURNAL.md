@@ -849,3 +849,11 @@ Demande d'Antoni, maquette validée (jaune J1). Un jaune ne tient ni le texte bl
 - `plateformes.js` : PC `#f5c400`, texte noir, liseré sombre jaune, liseré clair `#a17c00`. `styleConsole` écrit maintenant `--sur-console` et `--console-lisere-clair` ; pastilles, filtre, fiche et bandeau du mois du héros (quand la sortie est PC seule) en profitent. Le bandeau à plusieurs consoles reste gris neutre.
 - L'or clair validé en maquette (`#a68000`) donnait 2,9:1 sur une carte cochée : assombri d'un cran à `#a17c00` (3,04:1), test à l'appui.
 - Tests vus échouer (contraste du liseré clair et du texte des pastilles) ; `verif:ui` sans constat. `CLAUDE.md` et `tasks/spec.md` à jour : le PC diverge de game-library.
+
+### Vignette « précommandé » à la couleur de la console d'achat — 26/12/2026
+
+Demande d'Antoni, maquette validée.
+- `lignes.js` : `consoleAchat` (console prévue, sinon la seule du jeu, sinon aucune → gris neutre).
+- Rond (liste, grille, fiche) et puce (héros) : contour, fond et texte dérivés de la couleur de la console (`color-mix` en CSS), teinte claire en sombre, liseré foncé en clair.
+- Sous un filtre, un jeu précommandé n'a plus le panier « achat prévu » (doublon).
+- Tests vus échouer d'abord (`lignes.test.mjs`, `verif:ui` : contour attendu par console, vu bleu sur l'ancien code) ; `verif:ui` complet sans constat.

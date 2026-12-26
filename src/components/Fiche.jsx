@@ -5,7 +5,7 @@ import Icone from './Icone.jsx'
 import ImageGrande from './ImageGrande.jsx'
 import { Compteur } from './Compteur.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
-import { lignesJeu } from '../lib/lignes.js'
+import { lignesJeu, consoleAchat } from '../lib/lignes.js'
 import { consoleRetenue, styleConsole } from '../lib/plateformes.js'
 import { prochainMessage, texteMessage } from '../lib/agenda.js'
 import { chargerJeux } from '../lib/api.js'
@@ -139,7 +139,7 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
           <div className="fiche__titre">
             <h2 id="t-fiche">{jeu.titre}</h2>
             {proche && <p className="fiche__compte">{libelleDate(proche, maintenant)} · <Compteur iso={proche.date} maintenant={maintenant} /></p>}
-            {jeu.precommande && <p><span className="pre-rond" role="img" aria-label="Précommandé"><Icone nom="precommande" taille={16} /></span></p>}
+            {jeu.precommande && <p><span className="pre-rond" style={styleConsole(consoleAchat(jeu, machines))} role="img" aria-label="Précommandé"><Icone nom="precommande" taille={16} /></span></p>}
             {report && <div className={`bandeau-report bandeau-report--${report.sorte}`}><b>{report.titre}</b><span>{report.detail}</span></div>}
             {jeu.horsMachines && <p className="dim">Hors de tes machines</p>}
             {jeu.source === 'manuel' && <p className="dim">Ajouté à la main</p>}

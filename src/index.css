@@ -189,6 +189,10 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .puce-pre { display: inline-flex; align-items: center; gap: var(--e-1); padding: 2px var(--e-2); border: 1px solid var(--accent); border-radius: var(--r-s); font: 800 0.75rem/1.4 var(--police-marque); letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; color: var(--sur-accent-conteneur); background: var(--accent-conteneur); }
 .pre-rond { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--accent); border-radius: var(--r-pilule); color: var(--sur-accent-conteneur); background: var(--accent-conteneur); box-shadow: 0 0 0 2px var(--panel); }
 .ligne-jeu__t1 .pre-rond { align-self: center; }
+/* La vignette prend la couleur de la console d'achat (--console…, posées par le composant ; gris neutre sans choix) : teinte claire sur fond sombre, liseré
+   foncé sur fond clair, texte mêlé à la couleur du texte du thème pour rester lisible. */
+.puce-pre, .pre-rond { --teinte: var(--console-lisere-sombre, var(--console, var(--accent))); border-color: var(--teinte); background: color-mix(in srgb, var(--teinte) 28%, var(--panel)); color: color-mix(in srgb, var(--teinte) 25%, var(--text)); }
+:root[data-theme='clair'] .puce-pre, :root[data-theme='clair'] .pre-rond { --teinte: var(--console-lisere-clair, var(--console, var(--accent))); background: color-mix(in srgb, var(--teinte) 14%, var(--panel)); color: color-mix(in srgb, var(--teinte) 55%, var(--text)); }
 /* Achat prévu sur une autre console (sous un filtre) : un panier teinté de cette console, dans le coin bas droit de la jaquette (liste et grille), sur un disque
    sombre : il ne prend aucune place dans la ligne, donc aucune hauteur. Teinte claire de la console, comme son liseré en thème sombre. */
 .achat { position: absolute; right: 2px; bottom: 2px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--r-pilule); background: var(--voile-plein); color: var(--console-lisere-sombre, var(--console, var(--dim))); }
