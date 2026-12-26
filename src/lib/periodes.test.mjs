@@ -18,7 +18,7 @@ test('mois et année en lettres', () => {
   assert.equal(moisAnnee('2027-08-31'), 'août 2027');
 });
 
-test('repères : aujourd\'hui, cette semaine (1 à 7 jours), puis un mois civil par groupe, les dates vagues à la fin', () => {
+test('repères : aujourd\'hui, cette semaine (1 à 7 jours), puis un mois civil par groupe, une date vague à la fin de son mois, les sans-date à la fin', () => {
   const jeux = [
     j(1, 'Jour J', [s('PC', '2027-06-01')]), j(2, 'Demain', [s('PC', '2027-06-02')]), j(3, 'Dans sept jours', [s('PC', '2027-06-08')]),
     j(4, 'Dans huit jours', [s('PC', '2027-06-09')]), j(5, 'Fin de mois', [s('PC', '2027-06-30')]), j(6, 'Juillet', [s('PC', '2027-07-15')]),
@@ -27,7 +27,7 @@ test('repères : aujourd\'hui, cette semaine (1 à 7 jours), puis un mois civil 
   const g = grouperParPeriode(trier(jeux, 'proche', M, maintenant), M, maintenant);
   assert.deepEqual(resume(g), [
     ["Aujourd'hui", ['Jour J']], ['Cette semaine', ['Demain', 'Dans sept jours']], ['Juin 2027', ['Dans huit jours', 'Fin de mois']],
-    ['Juillet 2027', ['Juillet']], ['Janvier 2028', ['Jan 2028']], ['Date à préciser', ['Vague', 'Sans date']],
+    ['Juillet 2027', ['Juillet']], ['Septembre 2027', ['Vague']], ['Janvier 2028', ['Jan 2028']], ['Date à préciser', ['Sans date']],
   ]);
 });
 
@@ -53,9 +53,29 @@ test('changement d\'heure d\'automne (31/10/2027) : même calcul en jours civils
 });
 
 test('la période d\'un rang : exacte (jour d\'écart), vague ou sans date', () => {
-  assert.equal(periodeDe([0, '2027-06-01'], '2027-06-01').cle, 'aujourdhui');
-  assert.equal(periodeDe([0, '2027-06-08'], '2027-06-01').cle, 'semaine');
-  assert.equal(periodeDe([0, '2027-06-09'], '2027-06-01').cle, '2027-06');
-  assert.equal(periodeDe([1, '2027-09-01'], '2027-06-01').cle, 'a-preciser');
+  assert.equal(periodeDe([0, '2027-06-01|0', 'jour', '2027-06-01'], '2027-06-01').cle, 'aujourdhui');
+  assert.equal(periodeDe([0, '2027-06-08|0', 'jour', '2027-06-08'], '2027-06-01').cle, 'semaine');
+  assert.equal(periodeDe([0, '2027-06-09|0', 'jour', '2027-06-09'], '2027-06-01').cle, '2027-06');
+  assert.equal(periodeDe([1, '2027-05-01', 'mois', '2027-05-01'], '2027-06-01').cle, 'a-preciser', 'période finie');
   assert.equal(periodeDe([2, ''], '2027-06-01').cle, 'a-preciser');
+  assert.equal(periodeDe([3, ''], '2027-06-01').cle, 'a-preciser');
+});
+
+test('dates vagues : un mois va dans son mois, un trimestre et une année ont leur propre repère, après la fin de leur période', () => {
+  const jeux = [
+    j(1, 'Exacte avril', [s('PC', '2027-04-12')]), j(2, 'Mars vague', [s('PC', '2027-03-01', 'mois')]), j(3, 'Exacte juin', [s('PC', '2027-06-30')]),
+    j(4, 'T2 vague', [s('PC', '2027-04-01', 'trimestre')]), j(5, 'T4 vague', [s('PC', '2027-10-01', 'trimestre')]), j(6, 'Exacte déc 2028', [s('PC', '2028-12-30')]),
+    j(7, 'Année 2028', [s('PC', '2028-01-01', 'annee')]), j(8, 'Sans date', [s('PC', null, 'tbd')]),
+  ];
+  const t = minuitParis('2027-03-10') + 11 * 3600000;
+  assert.deepEqual(resume(grouperParPeriode(trier(jeux, 'proche', M, t), M, t)), [
+    ['Mars 2027', ['Mars vague']], ['Avril 2027', ['Exacte avril']], ['Juin 2027', ['Exacte juin']], ['T2 2027', ['T2 vague']], ['T4 2027', ['T4 vague']],
+    ['Décembre 2028', ['Exacte déc 2028']], ['2028', ['Année 2028']], ['Date à préciser', ['Sans date']],
+  ]);
+});
+
+test('la période d\'une date vague : mois, trimestre, année', () => {
+  assert.deepEqual(periodeDe([0, '2027-09-30|1', 'mois', '2027-09-01'], '2027-06-01'), { cle: '2027-09', libelle: 'Septembre 2027' });
+  assert.deepEqual(periodeDe([0, '2027-12-31|2', 'trimestre', '2027-10-01'], '2027-06-01'), { cle: 'T4-2027', libelle: 'T4 2027' });
+  assert.deepEqual(periodeDe([0, '2028-12-31|3', 'annee', '2028-01-01'], '2027-06-01'), { cle: 'annee-2028', libelle: '2028' });
 });

@@ -16,13 +16,40 @@ const jeux = [
   j(5, 'Echo', '2027-01-05T00:00:00Z', [s('PC', null, 'tbd')]),
 ];
 
-test('sortie la plus proche : exacte, puis vague, puis TBD, puis déjà sorti', () => {
-  assert.deepEqual(trier(jeux, 'proche', M, maintenant).map((x) => x.titre), ['Bravo', 'Charlie', 'Alpha', 'Echo', 'Delta']);
+test('sortie la plus proche : une date vague se range à la fin de sa période, parmi les dates exactes ; puis TBD, puis déjà sorti', () => {
+  // Alpha : « juillet 2027 » (fin 31/07) passe après Bravo (20/06) et avant Charlie (01/09).
+  assert.deepEqual(trier(jeux, 'proche', M, maintenant).map((x) => x.titre), ['Bravo', 'Alpha', 'Charlie', 'Echo', 'Delta']);
 });
 
-test('une date vague plus proche qu\'une date exacte passe quand même après elle', () => {
-  const r = trier([j(1, 'Vague', '2027-01-01T00:00:00Z', [s('PC', '2027-06-01', 'mois')]), j(2, 'Exacte', '2027-01-01T00:00:00Z', [s('PC', '2028-01-01')])], 'proche', M, maintenant);
-  assert.deepEqual(r.map((x) => x.titre), ['Exacte', 'Vague']);
+test('une date vague se range à la fin de sa période : après une date exacte de la même période, avant une date exacte plus tardive', () => {
+  const r = trier([
+    j(1, 'Vague juin', 'a', [s('PC', '2027-06-01', 'mois')]), j(2, 'Exacte 30/06', 'a', [s('PC', '2027-06-30')]),
+    j(3, 'Exacte 02/06', 'a', [s('PC', '2027-06-02')]), j(4, 'Exacte 2028', 'a', [s('PC', '2028-01-01')]),
+  ], 'proche', M, maintenant);
+  assert.deepEqual(r.map((x) => x.titre), ['Exacte 02/06', 'Exacte 30/06', 'Vague juin', 'Exacte 2028']);
+});
+
+test('mois, trimestre et année vagues : à égalité de fin de période, le plus précis passe d\'abord ; une année passe après décembre', () => {
+  const r = trier([
+    j(1, 'Année 2027', 'a', [s('PC', '2027-01-01', 'annee')]), j(2, 'T4 2027', 'a', [s('PC', '2027-10-01', 'trimestre')]),
+    j(3, 'Décembre 2027', 'a', [s('PC', '2027-12-01', 'mois')]), j(4, 'Exacte 31/12', 'a', [s('PC', '2027-12-31')]),
+    j(5, 'T2 2027', 'a', [s('PC', '2027-04-01', 'trimestre')]), j(6, 'Exacte 2028', 'a', [s('PC', '2028-01-01')]),
+  ], 'proche', M, maintenant);
+  assert.deepEqual(r.map((x) => x.titre), ['T2 2027', 'Exacte 31/12', 'Décembre 2027', 'T4 2027', 'Année 2027', 'Exacte 2028']);
+});
+
+test('une date vague dont la période est finie (« mai 2027 » le 1/6/2027) ne passe plus devant les dates exactes : elle va avec les dates à préciser', () => {
+  const r = trier([j(1, 'Périmée', 'a', [s('PC', '2027-05-01', 'mois')]), j(2, 'Exacte', 'a', [s('PC', '2027-09-01')]), j(3, 'Sans date', 'a', [s('PC', null, 'tbd')])], 'proche', M, maintenant);
+  assert.deepEqual(r.map((x) => x.titre), ['Exacte', 'Périmée', 'Sans date']);
+});
+
+test('un jeu à date exacte à venir et à date vague garde sa date exacte ; plusieurs dates vagues : la plus proche', () => {
+  const r = trier([
+    j(1, 'Les deux', 'a', [s('PC', '2027-09-10'), s('Switch 2', '2027-07-01', 'mois')]),
+    j(2, 'Deux vagues', 'a', [s('PC', '2027-12-01', 'mois'), s('Switch 2', '2027-08-01', 'mois')]), j(3, 'Exacte août', 'a', [s('PC', '2027-08-15')]),
+  ], 'proche', M, maintenant);
+  // « Les deux » : exacte 10/09 ; « Deux vagues » : fin août, après l'exacte du 15/08.
+  assert.deepEqual(r.map((x) => x.titre), ['Exacte août', 'Deux vagues', 'Les deux']);
 });
 
 test('tri par titre (accents ignorés) et par ajout (le plus récent d\'abord)', () => {

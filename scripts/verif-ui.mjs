@@ -598,7 +598,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['À venir · repères de période', async () => {
       await mode('Liste')();
       const trouves = await page.evaluate(() => [...document.querySelectorAll('.periode h3')].map((h) => [h.firstChild.textContent.trim(), h.querySelector('b')?.textContent.trim()]));
-      const attendu = [["Aujourd'hui", '1'], ['Cette semaine', '1'], ['Juin 2027', '2'], ['Juillet 2027', '1'], ['Août 2027', '1'], ['Date à préciser', '4']]; // Juillet : India Hors Machines (PS5, 1/7), listé avec la mention « hors de tes machines »
+      const attendu = [["Aujourd'hui", '1'], ['Cette semaine', '1'], ['Juin 2027', '2'], ['Juillet 2027', '1'], ['Août 2027', '1'], ['Septembre 2027', '1'], ['T4 2027', '1'], ['2028', '1'], ['Date à préciser', '1']]; // Septembre, T4 et 2028 : les dates vagues de Delta (mois), Echo (trimestre) et Foxtrot (année) se rangent à la fin de leur période ; Juillet : India Hors Machines (PS5, 1/7), listé avec la mention « hors de tes machines »
       if (JSON.stringify(trouves) !== JSON.stringify(attendu)) signaler(`${taille} ${theme} · repères de période`, `repères ${JSON.stringify(trouves)} (attendus : ${JSON.stringify(attendu)})`, []);
       await mode('Grille 2')();
       await exigerAucun('À venir · repères de période', '.periode');

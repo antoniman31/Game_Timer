@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ajouterJours, decomposer, minuitParis, joursRestants, aujourdhuiParis, ajouterMois, moisEtJours, texteDate, aCompteARebours, dateRetenue, compteur, periodeHorloge, jourValide, jalon, dateNumerique, libelleDate, ilYa, repereVague, feuille, unites, joursEntre } from './dates.js';
+import { finDePeriode, ajouterJours, decomposer, minuitParis, joursRestants, aujourdhuiParis, ajouterMois, moisEtJours, texteDate, aCompteARebours, dateRetenue, compteur, periodeHorloge, jourValide, jalon, dateNumerique, libelleDate, ilYa, repereVague, feuille, unites, joursEntre } from './dates.js';
 
 const iso = (s) => Date.parse(s);
 
@@ -297,3 +297,13 @@ test('compteur sans secondes (grille à 3 colonnes) : mêmes paliers, jamais de 
   assert.equal(compteur(cible, avant(30000)).texte, '00 min 30 s'.replace('00 min', '0 min'), 'avec secondes : inchangé');
 });
 
+test('finDePeriode : dernier jour du mois, du trimestre ou de l\'année d\'une date vague (février bissextile compris) ; null sans période', () => {
+  assert.equal(finDePeriode({ date: '2027-03-01', precision: 'mois' }), '2027-03-31');
+  assert.equal(finDePeriode({ date: '2027-02-01', precision: 'mois' }), '2027-02-28');
+  assert.equal(finDePeriode({ date: '2028-02-01', precision: 'mois' }), '2028-02-29');
+  assert.equal(finDePeriode({ date: '2027-04-01', precision: 'trimestre' }), '2027-06-30');
+  assert.equal(finDePeriode({ date: '2027-10-01', precision: 'trimestre' }), '2027-12-31');
+  assert.equal(finDePeriode({ date: '2027-05-15', precision: 'trimestre' }), '2027-06-30', 'un milieu de trimestre se rattache à son trimestre');
+  assert.equal(finDePeriode({ date: '2028-01-01', precision: 'annee' }), '2028-12-31');
+  for (const e of [{ date: '2027-03-05', precision: 'jour' }, { date: null, precision: 'tbd' }, { date: '2027-02-30', precision: 'mois' }, { date: 'abc', precision: 'annee' }, null, undefined, {}]) assert.equal(finDePeriode(e), null, JSON.stringify(e));
+});

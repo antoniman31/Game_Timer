@@ -6,11 +6,17 @@ import { aujourdhuiParis, joursEntre, moisAnnee } from './dates.js';
 
 const capitale = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
-// Période d'un rang [groupe, date] : 0 = date exacte à venir ; 1 (date vague) et 2 (sans date) vont ensemble en fin de liste.
-// Le groupe 3 (déjà sorti) n'entre jamais dans « À venir » : s'il arrivait, il tomberait lui aussi dans « Date à préciser » plutôt que de disparaître.
+// Période d'un rang [groupe, clé, précision, date] : 0 = date à venir. Une date exacte a son repère (Aujourd'hui, Cette semaine, un mois) ; une date
+// vague de mois va dans son mois, un trimestre et une année ont leur repère propre (« T2 2027 », « 2028 »), placés après la fin de leur période par le tri.
+// Les groupes 1 (période vague finie) et 2 (sans date) vont ensemble en fin de liste. Le groupe 3 (déjà sorti) n'entre jamais dans « À venir » :
+// s'il arrivait, il tomberait lui aussi dans « Date à préciser » plutôt que de disparaître.
 export function periodeDe(rang, aujourdhui) {
-  const [groupe, date] = rang;
+  const [groupe, , precision, date] = rang;
   if (groupe !== 0) return { cle: 'a-preciser', libelle: 'Date à préciser' };
+  const an = date.slice(0, 4);
+  if (precision === 'mois') return { cle: date.slice(0, 7), libelle: capitale(moisAnnee(date)) };
+  if (precision === 'trimestre') { const t = Math.ceil(Number(date.slice(5, 7)) / 3); return { cle: `T${t}-${an}`, libelle: `T${t} ${an}` }; }
+  if (precision === 'annee') return { cle: `annee-${an}`, libelle: an };
   const n = joursEntre(aujourdhui, date);
   if (n <= 0) return { cle: 'aujourdhui', libelle: "Aujourd'hui" };
   if (n <= 7) return { cle: 'semaine', libelle: 'Cette semaine' };
