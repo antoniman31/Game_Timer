@@ -727,9 +727,9 @@ input[type='file'] { font-size: 1rem; }
 .segments--grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); }
 .segments--grille .segment { margin: -1px 0 0 -1px; border-top: 1px solid var(--bordure-champ); border-left: 1px solid var(--bordure-champ); }
 .segments--grille .segment:first-child { border-left: 1px solid var(--bordure-champ); }
-/* Quatre libellés en toutes lettres (tri de « Sortis ») : sur une ligne tant que la barre mesure 19 rem, sinon deux lignes de deux (206 px, texte à
-   200 %), pour qu'un mot ne se coupe jamais. La mesure est celle de la feuille Filtres (`.filtres`), en rem : elle suit la taille du texte. */
-@container (max-width: 19rem) {
+/* Quatre libellés en toutes lettres (tri de « Sortis ») : sur une ligne tant que la barre mesure 22 rem, sinon deux lignes de deux (360 px,
+   206 px, texte à 200 %), pour qu'un mot ne se coupe jamais : à 360 px la CI (police système différente) coupait « Récents » à 19 rem. La mesure est celle de la feuille Filtres (`.filtres`), en rem : elle suit la taille du texte. */
+@container (max-width: 22rem) {
   .segments--quatre { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .segments--quatre .segment { margin: -1px 0 0 -1px; border-top: 1px solid var(--bordure-champ); border-left: 1px solid var(--bordure-champ); }
   .segments--quatre .segment:first-child { border-left: 1px solid var(--bordure-champ); }

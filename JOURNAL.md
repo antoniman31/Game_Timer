@@ -810,6 +810,6 @@ Constat d'Antoni (« les dates vagues sont mal placées ») : toutes les dates v
 
 Constat d'Antoni sur son S26 : « Récents » se coupait en « Récent / s » dans la feuille Filtres de Sortis (quatre segments d'environ 94 px, coche de 20 px comprise). Antoni a choisi de retirer la coche des segments (« Supprime les coches partout ») : je l'avais signalé comme un recul sur le repère non coloré ; le choix reste marqué par le fond d'accent, le gras et `aria-checked`.
 - `Segments.jsx` : plus de coche (thème, région, tri) ; un groupe de quatre libellés en toutes lettres prend la classe `segments--quatre`.
-- `index.css` : `.filtres` devient un conteneur ; sous 19 rem de large (206 px, texte à 200 %), `segments--quatre` passe en deux lignes de deux, pour qu'un mot ne se coupe jamais.
+- `index.css` : `.filtres` devient un conteneur ; sous 22 rem de large (360 px, 206 px, texte à 200 % ; 19 rem coupait encore « Récents » à 360 px sur la police de la CI), `segments--quatre` passe en deux lignes de deux, pour qu'un mot ne se coupe jamais.
 - `scripts/verif-ui.mjs` : aucun mot du tri de Sortis ne tient sur deux lignes, à toutes les tailles ; vu échouer d'abord (412 et 360 px), puis encore à 206 px et texte 200 % avant la grille de repli.
 - Pas touché : les coches des cartes à cocher (« Mes machines », « Précommandé »), qui sont l'état d'un interrupteur, pas un choix exclusif.
