@@ -72,6 +72,8 @@ const LISTE = [
   jeu(6, 'Foxtrot Legacy', [s('PC', '2028-01-01', 'annee')]),
   jeu(7, 'Golf Unknown', [s('Switch 2', null, 'tbd')]),
   jeu(8, 'Hotel Released', [s('PC', '2027-05-10')]),
+  // Sorti plus tard que « Hotel » mais après lui dans l'ordre alphabétique : seul un tri par date sépare « Récents » d'un tri par titre.
+  jeu(12, 'Lima Récent', [s('PC', '2027-05-25')]),
   jeu(9, 'India Hors Machines', [s('PS5', '2027-07-01')], { horsMachines: true }),
   jeu(11, 'Kilo Jour J', [s('Switch 2', '2027-06-01')]),
   { igdbId: 10, titre: 'Juliet à la main', jaquette: '', source: 'manuel', ajouteLe: '2027-05-01T00:00:00.000Z', horsMachines: false, sorties: [s('PC', '2027-08-12')] },
@@ -925,6 +927,31 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await exigerAucun('Sortis · liste', '.ligne-jeu .compteur');
       await jaquetteDeLigne('Sortis · liste');
       await exigerAuMoins('Sortis · liste', '.ligne-jeu .dim:has-text("10/05 · il y a 22 j")');
+    }],
+    // Tri propre à « Sortis » (constat d'Antoni le 26/12/2026 : les jeux sortis étaient rangés par titre). Défaut « Récents » ; « Anciens » inverse ;
+    // « À venir » garde « Sortie proche » et son tri ne bouge pas quand on change celui de « Sortis ».
+    ['Sortis · tri', async () => {
+      await modeSortis('Liste', ['Liste', 'Grille 2', 'Grille 3'])();
+      const ou = `${taille} ${theme} · Sortis · tri`;
+      const titres = async () => (await page.locator('.ligne-jeu__titre').allInnerTexts()).map((t) => t.trim());
+      const ordre = async (attendu, quand) => { const t = (await titres()).join(' | '); if (t !== attendu.join(' | ')) signaler(ou, `${quand} : ordre « ${t} » au lieu de « ${attendu.join(' | ')} »`, []); };
+      const choisir = async (nom) => { await page.getByRole('button', { name: /^Filtres/ }).click(); await page.getByRole('radio', { name: nom }).click(); await page.keyboard.press('Escape'); };
+      await ordre(['Lima Récent', 'Hotel Released'], 'tri par défaut de Sortis (Récents)');
+      await page.getByRole('button', { name: /^Filtres/ }).click();
+      const choix = (await page.getByRole('radiogroup', { name: 'Trier par' }).getByRole('radio').allInnerTexts()).map((t) => t.trim());
+      if (choix.join() !== 'Récents,Anciens,Titre,Ajout') signaler(ou, `choix de tri de Sortis : « ${choix.join(', ')} »`, []);
+      await page.keyboard.press('Escape');
+      await choisir('Anciens');
+      await ordre(['Hotel Released', 'Lima Récent'], 'tri « Anciens »');
+      await choisir('Titre');
+      await ordre(['Hotel Released', 'Lima Récent'], 'tri « Titre »');
+      await choisir('Récents');
+      await ordre(['Lima Récent', 'Hotel Released'], 'retour à « Récents »');
+      await fermerTout(); await navBouton('À venir').click();
+      await page.getByRole('button', { name: /^Filtres/ }).click();
+      const choixAvenir = (await page.getByRole('radiogroup', { name: 'Trier par' }).getByRole('radio').allInnerTexts()).map((t) => t.trim());
+      if (choixAvenir.join() !== 'Sortie proche,Titre,Ajout') signaler(ou, `choix de tri d'À venir : « ${choixAvenir.join(', ')} »`, []);
+      await page.keyboard.press('Escape');
     }],
     ['Réglages', vue('Réglages')],
     // En-tête identique sur les trois écrans (audit de design du 15/12/2026, point 6) : « Actualiser » partout, « Ajouter un jeu » seulement sur « À venir ».

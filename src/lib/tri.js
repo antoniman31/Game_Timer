@@ -7,6 +7,19 @@ import { cleJeu } from './liste.js';
 export const TRIS = ['proche', 'titre', 'ajout'];
 export const triValide = (v) => (TRIS.includes(v) ? v : 'proche');
 
+// « Sortis » a son propre tri : une sortie « proche » n'y a pas de sens (tout est déjà sorti), l'ordre utile est celui des dates de sortie, la plus
+// récente d'abord (constat d'Antoni le 26/12/2026 : les jeux sortis étaient rangés par titre). « titre » et « ajout » sont ceux d'À venir.
+export const TRIS_SORTIS = ['recents', 'anciens', 'titre', 'ajout'];
+export const TRI_SORTIS_DEFAUT = 'recents';
+export const triSortisValide = (v) => (TRIS_SORTIS.includes(v) ? v : TRI_SORTIS_DEFAUT);
+
+// Date de sortie d'un jeu déjà sorti : la plus récente de ses consoles affichées (celle que montre la carte, `resumerLignes`) ; la console filtrée,
+// si un filtre est actif. '' quand aucune date exacte n'est lisible : le jeu passe alors en dernier dans les deux sens.
+function dateDeSortie(jeu, machines, options) {
+  const dates = lignesJeu(jeu, machines, options).filter(aCompteARebours).map((l) => l.date);
+  return dates.length ? dates.reduce((a, b) => (a > b ? a : b)) : '';
+}
+
 // Rang de tri : [groupe, date]. 0 = exacte à venir, 1 = vague, 2 = sans date, 3 = déjà sortie.
 export function rangProche(jeu, machines, maintenantMs, options) {
   const aujourdhui = aujourdhuiParis(maintenantMs);
@@ -23,6 +36,15 @@ export function trier(jeux, tri, machines, maintenantMs, options = {}) {
   const copie = [...jeux];
   if (tri === 'titre') return copie.sort((a, b) => a.titre.localeCompare(b.titre, 'fr', { sensitivity: 'base' }));
   if (tri === 'ajout') return copie.sort((a, b) => b.ajouteLe.localeCompare(a.ajouteLe));
+  if (tri === 'recents' || tri === 'anciens') {
+    const dates = new Map(copie.map((j) => [cleJeu(j), dateDeSortie(j, machines, options)]));
+    const sens = tri === 'recents' ? -1 : 1;
+    return copie.sort((a, b) => {
+      const da = dates.get(cleJeu(a)), db = dates.get(cleJeu(b));
+      if (!da !== !db) return da ? -1 : 1;
+      return sens * da.localeCompare(db) || a.titre.localeCompare(b.titre, 'fr', { sensitivity: 'base' });
+    });
+  }
   const rangs = new Map(copie.map((j) => [cleJeu(j), rangProche(j, machines, maintenantMs, options)]));
   return copie.sort((a, b) => {
     const [ga, da] = rangs.get(cleJeu(a)), [gb, db] = rangs.get(cleJeu(b));

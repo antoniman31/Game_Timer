@@ -146,3 +146,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 **Actualiser dans Réglages** (15/12/2026) : à regarder sur le S26 : le bouton est-il à la même place sur À venir, Sortis et Réglages ? Un tap dans Réglages relit-il bien les dates (par exemple après avoir saisi une clé) ?
 
 - [ ] **S26 (Précommandé)** : coche « Précommandé » dans Sorties d'une fiche ; l'icône ronde apparaît dans l'en-tête de la fiche, en liste et en grille 2 et 3 colonnes, la puce « PRÉCO. » sur le héros, à côté de la pastille de console (Xbox Series comprise) ; sombre et clair, texte agrandi.
+
+- [ ] **S26 (tri de Sortis)** : dans « Sortis », la dernière sortie est en haut (Récents) ; Filtres propose Récents, Anciens, Titre, Ajout ; régler le filtre de console dans « Sortis » ne change pas celui d'« À venir », et inversement ; le point sur « Filtres » compte bien l'écart au défaut de l'écran affiché.
