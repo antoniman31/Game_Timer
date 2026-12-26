@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cleDepuisIgdb, machinesValides, MACHINES_DEFAUT, couleurDe, lisereSombreDe, COULEUR_INCONNUE, PLATEFORMES } from './plateformes.js';
+import { cleDepuisIgdb, machinesValides, MACHINES_DEFAUT, couleurDe, lisereSombreDe, lisereClairDe, texteDe, styleConsole, COULEUR_INCONNUE, PLATEFORMES } from './plateformes.js';
 
 test('les plateformes IGDB sont reconnues par leur nom ; Switch 2 ne se confond pas avec Switch', () => {
   assert.equal(cleDepuisIgdb({ name: 'Nintendo Switch 2' }), 'Switch 2');
@@ -41,10 +41,21 @@ const [elevatedSombre, elevatedClair] = lire('--elevated');
 const [conteneurSombre, conteneurClair] = lire('--accent-conteneur');
 
 test('le liseré de chaque console se voit sur le fond des cartes en thème clair (3:1 au moins)', () => {
-  for (const p of PLATEFORMES) for (const fond of [elevatedClair, conteneurClair]) assert.ok(ratio(couleurDe(p.cle), fond) >= 3, `${p.cle} sur ${fond} : ${ratio(couleurDe(p.cle), fond).toFixed(1)}:1`);
+  for (const p of PLATEFORMES) for (const fond of [elevatedClair, conteneurClair]) assert.ok(ratio(lisereClairDe(p.cle), fond) >= 3, `${p.cle} sur ${fond} : ${ratio(lisereClairDe(p.cle), fond).toFixed(1)}:1`);
 });
 
 test('le liseré de chaque console se voit sur le fond des cartes en thème sombre (3:1 au moins)', () => {
   for (const cle of [...PLATEFORMES.map((p) => p.cle), 'Console inconnue']) for (const fond of [elevatedSombre, conteneurSombre]) assert.ok(ratio(lisereSombreDe(cle), fond) >= 3, `${cle} sur ${fond} : ${ratio(lisereSombreDe(cle), fond).toFixed(1)}:1`);
 });
 
+test('le texte de chaque pastille se lit sur son aplat (4,5:1 au moins) : blanc par défaut, noir sur le jaune du PC', () => {
+  for (const cle of [...PLATEFORMES.map((p) => p.cle), 'Console inconnue']) assert.ok(ratio(texteDe(cle), couleurDe(cle)) >= 4.5, `${cle} : ${ratio(texteDe(cle), couleurDe(cle)).toFixed(1)}:1`);
+});
+
+test('le PC est jaune d\'or (Antoni, 26/12/2026), texte noir, liseré clair plus foncé ; les autres consoles ne changent pas', () => {
+  assert.equal(couleurDe('PC'), '#f5c400');
+  assert.equal(texteDe('PC'), '#000000');
+  assert.equal(lisereClairDe('PC'), '#a17c00');
+  assert.equal(lisereClairDe('Switch 2'), couleurDe('Switch 2'));
+  assert.deepEqual(styleConsole('PC'), { '--console': '#f5c400', '--console-lisere-sombre': '#f5c400', '--console-lisere-clair': '#a17c00', '--sur-console': '#000000' });
+});

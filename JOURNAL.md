@@ -842,3 +842,10 @@ Constat d'Antoni (capture du S26) : sous le filtre Switch 2, des jeux dont l'ach
 - Grille : une rangée de marques en bas de la jaquette (achat prévu à gauche, précommandé à droite), au lieu de les empiler.
 - Quand les deux dates diffèrent, la carte montre celle du filtre ; l'autre est dans la fiche (décision d'Antoni, option D1).
 - Tests vus échouer d'abord (`lignes.test.mjs`) ; `verif:ui` : étape « Filtre Switch 2 · achat prévu ailleurs » (jeu 13), vue échouer sur l'ancien code (« Aucune sortie annoncée »), hauteur identique avec et sans repère, nom accessible, contraste ≥ 3:1.
+
+### Le PC passe en jaune d'or — 26/12/2026
+
+Demande d'Antoni, maquette validée (jaune J1). Un jaune ne tient ni le texte blanc (1,6:1) ni un trait contre un fond clair.
+- `plateformes.js` : PC `#f5c400`, texte noir, liseré sombre jaune, liseré clair `#a17c00`. `styleConsole` écrit maintenant `--sur-console` et `--console-lisere-clair` ; pastilles, filtre, fiche et bandeau du mois du héros (quand la sortie est PC seule) en profitent. Le bandeau à plusieurs consoles reste gris neutre.
+- L'or clair validé en maquette (`#a68000`) donnait 2,9:1 sur une carte cochée : assombri d'un cran à `#a17c00` (3,04:1), test à l'appui.
+- Tests vus échouer (contraste du liseré clair et du texte des pastilles) ; `verif:ui` sans constat. `CLAUDE.md` et `tasks/spec.md` à jour : le PC diverge de game-library.

@@ -1,4 +1,4 @@
-import { couleurDe } from '../lib/plateformes.js'
+import { styleConsole } from '../lib/plateformes.js'
 import Segments from './Segments.jsx'
 
 const TRIS = [['proche', 'Sortie proche'], ['titre', 'Titre'], ['ajout', 'Ajout']]
@@ -13,7 +13,7 @@ export default function Filtres({ machines, filtre, onFiltre, tri, onTri, sortis
       <Segments nom="Trier par" valeur={tri} onChoisir={onTri} options={(sortis ? TRIS_SORTIS : TRIS).map(([valeur, libelle]) => ({ valeur, libelle }))} />
       <div className="choix" role="group" aria-label="Filtrer par console">
         <button type="button" className="bouton" aria-pressed={filtre === ''} onClick={() => onFiltre('')}>Toutes</button>
-        {machines.map((cle) => <button key={cle} type="button" className="bouton bouton--console" style={{ '--console': couleurDe(cle) }} aria-pressed={filtre === cle} onClick={() => onFiltre(filtre === cle ? '' : cle)}>{cle}</button>)}
+        {machines.map((cle) => <button key={cle} type="button" className="bouton bouton--console" style={styleConsole(cle)} aria-pressed={filtre === cle} onClick={() => onFiltre(filtre === cle ? '' : cle)}>{cle}</button>)}
       </div>
     </div>
   )

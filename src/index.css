@@ -756,6 +756,8 @@ input[type='file'] { font-size: 1rem; }
 .carte-machine__coche { flex: none; display: grid; width: 22px; height: 22px; }
 /* Liseré de console en thème sombre : la variante claire (voir plateformes.js), l'aplat des pastilles étant trop sombre pour un simple trait. */
 :root:not([data-theme='clair']) .ligne-jeu, :root:not([data-theme='clair']) .carte-machine { border-left-color: var(--console-lisere-sombre, var(--console, var(--line))); }
+/* En clair, un aplat trop clair (le jaune du PC) a son propre liseré, plus foncé. */
+:root[data-theme='clair'] .ligne-jeu, :root[data-theme='clair'] .carte-machine { border-left-color: var(--console-lisere-clair, var(--console, var(--line))); }
 .carte-machine[aria-checked='true'] { background: var(--accent-conteneur); color: var(--sur-accent-conteneur); outline: 2px solid var(--accent); outline-offset: -2px; }
 .carte-machine[aria-disabled='true'] { opacity: 0.6; cursor: not-allowed; }
 @media (hover: hover) { .groupe__bouton:hover, .segment:hover, .vignette:hover, .carte-machine:hover, .onglet:hover, .carte-sortie:hover, .jaquette--bouton:hover { box-shadow: inset 0 0 0 999px var(--survol); } }
