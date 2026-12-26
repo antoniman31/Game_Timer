@@ -74,6 +74,8 @@ const LISTE = [
   jeu(8, 'Hotel Released', [s('PC', '2027-05-10')]),
   // Sorti plus tard que « Hotel » mais après lui dans l'ordre alphabétique : seul un tri par date sépare « Récents » d'un tri par titre.
   jeu(12, 'Lima Récent', [s('PC', '2027-05-25')]),
+  // Achat prévu sur la Xbox, filtré sur Switch 2 : la carte doit montrer la date Switch 2 et le repère d'achat, sans changer de hauteur (constat du 26/12/2026).
+  jeu(13, 'Mike Achat', [s('Switch 2', '2027-09-14'), s('Xbox Series', '2027-08-20')], { consolePrevue: 'Xbox Series' }),
   jeu(9, 'India Hors Machines', [s('PS5', '2027-07-01')], { horsMachines: true }),
   jeu(11, 'Kilo Jour J', [s('Switch 2', '2027-06-01')]),
   { igdbId: 10, titre: 'Juliet à la main', jaquette: '', source: 'manuel', ajouteLe: '2027-05-01T00:00:00.000Z', horsMachines: false, sorties: [s('PC', '2027-08-12')] },
@@ -598,7 +600,7 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['À venir · repères de période', async () => {
       await mode('Liste')();
       const trouves = await page.evaluate(() => [...document.querySelectorAll('.periode h3')].map((h) => [h.firstChild.textContent.trim(), h.querySelector('b')?.textContent.trim()]));
-      const attendu = [["Aujourd'hui", '1'], ['Cette semaine', '1'], ['Juin 2027', '2'], ['Juillet 2027', '1'], ['Août 2027', '1'], ['Septembre 2027', '1'], ['T4 2027', '1'], ['2028', '1'], ['Date à préciser', '1']]; // Septembre, T4 et 2028 : les dates vagues de Delta (mois), Echo (trimestre) et Foxtrot (année) se rangent à la fin de leur période ; Juillet : India Hors Machines (PS5, 1/7), listé avec la mention « hors de tes machines »
+      const attendu = [["Aujourd'hui", '1'], ['Cette semaine', '1'], ['Juin 2027', '2'], ['Juillet 2027', '1'], ['Août 2027', '2'], ['Septembre 2027', '1'], ['T4 2027', '1'], ['2028', '1'], ['Date à préciser', '1']]; // Septembre, T4 et 2028 : les dates vagues de Delta (mois), Echo (trimestre) et Foxtrot (année) se rangent à la fin de leur période ; Juillet : India Hors Machines (PS5, 1/7), listé avec la mention « hors de tes machines »
       if (JSON.stringify(trouves) !== JSON.stringify(attendu)) signaler(`${taille} ${theme} · repères de période`, `repères ${JSON.stringify(trouves)} (attendus : ${JSON.stringify(attendu)})`, []);
       await mode('Grille 2')();
       await exigerAucun('À venir · repères de période', '.periode');
@@ -634,6 +636,60 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
     ['À venir · affichages', async () => { await fermerTout(); await navBouton('À venir').click(); const proposes = await nomsAffichage();
       if (proposes.join('|') !== 'Liste|Grille 2|Grille 3') signaler(`${taille} ${theme} · affichage`, `boutons proposés : ${proposes.join(', ')} (attendus : Liste, Grille 2, Grille 3)`, []);
       await exigerAucun('À venir · affichages', '.par-console'); await mode('Liste')(); }],
+    // Filtre Switch 2 sur un jeu dont l'achat est prévu sur la Xbox : la date Switch 2 s'affiche (jamais « Aucune sortie annoncée »), un panier teinté
+    // dit où il sera acheté, et la carte garde sa hauteur avec ou sans ce repère (constat d'Antoni le 26/12/2026).
+    ['Filtre Switch 2 · achat prévu ailleurs', async () => {
+      await fermerTout(); await mode('Liste')(); await page.getByRole('button', { name: /^Filtres/ }).click();
+      await page.locator('.filtres').getByRole('button', { name: 'Switch 2', exact: true }).click(); await fermerTout();
+      const ou = `${taille} ${theme} · filtre Switch 2`;
+      const mesure = (sel, repere) => page.evaluate(([sel, repere]) => {
+        const rgb = (c) => { const n = c.match(/-?[\d.]+/g).map(Number); return c.startsWith('color(') ? n.slice(0, 3).map((v) => v * 255) : n.slice(0, 3); };
+        const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+        const carte = [...document.querySelectorAll(sel)].find((c) => c.textContent.includes('Mike Achat') || (c.getAttribute('aria-label') || '').includes('Mike Achat'));
+        if (!carte) return { absente: true };
+        const marques = [...carte.querySelectorAll(repere)];
+        const m = marques[0], r = (e) => e.getBoundingClientRect();
+        const avec = r(carte).height; if (m) m.style.display = 'none'; const sans = r(carte).height; if (m) m.style.display = '';
+        const fond = m ? [31, 31, 31] : null; // disque sombre (--voile-plein) sur une image au pire claire
+        const icone = m ? rgb(getComputedStyle(m).color) : null;
+        const jaq = carte.querySelector('.grille__jaquette');
+        const croise = (e) => { if (!m || !e) return false; const a = r(m), b = r(e); return b.width > 0 && a.width > 0 && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; };
+        return { n: marques.length, visible: m ? r(m).width > 0 : false, taille: m ? Math.round(r(m).width) : 0, avec, sans, texte: carte.textContent, nom: carte.getAttribute('aria-label') || carte.querySelector('[aria-label]')?.getAttribute('aria-label') || '', role: m?.getAttribute('role') || '', cache: m?.getAttribute('aria-hidden') === 'true', contraste: m ? ratio(icone, fond) : 0, largeur: jaq ? r(jaq).width : 0, jaquette: (carte.querySelector('.jaquette') ? r(carte.querySelector('.jaquette')).width : 0) > 0, rem: parseFloat(getComputedStyle(document.documentElement).fontSize), pastilles: [...carte.querySelectorAll('.grille__pastilles .pastille, .grille__bandeau, .pre-rond, .ligne__pastilles .pastille, .ligne-jeu__titre, .ligne-jeu__jalon')].some(croise) };
+      }, [sel, repere]);
+      const l = await mesure('.ligne-jeu', '.achat');
+      if (l.absente) signaler(ou, 'carte « Mike Achat » absente de la liste filtrée', []);
+      else {
+        if (l.n !== 1) signaler(ou, `liste : ${l.n} repère(s) d'achat prévu (1 attendu)`, []);
+        if (/Aucune sortie/.test(l.texte)) signaler(ou, 'liste : « Aucune sortie annoncée » alors que le jeu sort sur Switch 2', []);
+        if (!/14\/09/.test(l.texte)) signaler(ou, `liste : la date Switch 2 (14/09) manque : ${l.texte.replace(/\s+/g, ' ').slice(0, 80)}`, []);
+        if (Math.abs(l.avec - l.sans) > 0.5) signaler(ou, `liste : le repère d'achat change la hauteur de la carte (${l.sans} px sans, ${l.avec} px avec)`, []);
+        if (l.role !== 'img') signaler(ou, 'liste : le repère d\'achat prévu n\'a pas de nom accessible (role img attendu)', []);
+        // Sous 20 rem la jaquette de la liste est masquée (déjà le cas avant), le repère avec elle : seulement là il peut être invisible.
+        if (l.jaquette && l.taille < 22) signaler(ou, `liste : repère d'achat prévu de ${l.taille} px (22 px au moins attendus)`, []);
+        if (l.pastilles) signaler(ou, 'liste : le repère d\'achat recouvre autre chose que la jaquette', []);
+        if (l.jaquette && l.contraste < 3) signaler(ou, `liste : repère d'achat prévu à ${l.contraste.toFixed(1)}:1 contre le fond (3:1 au moins attendus)`, []);
+      }
+      if ((await page.locator('.ligne-jeu .achat').count()) !== 1) signaler(ou, 'liste : le repère d\'achat doit n\'exister que sur le jeu à achat prévu ailleurs', []);
+      for (const [m, nom, dense] of [['Grille 2', 'grille 2', false], ['Grille 3', 'grille 3', true]]) {
+        await mode(m)();
+        const g = await mesure('.grille__carte', '.achat');
+        if (g.absente) { signaler(`${ou} · ${nom}`, 'carte « Mike Achat » absente de la grille filtrée', []); continue; }
+        if (g.n !== 1) signaler(`${ou} · ${nom}`, `${g.n} repère(s) d'achat prévu (1 attendu)`, []);
+        if (Math.abs(g.avec - g.sans) > 0.5) signaler(`${ou} · ${nom}`, `le repère d'achat change la hauteur de la carte (${g.sans} px sans, ${g.avec} px avec)`, []);
+        if (!/achat prévu sur Xbox Series/.test(g.nom)) signaler(`${ou} · ${nom}`, `nom de la carte sans « achat prévu sur Xbox Series » : ${g.nom}`, []);
+        if (!g.cache) signaler(`${ou} · ${nom}`, 'repère d\'achat décoratif attendu (aria-hidden) : son nom est celui de la carte', []);
+        // Masqué seulement sous 5 rem de jaquette, comme l'icône « précommandé » ; au-dessus il se voit, sans recouvrir pastilles ni bandeau.
+        if (!g.visible && g.largeur > 5 * g.rem) signaler(`${ou} · ${nom}`, `repère d'achat masqué sur une jaquette de ${Math.round(g.largeur)} px (plus de 5 rem)`, []);
+        if (g.visible && g.pastilles) signaler(`${ou} · ${nom}`, 'le repère d\'achat recouvre une pastille, le bandeau ou l\'icône « précommandé »', []);
+        if (g.visible && g.contraste < 3) signaler(`${ou} · ${nom}`, `repère d'achat à ${g.contraste.toFixed(1)}:1 contre son disque (3:1 au moins attendus)`, []);
+        if (g.visible && g.taille < 24) signaler(`${ou} · ${nom}`, `repère d'achat de ${g.taille} px (24 px au moins attendus)`, []);
+        void dense;
+      }
+      // Retour à l'état de départ : plus de filtre, liste.
+      await mode('Liste')(); await page.getByRole('button', { name: /^Filtres/ }).click();
+      await page.locator('.filtres').getByRole('button', { name: 'Toutes', exact: true }).click(); await fermerTout();
+    }],
     // Troisième carte du héros : sa hauteur diffère de la première, la piste doit la suivre.
     ['À venir · héros, 3e carte', async () => { await mode('Liste')(); const suivante = page.getByRole('button', { name: /^Sortie suivante/ }); await suivante.click(); await page.waitForTimeout(500); await suivante.click(); await page.waitForTimeout(500); }],
     ['Filtres', async () => { await fermerTout(); await mode('Liste')(); await page.getByRole('button', { name: /^Filtres/ }).click(); }],

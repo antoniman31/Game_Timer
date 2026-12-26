@@ -4,10 +4,12 @@ import { dateRetenue, aCompteARebours } from './dates.js';
 import { consoleRetenue } from './plateformes.js';
 
 // `toutes` : met de côté la console d'achat prévue (la fiche montre les dates de toutes les consoles ; les cartes, une seule).
+// `filtre` : prime sur la console prévue. Sinon un jeu à achat prévu sur Xbox, filtré sur Switch 2, perdait sa seule ligne (celle de la Xbox,
+// coupée par le filtre) et s'affichait « Aucune sortie annoncée » à tort (vu le 26/12/2026).
 export function lignesJeu(jeu, machines, { preferMonde = false, filtre = '', toutes = false } = {}) {
   let cles = [...new Set(jeu.sorties.map((s) => s.plateforme))];
   if (!jeu.horsMachines) cles = cles.filter((c) => machines.includes(c));
-  const prevue = toutes ? '' : consoleRetenue(jeu, cles);
+  const prevue = toutes || filtre ? '' : consoleRetenue(jeu, cles);
   if (prevue) cles = [prevue];
   if (filtre) cles = cles.filter((c) => c === filtre);
   const parDate = new Map();
@@ -35,4 +37,14 @@ export function resumerLignes(lignes, aujourdhui) {
   if (!lignes.length) return { ligne: null, plus: 0 };
   const ligne = lignes.find((l) => aCompteARebours(l) && l.date >= aujourdhui) || lignes.find((l) => !aCompteARebours(l)) || lignes[lignes.length - 1];
   return { ligne, plus: lignes.length - 1 };
+}
+
+// La console d'achat prévue quand un filtre en désigne une autre : la carte montre alors la date du filtre, et ce repère dit où le jeu
+// sera acheté. Vide sans filtre (la ligne montre déjà la console prévue), si le filtre est la console prévue, ou si celle-ci est ignorée.
+export function achatAilleurs(jeu, machines, filtre) {
+  if (!filtre) return '';
+  let cles = [...new Set(jeu.sorties.map((s) => s.plateforme))];
+  if (!jeu.horsMachines) cles = cles.filter((c) => machines.includes(c));
+  const prevue = consoleRetenue(jeu, cles);
+  return prevue && prevue !== filtre ? prevue : '';
 }

@@ -833,3 +833,12 @@ Demande d'Antoni (capture du S26, 4e icône entourée) : l'affichage par console
 - Retirés : `ParConsole.jsx`, `Rangee.jsx` (qui ne servait qu'à lui), `entreesParConsole` et `ligneProche` dans `agenda.js` avec leurs tests, la règle `.par-console`.
 - `reglages.js` : `AFFICHAGES.avenir` n'a plus « console » ; un réglage stocké « console » se relit comme Liste (défaut de l'écran). `sauvegarde.js` : un fichier qui porte « console » se restaure en liste, comme l'ancien « agenda ».
 - Tests vus échouer d'abord (réglages, sauvegarde) ; `scripts/verif-ui.mjs` : « À venir · affichages » attend exactement Liste, Grille 2, Grille 3 et aucun `.par-console`, vu échouer sur l'ancien code.
+
+### Filtre de console et achat prévu ailleurs — 26/12/2026
+
+Constat d'Antoni (capture du S26) : sous le filtre Switch 2, des jeux dont l'achat est prévu sur une autre console s'affichaient « Aucune sortie annoncée sur tes machines » dans « Date à préciser ». Cause : `lignesJeu` ne gardait que la ligne de la console d'achat prévue, puis le filtre la coupait ; il ne restait rien alors que le jeu sort bien sur Switch 2.
+- `lignes.js` : le filtre prime sur la console prévue (`prevue` ignorée quand un filtre est actif) ; nouvelle fonction `achatAilleurs(jeu, machines, filtre)` : la console prévue seulement sous un filtre qui en désigne une autre. Le tri, les repères de période et le héros passent par `lignesJeu` : ils suivent.
+- Repère d'achat prévu (variante V2 choisie par Antoni : un panier teinté, sans fond propre) : `Achat.jsx`, dans le coin bas droit de la jaquette (liste et grille), sur un disque sombre. D'abord posé dans la ligne des pastilles, la mesure a montré +10 px à 360 px (la date passait à la ligne) et +28 px à texte 200 % : il est dans la jaquette, sans effet sur la hauteur. Sous 20 rem la jaquette de la liste est masquée, le repère avec elle.
+- Grille : une rangée de marques en bas de la jaquette (achat prévu à gauche, précommandé à droite), au lieu de les empiler.
+- Quand les deux dates diffèrent, la carte montre celle du filtre ; l'autre est dans la fiche (décision d'Antoni, option D1).
+- Tests vus échouer d'abord (`lignes.test.mjs`) ; `verif:ui` : étape « Filtre Switch 2 · achat prévu ailleurs » (jeu 13), vue échouer sur l'ancien code (« Aucune sortie annoncée »), hauteur identique avec et sans repère, nom accessible, contraste ≥ 3:1.
