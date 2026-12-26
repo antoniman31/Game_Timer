@@ -857,3 +857,9 @@ Demande d'Antoni, maquette validée.
 - Rond (liste, grille, fiche) et puce (héros) : contour, fond et texte dérivés de la couleur de la console (`color-mix` en CSS), teinte claire en sombre, liseré foncé en clair.
 - Sous un filtre, un jeu précommandé n'a plus le panier « achat prévu » (doublon).
 - Tests vus échouer d'abord (`lignes.test.mjs`, `verif:ui` : contour attendu par console, vu bleu sur l'ancien code) ; `verif:ui` complet sans constat.
+
+### Interrupteur « Précommandé » à la couleur de la console d'achat — 26/12/2026
+
+Choix d'Antoni (les coches restent).
+- Allumée, la carte « Précommandé » de la fiche a contour, fond et icône à la couleur de la console d'achat (gris sans choix) au lieu de l'accent.
+- `verif:ui` : contour attendu gris puis rouge (Switch 2 choisie), vu échouer d'abord (bleu). La mesure de contraste lisait mal `color(srgb …)` (le résultat d'un `color-mix`) et voyait un fond presque noir : elle met maintenant les composantes à l'échelle. Aucun seuil baissé.

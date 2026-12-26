@@ -311,7 +311,7 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 /* Réglage « Précommandé » de la fiche : la carte à cocher de Réglages, au liseré d'accent ; sa note est une ligne de texte discret. */
 .fiche__pre { display: grid; gap: var(--e-2); }
 .fiche__pre p { margin: 0; }
-.fiche__pre .carte-machine { --console: var(--accent); width: 100%; }
+.fiche__pre .carte-machine { width: 100%; }
 .carte-machine__nom--icone { display: inline-flex; align-items: center; gap: var(--e-2); }
 .jaquette--bouton { display: block; padding: 0; border: 0; cursor: pointer; }
 .jaquette--bouton img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -763,6 +763,12 @@ input[type='file'] { font-size: 1rem; }
 /* En clair, un aplat trop clair (le jaune du PC) a son propre liseré, plus foncé. */
 :root[data-theme='clair'] .ligne-jeu, :root[data-theme='clair'] .carte-machine { border-left-color: var(--console-lisere-clair, var(--console, var(--line))); }
 .carte-machine[aria-checked='true'] { background: var(--accent-conteneur); color: var(--sur-accent-conteneur); outline: 2px solid var(--accent); outline-offset: -2px; }
+/* « Précommandé » allumé : la couleur de la console d'achat (gris sans choix), comme les vignettes, et non l'accent des autres interrupteurs. */
+.fiche__pre .carte-machine { --teinte: var(--console-lisere-sombre, var(--console)); }
+.fiche__pre .carte-machine[aria-checked='true'] { outline-color: var(--teinte); background: color-mix(in srgb, var(--teinte) 28%, var(--panel)); color: var(--text); }
+.fiche__pre .carte-machine[aria-checked='true'] svg { color: var(--teinte); }
+:root[data-theme='clair'] .fiche__pre .carte-machine { --teinte: var(--console-lisere-clair, var(--console)); }
+:root[data-theme='clair'] .fiche__pre .carte-machine[aria-checked='true'] { background: color-mix(in srgb, var(--teinte) 14%, var(--panel)); }
 .carte-machine[aria-disabled='true'] { opacity: 0.6; cursor: not-allowed; }
 @media (hover: hover) { .groupe__bouton:hover, .segment:hover, .vignette:hover, .carte-machine:hover, .onglet:hover, .carte-sortie:hover, .jaquette--bouton:hover { box-shadow: inset 0 0 0 999px var(--survol); } }
 .groupe__bouton:active, .segment:active, .vignette:active, .carte-machine:active, .onglet:active, .carte-sortie:active, .jaquette--bouton:active { box-shadow: inset 0 0 0 999px var(--appui); }

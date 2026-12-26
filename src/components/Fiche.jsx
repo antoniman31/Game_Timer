@@ -180,7 +180,7 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
           {/* Précommandé : une carte à cocher sous les dates (même gabarit que les consoles de Réglages) ; cochée, la puce apparaît dans l'en-tête,
               la carte du jeu et le héros. Un réglage par jeu, pas par console. */}
           <div className="fiche__pre">
-            <button type="button" role="switch" className="carte-machine" aria-checked={jeu.precommande === true} onClick={() => onPrecommande(jeu, jeu.precommande !== true)}>
+            <button type="button" role="switch" className="carte-machine" style={styleConsole(consoleAchat(jeu, machines))} aria-checked={jeu.precommande === true} onClick={() => onPrecommande(jeu, jeu.precommande !== true)}>
               <span className="carte-machine__nom carte-machine__nom--icone"><Icone nom="precommande" taille={22} />Précommandé</span>
               <span className="carte-machine__coche" aria-hidden="true">{jeu.precommande && <Icone nom="coche" />}</span>
             </button>
