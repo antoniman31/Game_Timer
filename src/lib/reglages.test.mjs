@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AFFICHAGES, lireAffichage, ecrireAffichage, lireDerniereSauvegarde, ecrireDerniereSauvegarde, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, ecrireCleRawg, lireCleSgdb, ecrireCleSgdb, lireMachines, ecrireMachines, adresseRelaisValide, ecrireRelais, lireRelais, CLE_MACHINES } from './reglages.js';
+import { AFFICHAGES, lireAffichage, ecrireAffichage, lireDerniereSauvegarde, ecrireDerniereSauvegarde, lireTri, ecrireTri, lireTriSortis, ecrireTriSortis, lireFiltre, ecrireFiltre, lireFiltreSortis, ecrireFiltreSortis, lireRegion, ecrireRegion, lireCleRawg, ecrireCleRawg, lireCleSgdb, ecrireCleSgdb, lireMachines, ecrireMachines, adresseRelaisValide, ecrireRelais, lireRelais, CLE_MACHINES } from './reglages.js';
 import { MACHINES_DEFAUT } from './plateformes.js';
 
 const faux = (init = {}) => { const m = new Map(Object.entries(init)); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -136,4 +136,29 @@ test("clés RAWG et SteamGridDB : chacune s'écrit sans toucher à l'autre ; un 
   assert.equal(s.getItem('gt_keys'), null, 'plus aucune clé : l\'enregistrement disparaît');
   assert.equal(lireCleSgdb(faux({ gt_keys: '{abc' })), '');
   assert.equal(lireCleSgdb(faux({ gt_keys: '[1]' })), '');
+});
+
+test('Sortis a son propre tri et son propre filtre, indépendants de ceux d\'À venir', () => {
+  const s = faux();
+  assert.equal(lireTriSortis(s), 'recents');
+  assert.equal(lireFiltreSortis(s), '');
+  ecrireTri('titre', s); ecrireFiltre('PC', s);
+  assert.equal(lireTriSortis(s), 'recents', 'le tri d\'À venir ne change pas celui de Sortis');
+  assert.equal(lireFiltreSortis(s), '');
+  ecrireTriSortis('anciens', s); ecrireFiltreSortis('Switch 2', s);
+  assert.equal(lireTriSortis(s), 'anciens'); assert.equal(lireFiltreSortis(s), 'Switch 2');
+  assert.equal(lireTri(s), 'titre'); assert.equal(lireFiltre(s), 'PC');
+  assert.equal(s.getItem('gt_tri_sortis'), 'anciens'); assert.equal(s.getItem('gt_filtre_sortis'), 'Switch 2');
+  ecrireTriSortis('recents', s); ecrireFiltreSortis('', s);
+  assert.equal(s.getItem('gt_tri_sortis'), null, 'le défaut efface la clé'); assert.equal(s.getItem('gt_filtre_sortis'), null);
+});
+
+test('tri et filtre de Sortis : valeurs inconnues (dont celles d\'À venir) ou stockage cassé retombent sur le défaut', () => {
+  assert.equal(lireTriSortis(faux({ gt_tri_sortis: 'proche' })), 'recents');
+  assert.equal(lireTriSortis(faux({ gt_tri_sortis: 'hasard' })), 'recents');
+  assert.equal(lireFiltreSortis(faux({ gt_filtre_sortis: 'Atari' })), '');
+  const casse = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); }, removeItem() { throw new Error('x'); } };
+  assert.equal(lireTriSortis(casse), 'recents');
+  assert.equal(ecrireTriSortis('titre', casse).ok, false);
+  assert.equal(ecrireFiltreSortis('PC', casse).ok, false);
 });

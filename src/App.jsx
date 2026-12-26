@@ -21,7 +21,7 @@ import { jaquetteDe } from './lib/igdb.js'
 import { lireCode, ecrireCode, statutDepot } from './lib/synchro.js'
 import { fusionnerDates, reprendreIgdb, resumeMaj, doitActualiser, lireActualisation, ecrireActualisation, jourCourtParis } from './lib/actualiser.js'
 import { deposerListe, envoyerEssai, chargerJeuxParLots } from './lib/api.js'
-import { lireMachines, ecrireMachines, lireRelais, lireTri, ecrireTri, lireFiltre, ecrireFiltre, lireRegion, ecrireRegion, lireCleRawg, lireCleSgdb, lireAffichage, ecrireAffichage, lireDerniereSauvegarde, ecrireDerniereSauvegarde } from './lib/reglages.js'
+import { lireMachines, ecrireMachines, lireRelais, lireTri, ecrireTri, lireTriSortis, ecrireTriSortis, lireFiltre, ecrireFiltre, lireFiltreSortis, ecrireFiltreSortis, lireRegion, ecrireRegion, lireCleRawg, lireCleSgdb, lireAffichage, ecrireAffichage, lireDerniereSauvegarde, ecrireDerniereSauvegarde } from './lib/reglages.js'
 import { trier, filtrer } from './lib/tri.js'
 import { grouperParPeriode } from './lib/periodes.js'
 import { lignesJeu } from './lib/lignes.js'
@@ -53,6 +53,8 @@ export default function App() {
   const [cleSgdb, setCleSgdb] = useState(lireCleSgdb)
   const [tri, setTri] = useState(lireTri)
   const [filtre, setFiltre] = useState(lireFiltre)
+  const [triSortis, setTriSortis] = useState(lireTriSortis) // « Sortis » a son tri et son filtre de console, séparés de ceux d'« À venir »
+  const [filtreSortis, setFiltreSortis] = useState(lireFiltreSortis)
   const [region, setRegion] = useState(lireRegion)
   const [affichage, setAffichage] = useState(() => lireAffichage('avenir')) // un choix par écran : « À venir » et « Sortis »
   const [affichageSortis, setAffichageSortis] = useState(() => lireAffichage('sortis'))
@@ -153,13 +155,21 @@ export default function App() {
   const changerCode = (nouveau) => { const r = ecrireCode(nouveau); if (r.ok) { setCode(nouveau); setSynchro('') } return r }
   const essai = () => envoyerEssai(relais, code)
 
-  const preferences = useMemo(() => ({ preferMonde: region === 'monde', filtre }), [region, filtre])
+  const prefAvenir = useMemo(() => ({ preferMonde: region === 'monde', filtre }), [region, filtre])
+  const prefSortis = useMemo(() => ({ preferMonde: region === 'monde', filtre: filtreSortis }), [region, filtreSortis])
   // Les dates exactes des jeux À VENIR cadencent l'horloge ; le tri se fait ensuite avec l'heure qu'elle donne.
-  const datesExactes = useMemo(() => jeux.flatMap((j) => lignesJeu(j, machines, preferences).filter(aCompteARebours).map((l) => l.date)), [jeux, machines, preferences])
+  const datesExactes = useMemo(() => jeux.flatMap((j) => lignesJeu(j, machines, prefAvenir).filter(aCompteARebours).map((l) => l.date)), [jeux, machines, prefAvenir])
   const maintenant = useHorloge(datesExactes)
-  const { avenir, sortis } = useMemo(() => separer(jeux, machines, maintenant, preferences), [jeux, machines, maintenant, preferences])
+  // Chaque onglet sépare avec le filtre de console qui lui est propre : un jeu sorti sur la console filtrée passe dans « Sortis » seulement
+  // si c'est le filtre de « Sortis » qui le dit.
+  const avenir = useMemo(() => separer(jeux, machines, maintenant, prefAvenir).avenir, [jeux, machines, maintenant, prefAvenir])
+  const sortis = useMemo(() => separer(jeux, machines, maintenant, prefSortis).sortis, [jeux, machines, maintenant, prefSortis])
+  const enSortis = onglet === 'sortis'
+  const preferences = enSortis ? prefSortis : prefAvenir
+  const filtreActif = enSortis ? filtreSortis : filtre
+  const triActif = enSortis ? triSortis : tri
   const montres = onglet === 'sortis' ? sortis : avenir
-  const visibles = useMemo(() => trier(filtrer(montres, filtre), tri, machines, maintenant, preferences), [montres, filtre, tri, machines, maintenant, preferences])
+  const visibles = useMemo(() => trier(filtrer(montres, filtreActif), triActif, machines, maintenant, preferences), [montres, filtreActif, triActif, machines, maintenant, preferences])
 
   // Le mode vient du choix de l'écran affiché ; chaque écran a déjà été validé à la lecture (pas de console dans « Sortis »).
   const mode = onglet === 'sortis' ? affichageSortis : affichage
@@ -173,13 +183,13 @@ export default function App() {
   const enGrille = mode === 'grille' || mode === 'grille3'
   const avecTri = mode === 'liste' || enGrille
   const avecConsole = mode !== 'console'
-  const nbFiltres = (avecConsole && filtre !== '' ? 1 : 0) + (avecTri && tri !== 'proche' ? 1 : 0)
+  const nbFiltres = (avecConsole && filtreActif !== '' ? 1 : 0) + (avecTri && triActif !== (enSortis ? 'recents' : 'proche') ? 1 : 0)
 
   const reglage = (r, appliquer) => { setErreur(r.ok ? '' : r.raison); appliquer() }
   const choisirTheme = (c) => { const r = ecrireChoix(c); setErreur(r.ok ? '' : r.raison); setChoix(c) }
   const choisirMachines = (liste) => { const r = ecrireMachines(liste); setErreur(r.ok ? '' : r.raison); setMachines(r.ok ? r.machines : liste) }
-  const choisirTri = (t) => reglage(ecrireTri(t), () => setTri(t))
-  const choisirFiltre = (f) => reglage(ecrireFiltre(f), () => setFiltre(f))
+  const choisirTri = (t) => (enSortis ? reglage(ecrireTriSortis(t), () => setTriSortis(t)) : reglage(ecrireTri(t), () => setTri(t)))
+  const choisirFiltre = (f) => (enSortis ? reglage(ecrireFiltreSortis(f), () => setFiltreSortis(f)) : reglage(ecrireFiltre(f), () => setFiltre(f)))
   const choisirAffichage = (m) => (onglet === 'sortis' ? reglage(ecrireAffichage('sortis', m), () => setAffichageSortis(m)) : reglage(ecrireAffichage('avenir', m), () => setAffichage(m)))
   const choisirRegion = (r) => reglage(ecrireRegion(r), () => setRegion(r))
 
@@ -266,7 +276,7 @@ export default function App() {
   // Sauvegarde : le fichier part de l'état affiché, jamais du stockage brut (une liste abîmée n'est donc pas « sauvegardée »).
   const preparerExport = () => {
     const ms = Date.now()
-    const sauvegarde = construireSauvegarde({ jeux, reglages: { machines, region, tri, affichage, affichageSortis, theme: choix }, maintenantMs: ms })
+    const sauvegarde = construireSauvegarde({ jeux, reglages: { machines, region, tri, triSortis, affichage, affichageSortis, theme: choix }, maintenantMs: ms })
     return { texte: JSON.stringify(sauvegarde, null, 2), nom: nomFichier(ms), jour: sauvegarde.exporteLe }
   }
   const marquerExport = (jour) => { const r = ecrireDerniereSauvegarde(jour); if (r.ok) setDerniereSauvegarde(jour); return r }
@@ -284,6 +294,7 @@ export default function App() {
       if (r.machines) ecritures.push([ecrireMachines(r.machines), () => setMachines(r.machines)])
       if (r.region) ecritures.push([ecrireRegion(r.region), () => setRegion(r.region)])
       if (r.tri) ecritures.push([ecrireTri(r.tri), () => setTri(r.tri)])
+      if (r.triSortis) ecritures.push([ecrireTriSortis(r.triSortis), () => setTriSortis(r.triSortis)])
       if (r.affichage) ecritures.push([ecrireAffichage('avenir', r.affichage), () => setAffichage(r.affichage)])
       if (r.affichageSortis) ecritures.push([ecrireAffichage('sortis', r.affichageSortis), () => setAffichageSortis(r.affichageSortis)])
       if (r.theme) ecritures.push([ecrireChoix(r.theme), () => setChoix(r.theme)])
@@ -395,11 +406,11 @@ export default function App() {
                 {groupes
                   ? groupes.flatMap((g) => [
                     <li key={`periode-${g.cle}`} className="periode"><h3>{g.libelle}<b>{g.jeux.length}</b></h3></li>,
-                    ...g.jeux.map((jeu) => <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onOuvrir={setOuvert} />),
+                    ...g.jeux.map((jeu) => <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtreActif} maintenant={maintenant} onOuvrir={setOuvert} />),
                   ])
                   : visibles.map((jeu) => (enGrille
-                    ? <CarteGrille key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onOuvrir={setOuvert} dense={mode === 'grille3'} />
-                    : <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtre} maintenant={maintenant} onOuvrir={setOuvert} />))}
+                    ? <CarteGrille key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtreActif} maintenant={maintenant} onOuvrir={setOuvert} dense={mode === 'grille3'} />
+                    : <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtreActif} maintenant={maintenant} onOuvrir={setOuvert} />))}
               </ul>
             )}
           </section>
@@ -426,7 +437,7 @@ export default function App() {
       {feuille === 'filtres' && (
         <Feuille libelle="Filtres" onFermer={() => setFeuille(null)}>
           <h2>Filtres</h2>
-          <Filtres machines={machines} filtre={filtre} onFiltre={choisirFiltre} tri={tri} onTri={choisirTri} avecTri={avecTri} avecConsole={avecConsole} />
+          <Filtres machines={machines} filtre={filtreActif} onFiltre={choisirFiltre} tri={triActif} onTri={choisirTri} sortis={enSortis} avecTri={avecTri} avecConsole={avecConsole} />
         </Feuille>
       )}
 

@@ -1,7 +1,7 @@
 // Réglages stockés sur l'appareil : machines cochées (gt_machines) et adresse du relais (gt_relais). Tout ce qui est relu du
 // stockage est une entrée non fiable ; toute écriture renvoie un résultat que l'écran affiche en cas d'échec.
 import { machinesValides, CLES } from './plateformes.js';
-import { triValide } from './tri.js';
+import { triValide, triSortisValide, TRI_SORTIS_DEFAUT } from './tri.js';
 import { jourValide } from './dates.js';
 
 export const CLE_MACHINES = 'gt_machines';
@@ -42,6 +42,8 @@ export function ecrireRelais(texte, stockage = globalThis.localStorage) {
 // --- Affichage de la liste : tri, filtre par console, région prioritaire (gardés sur l'appareil) ---
 export const CLE_TRI = 'gt_tri';
 export const CLE_FILTRE = 'gt_filtre';
+export const CLE_TRI_SORTIS = 'gt_tri_sortis';
+export const CLE_FILTRE_SORTIS = 'gt_filtre_sortis';
 export const CLE_REGION = 'gt_region';
 export const CLE_CLES = 'gt_keys';
 export const CLE_AFFICHAGE = 'gt_affichage';
@@ -55,6 +57,11 @@ export const lireTri = (stockage = globalThis.localStorage) => triValide(lire(CL
 export const ecrireTri = (tri, stockage = globalThis.localStorage) => ecrire(CLE_TRI, triValide(tri), stockage);
 export const lireFiltre = (stockage = globalThis.localStorage) => { const v = lire(CLE_FILTRE, stockage); return CLES.includes(v) ? v : ''; };
 export const ecrireFiltre = (cle, stockage = globalThis.localStorage) => ecrire(CLE_FILTRE, CLES.includes(cle) ? cle : '', stockage);
+// Sortis a son tri (récents d'abord par défaut, non écrit) et son filtre de console, séparés de ceux d'À venir.
+export const lireTriSortis = (stockage = globalThis.localStorage) => triSortisValide(lire(CLE_TRI_SORTIS, stockage));
+export const ecrireTriSortis = (tri, stockage = globalThis.localStorage) => { const v = triSortisValide(tri); return ecrire(CLE_TRI_SORTIS, v === TRI_SORTIS_DEFAUT ? '' : v, stockage); };
+export const lireFiltreSortis = (stockage = globalThis.localStorage) => { const v = lire(CLE_FILTRE_SORTIS, stockage); return CLES.includes(v) ? v : ''; };
+export const ecrireFiltreSortis = (cle, stockage = globalThis.localStorage) => ecrire(CLE_FILTRE_SORTIS, CLES.includes(cle) ? cle : '', stockage);
 export const lireRegion = (stockage = globalThis.localStorage) => (lire(CLE_REGION, stockage) === 'monde' ? 'monde' : 'europe');
 export const ecrireRegion = (region, stockage = globalThis.localStorage) => ecrire(CLE_REGION, region === 'monde' ? 'monde' : '', stockage);
 

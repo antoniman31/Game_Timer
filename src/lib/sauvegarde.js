@@ -4,7 +4,7 @@
 import { aujourdhuiParis, dateNumerique, joursRestants, jourValide } from './dates.js';
 import { validerEntree, cleJeu, horsMachines, ALERTE_ABIMEE } from './liste.js';
 import { machinesValides } from './plateformes.js';
-import { triValide } from './tri.js';
+import { triValide, triSortisValide, TRIS_SORTIS } from './tri.js';
 import { AFFICHAGES, affichageValide } from './reglages.js';
 import { choixValide } from './theme.js';
 
@@ -16,11 +16,12 @@ export const LIMITE_OCTETS = 10 * 1024 * 1024;
 export const RAPPEL_JOURS = 30;
 
 // Seuls ces réglages entrent dans le fichier : une liste blanche, pour qu'une clé ajoutée plus tard n'y fuite pas par accident.
-export function reglagesPourFichier({ machines, region, tri, affichage, affichageSortis, theme } = {}) {
+export function reglagesPourFichier({ machines, region, tri, triSortis, affichage, affichageSortis, theme } = {}) {
   return {
     machines: machinesValides(machines),
     region: region === 'monde' ? 'monde' : 'europe',
     tri: triValide(tri),
+    triSortis: triSortisValide(triSortis),
     affichage: affichageValide('avenir', affichage),
     affichageSortis: affichageValide('sortis', affichageSortis),
     theme: choixValide(theme),
@@ -41,6 +42,7 @@ function reglagesDuFichier(r) {
   if (Array.isArray(r.machines)) sortie.machines = machinesValides(r.machines);
   if (r.region === 'monde' || r.region === 'europe') sortie.region = r.region;
   if (typeof r.tri === 'string' && triValide(r.tri) === r.tri) sortie.tri = r.tri;
+  if (TRIS_SORTIS.includes(r.triSortis)) sortie.triSortis = r.triSortis;
   // Un fichier d'avant la séparation des écrans porte « agenda » : il se restaure en liste au lieu d'être refusé. « Sortis » n'a ni
   // console ni agenda, une valeur refusée n'y est pas reprise.
   if (r.affichage === 'agenda') sortie.affichage = 'liste';
