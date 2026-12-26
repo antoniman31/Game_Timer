@@ -8,7 +8,6 @@ import Fiche from './components/Fiche.jsx'
 import Filtres from './components/Filtres.jsx'
 import Feuille from './components/Feuille.jsx'
 import Hero, { BarreHeros } from './components/Hero.jsx'
-import ParConsole from './components/ParConsole.jsx'
 import Segments from './components/Segments.jsx'
 import Icone from './components/Icone.jsx'
 import EditionJeu from './components/EditionJeu.jsx'
@@ -28,15 +27,14 @@ import { lignesJeu } from './lib/lignes.js'
 import { aCompteARebours, aujourdhuiParis } from './lib/dates.js'
 import { vueDepuisEtat, actionHistorique, titreVue } from './lib/navigation.js'
 import { separer } from './lib/sortis.js'
-import { sortiesHeros, entreesParConsole } from './lib/agenda.js'
+import { sortiesHeros } from './lib/agenda.js'
 
 const DELAI_ANNULATION_MS = 5000
 const DELAI_DEPOT_MS = 2000
 
-// Modes d'affichage proposés : dans « Sortis », seuls Liste et Grille ont un sens (la console regroupe des sorties à venir).
-// Deux grilles : « grille » (2 colonnes, la clé déjà stockée) et « grille3 ». La console n'existe que dans « À venir ».
-const AFFICHAGES_UI = [['liste', 'Liste'], ['grille', 'Grille 2'], ['grille3', 'Grille 3'], ['console', 'Console']]
-const affichagesProposes = (onglet) => (onglet === 'avenir' ? AFFICHAGES_UI : AFFICHAGES_UI.filter(([k]) => k !== 'console'))
+// Modes d'affichage proposés, les mêmes dans « À venir » et « Sortis ». Deux grilles : « grille » (2 colonnes, la clé déjà stockée) et « grille3 ».
+// Le mode « Console » a été retiré le 26/12/2026 : le filtre de console de la feuille Filtres fait le même travail.
+const AFFICHAGES_UI = [['liste', 'Liste'], ['grille', 'Grille 2'], ['grille3', 'Grille 3']]
 
 export default function App() {
   const [choix, setChoix] = useState(lireChoix)
@@ -175,15 +173,11 @@ export default function App() {
   const mode = onglet === 'sortis' ? affichageSortis : affichage
   // Repères de période (Aujourd'hui, Cette semaine, mois…) : seulement dans la liste « À venir » triée par date ; la grille et les autres tris n'ont pas cet ordre.
   const groupes = useMemo(() => (mode === 'liste' && onglet === 'avenir' && tri === 'proche' ? grouperParPeriode(visibles, machines, maintenant, preferences) : null), [mode, onglet, tri, visibles, machines, maintenant, preferences])
-  const consoleActive = machines.includes(filtre) ? filtre : machines[0]
   const options = useMemo(() => ({ preferMonde: region === 'monde' }), [region])
   const heros = useMemo(() => (onglet === 'avenir' ? sortiesHeros(avenir, machines, maintenant, options) : []), [onglet, avenir, machines, maintenant, options])
-  const entreesConsole = useMemo(() => (mode === 'console' && consoleActive ? entreesParConsole(avenir, machines, consoleActive, maintenant, options) : []), [mode, avenir, machines, consoleActive, maintenant, options])
-  // Ce que la feuille « Filtres » propose dépend du mode ; la pastille compte seulement ce qui s'y règle et s'écarte du défaut.
+  // La pastille du bouton Filtres compte seulement ce qui s'y règle et s'écarte du défaut de l'écran.
   const enGrille = mode === 'grille' || mode === 'grille3'
-  const avecTri = mode === 'liste' || enGrille
-  const avecConsole = mode !== 'console'
-  const nbFiltres = (avecConsole && filtreActif !== '' ? 1 : 0) + (avecTri && triActif !== (enSortis ? 'recents' : 'proche') ? 1 : 0)
+  const nbFiltres = (filtreActif !== '' ? 1 : 0) + (triActif !== (enSortis ? 'recents' : 'proche') ? 1 : 0)
 
   const reglage = (r, appliquer) => { setErreur(r.ok ? '' : r.raison); appliquer() }
   const choisirTheme = (c) => { const r = ecrireChoix(c); setErreur(r.ok ? '' : r.raison); setChoix(c) }
@@ -384,12 +378,10 @@ export default function App() {
             {jeux.length > 0 && (
               <div className="barre-vue">
                 <Segments id="choix-affichage" nom="Affichage" valeur={mode} onChoisir={choisirAffichage}
-                  options={affichagesProposes(onglet).map(([cle, libelle]) => ({ valeur: cle, libelle, icone: cle, iconeSeule: true }))} />
-                {(avecTri || avecConsole) && (
-                  <button type="button" className="bouton bouton--icone bouton--filtres" aria-label={nbFiltres > 0 ? `Filtres, ${nbFiltres} actif${nbFiltres > 1 ? 's' : ''}` : 'Filtres'} onClick={() => setFeuille('filtres')}>
-                    <Icone nom="filtres" />{nbFiltres > 0 && <span className="compte" aria-hidden="true">{nbFiltres}</span>}
-                  </button>
-                )}
+                  options={AFFICHAGES_UI.map(([cle, libelle]) => ({ valeur: cle, libelle, icone: cle, iconeSeule: true }))} />
+                <button type="button" className="bouton bouton--icone bouton--filtres" aria-label={nbFiltres > 0 ? `Filtres, ${nbFiltres} actif${nbFiltres > 1 ? 's' : ''}` : 'Filtres'} onClick={() => setFeuille('filtres')}>
+                  <Icone nom="filtres" />{nbFiltres > 0 && <span className="compte" aria-hidden="true">{nbFiltres}</span>}
+                </button>
               </div>
             )}
             {jeux.length === 0 && (
@@ -399,20 +391,17 @@ export default function App() {
               </div>
             )}
             {jeux.length > 0 && montres.length === 0 && <p className="vide">{onglet === 'sortis' ? "Aucun jeu n'est encore sorti sur toutes tes machines." : 'Aucun jeu à venir : touche « + » pour en ajouter.'}</p>}
-            {mode === 'console' && montres.length > 0 && consoleActive && <ParConsole entrees={entreesConsole} machines={machines} active={consoleActive} onChoisir={choisirFiltre} maintenant={maintenant} onOuvrir={setOuvert} />}
-            {(mode === 'liste' || enGrille) && montres.length > 0 && visibles.length === 0 && <p className="vide">Rien sur cette console. Filtres › Toutes.</p>}
-            {(mode === 'liste' || enGrille) && (
-              <ul className={mode === 'grille3' ? 'grille grille--3' : mode === 'grille' ? 'grille' : 'jeux'}>
-                {groupes
-                  ? groupes.flatMap((g) => [
-                    <li key={`periode-${g.cle}`} className="periode"><h3>{g.libelle}<b>{g.jeux.length}</b></h3></li>,
-                    ...g.jeux.map((jeu) => <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtreActif} maintenant={maintenant} onOuvrir={setOuvert} />),
-                  ])
-                  : visibles.map((jeu) => (enGrille
-                    ? <CarteGrille key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtreActif} maintenant={maintenant} onOuvrir={setOuvert} dense={mode === 'grille3'} />
-                    : <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtreActif} maintenant={maintenant} onOuvrir={setOuvert} />))}
-              </ul>
-            )}
+            {montres.length > 0 && visibles.length === 0 && <p className="vide">Rien sur cette console. Filtres › Toutes.</p>}
+            <ul className={mode === 'grille3' ? 'grille grille--3' : mode === 'grille' ? 'grille' : 'jeux'}>
+              {groupes
+                ? groupes.flatMap((g) => [
+                  <li key={`periode-${g.cle}`} className="periode"><h3>{g.libelle}<b>{g.jeux.length}</b></h3></li>,
+                  ...g.jeux.map((jeu) => <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtreActif} maintenant={maintenant} onOuvrir={setOuvert} />),
+                ])
+                : visibles.map((jeu) => (enGrille
+                  ? <CarteGrille key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtreActif} maintenant={maintenant} onOuvrir={setOuvert} dense={mode === 'grille3'} />
+                  : <CarteJeu key={cleJeu(jeu)} jeu={jeu} machines={machines} region={region} filtre={filtreActif} maintenant={maintenant} onOuvrir={setOuvert} />))}
+            </ul>
           </section>
         </>
       )}
@@ -437,7 +426,7 @@ export default function App() {
       {feuille === 'filtres' && (
         <Feuille libelle="Filtres" onFermer={() => setFeuille(null)}>
           <h2>Filtres</h2>
-          <Filtres machines={machines} filtre={filtreActif} onFiltre={choisirFiltre} tri={triActif} onTri={choisirTri} sortis={enSortis} avecTri={avecTri} avecConsole={avecConsole} />
+          <Filtres machines={machines} filtre={filtreActif} onFiltre={choisirFiltre} tri={triActif} onTri={choisirTri} sortis={enSortis} />
         </Feuille>
       )}
 

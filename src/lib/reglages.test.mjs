@@ -87,7 +87,7 @@ test('affichage : un choix par écran, liste dans « À venir » et grille dans 
 });
 
 test('affichage : la grille à 3 colonnes existe dans les deux écrans, la grille à 2 colonnes (grille) reste valide', () => {
-  assert.deepEqual(AFFICHAGES.avenir, ['liste', 'grille', 'grille3', 'console']);
+  assert.deepEqual(AFFICHAGES.avenir, ['liste', 'grille', 'grille3']);
   assert.deepEqual(AFFICHAGES.sortis, ['liste', 'grille', 'grille3']);
   const s = faux();
   ecrireAffichage('avenir', 'grille3', s); assert.equal(lireAffichage('avenir', s), 'grille3');
@@ -96,9 +96,11 @@ test('affichage : la grille à 3 colonnes existe dans les deux écrans, la grill
   assert.equal(lireAffichage('sortis', faux({ gt_affichage_sortis: 'grille3' })), 'grille3');
 });
 
-test('affichage : la console n\'existe que dans « À venir », l\'agenda n\'existe plus, une valeur inconnue = défaut de l\'écran', () => {
+test('affichage : ni la console ni l\'agenda n\'existent plus, une valeur inconnue = défaut de l\'écran', () => {
   const s = faux();
-  ecrireAffichage('avenir', 'console', s); assert.equal(lireAffichage('avenir', s), 'console');
+  ecrireAffichage('avenir', 'console', s); assert.equal(lireAffichage('avenir', s), 'liste', 'la console a disparu (26/12/2026) : elle se relit en liste');
+  assert.equal(s.getItem('gt_affichage'), null, 'et n\'est jamais écrite telle quelle');
+  assert.equal(lireAffichage('avenir', faux({ gt_affichage: 'console' })), 'liste', 'un réglage d\'avant la suppression se relit en liste');
   ecrireAffichage('sortis', 'console', s); assert.equal(lireAffichage('sortis', s), 'grille', 'pas de console dans « Sortis »');
   assert.equal(s.getItem('gt_affichage_sortis'), null, 'une valeur refusée n\'est jamais écrite telle quelle');
   // Ancien réglage d'Antoni : « Agenda » a disparu, la liste prend le relais.

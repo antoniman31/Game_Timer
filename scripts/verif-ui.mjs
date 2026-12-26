@@ -630,8 +630,10 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       const barrees = (await page.locator('.fiche .sorties s').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim());
       if (!barrees.includes('ancienne date 05/06')) signaler(`${taille} ${theme} · Fiche · report`, `« ancienne date 05/06 » absent de .fiche .sorties s (trouvé : ${barrees.join(', ') || 'rien'})`, []);
       await fermerTout(); }],
-    ['À venir · console', async () => { await mode('Console')(); const proposes = await nomsAffichage();
-      if (proposes.join('|') !== 'Liste|Grille 2|Grille 3|Console') signaler(`${taille} ${theme} · affichage`, `boutons proposés : ${proposes.join(', ')} (attendus : Liste, Grille 2, Grille 3, Console)`, []); }],
+    // Le mode « Console » a été retiré le 26/12/2026 (le filtre de console de la feuille Filtres fait le même travail) : trois affichages dans « À venir ».
+    ['À venir · affichages', async () => { await fermerTout(); await navBouton('À venir').click(); const proposes = await nomsAffichage();
+      if (proposes.join('|') !== 'Liste|Grille 2|Grille 3') signaler(`${taille} ${theme} · affichage`, `boutons proposés : ${proposes.join(', ')} (attendus : Liste, Grille 2, Grille 3)`, []);
+      await exigerAucun('À venir · affichages', '.par-console'); await mode('Liste')(); }],
     // Troisième carte du héros : sa hauteur diffère de la première, la piste doit la suivre.
     ['À venir · héros, 3e carte', async () => { await mode('Liste')(); const suivante = page.getByRole('button', { name: /^Sortie suivante/ }); await suivante.click(); await page.waitForTimeout(500); await suivante.click(); await page.waitForTimeout(500); }],
     ['Filtres', async () => { await fermerTout(); await mode('Liste')(); await page.getByRole('button', { name: /^Filtres/ }).click(); }],

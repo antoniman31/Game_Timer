@@ -65,11 +65,11 @@ export const ecrireFiltreSortis = (cle, stockage = globalThis.localStorage) => e
 export const lireRegion = (stockage = globalThis.localStorage) => (lire(CLE_REGION, stockage) === 'monde' ? 'monde' : 'europe');
 export const ecrireRegion = (region, stockage = globalThis.localStorage) => ecrire(CLE_REGION, region === 'monde' ? 'monde' : '', stockage);
 
-// Mode d'affichage, un choix par écran : la console regroupe des sorties à venir, elle n'a donc pas de sens dans « Sortis »
-// (l'ancien « Agenda », identique à la liste, a disparu). Une valeur inconnue (stockage abîmé, ancienne version, réglage d'un autre écran)
+// Mode d'affichage, un choix par écran. L'ancien « Agenda » (identique à la liste) et le mode « Console » (retiré le 26/12/2026 : le filtre de console de
+// la feuille Filtres fait le même travail) ont disparu. Une valeur inconnue (stockage abîmé, ancienne version, réglage d'un autre écran)
 // retombe sur le défaut de l'écran : liste dans « À venir », grille dans « Sortis » (les jaquettes parlent plus que des dates passées).
 // « grille » reste la grille à 2 colonnes (la clé déjà écrite dans le stockage et les sauvegardes) ; « grille3 » est celle à 3 colonnes.
-export const AFFICHAGES = { avenir: ['liste', 'grille', 'grille3', 'console'], sortis: ['liste', 'grille', 'grille3'] };
+export const AFFICHAGES = { avenir: ['liste', 'grille', 'grille3'], sortis: ['liste', 'grille', 'grille3'] };
 export const AFFICHAGE_DEFAUT = { avenir: 'liste', sortis: 'grille' };
 const CLES_AFFICHAGE = { avenir: CLE_AFFICHAGE, sortis: CLE_AFFICHAGE_SORTIS };
 const ecran = (onglet) => (onglet === 'sortis' ? 'sortis' : 'avenir');

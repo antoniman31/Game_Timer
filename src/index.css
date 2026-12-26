@@ -554,8 +554,6 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
   .entete__logo { display: none; }
 }
 
-.par-console { display: grid; gap: var(--e-3); }
-
 /* Feuille du bas : ancrée en bas, coins arrondis en haut seulement. */
 .feuille { width: min(40rem, 100%); max-width: 100%; max-height: 85dvh; margin: auto auto 0; padding: 0; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-bottom: 0; border-radius: var(--r-l) var(--r-l) 0 0; }
 .feuille::backdrop { background: color-mix(in srgb, var(--bg) 70%, transparent); }

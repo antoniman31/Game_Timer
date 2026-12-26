@@ -825,3 +825,11 @@ Audit du reste de l'appli (26/12/2026) : depuis le retrait des coches des segmen
 Audit du 26/12/2026 : quatre outils de développement avaient des versions plus récentes, sans correctif de sécurité en jeu (`npm audit` : aucune vulnérabilité avant comme après). Versions vérifiées auprès du registre npm (dates de publication : vite 8.4.6 le 24/12, plugin-react 6.4.0 le 22/12, oxlint 1.99.0 le 21/12, playwright 1.66.1 le 17/12).
 - `package.json` et `package-lock.json` : vite 8.4.2 → 8.4.6, `@vitejs/plugin-react` 6.3.1 → 6.4.0, oxlint 1.97.0 → 1.99.0, playwright 1.65.2 → 1.66.1. Aucune dépendance ajoutée.
 - Vérifié en local : lint, 335 tests, construction et `verif:ui` complet passent (Chromium du bac à sable, hors Playwright installé).
+
+### Mode « Console » retiré de « À venir » — 26/12/2026
+
+Demande d'Antoni (capture du S26, 4e icône entourée) : l'affichage par console fait doublon avec le filtre de console de la feuille Filtres, on le retire. Ce qui se perd : ce mode montrait un jeu une fois par console avec la date de cette console, le filtre garde un jeu par ligne.
+- `App.jsx` : trois affichages (Liste, Grille 2, Grille 3) dans « À venir » comme dans « Sortis » ; le bouton Filtres est toujours là, le tri et le filtre aussi (plus de cas sans l'un ni l'autre). `Filtres.jsx` : les deux réglages sont toujours proposés.
+- Retirés : `ParConsole.jsx`, `Rangee.jsx` (qui ne servait qu'à lui), `entreesParConsole` et `ligneProche` dans `agenda.js` avec leurs tests, la règle `.par-console`.
+- `reglages.js` : `AFFICHAGES.avenir` n'a plus « console » ; un réglage stocké « console » se relit comme Liste (défaut de l'écran). `sauvegarde.js` : un fichier qui porte « console » se restaure en liste, comme l'ancien « agenda ».
+- Tests vus échouer d'abord (réglages, sauvegarde) ; `scripts/verif-ui.mjs` : « À venir · affichages » attend exactement Liste, Grille 2, Grille 3 et aucun `.par-console`, vu échouer sur l'ancien code.

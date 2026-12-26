@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ligneProche, sortiesHeros, prochainMessage, texteMessage, entreesParConsole } from './agenda.js';
+import { sortiesHeros, prochainMessage, texteMessage } from './agenda.js';
 import { minuitParis, ajouterJours } from './dates.js';
 
 const M = ['Switch 2', 'Xbox Series', 'PC'];
@@ -8,16 +8,6 @@ const s = (plateforme, date, precision = 'jour') => ({ plateforme, date, precisi
 const jeu = (id, sorties, extra = {}) => ({ igdbId: id, source: 'igdb', titre: `J${id}`, horsMachines: false, sorties, ...extra });
 const AUJ = '2026-12-09';
 const t = (h = 12, iso = AUJ) => minuitParis(iso) + h * 3600000;
-
-test('un jeu déjà sorti sur une machine et vague sur l\'autre est représenté par sa date vague, pas par la date passée', () => {
-  const j = jeu(1, [s('PC', '2026-12-01'), s('Switch 2', '2027-06-30', 'trimestre')]);
-  assert.equal(ligneProche(j, M, t(), {}).precision, 'trimestre');
-  assert.equal(ligneProche(jeu(2, [s('PC', '2026-12-01')]), M, t(), {}), null, 'tout est passé : plus de ligne');
-});
-
-test('un jeu sans sortie sur mes machines n\'a pas de ligne représentative', () => {
-  assert.equal(ligneProche(jeu(1, [s('PS5', '2026-12-21')]), M, t(), {}), null);
-});
 
 test('héros : les trois prochaines sorties à date exacte, même lointaines ; le filtre console est ignoré', () => {
   const jeux = [jeu(1, [s('PC', '2026-12-21')]), jeu(2, [s('PC', '2027-01-05')]), jeu(3, [s('PC', '2027-01-08')]), jeu(4, [s('PC', '2027-01-09')]), jeu(5, [s('PC', '2027-03-12')])];
@@ -62,17 +52,6 @@ test('texte du message : J-N, Jour J, aujourd\'hui, demain, ou la date', () => {
   assert.equal(texteMessage({ jalon: 1, jour: '2026-12-10' }, t()), 'J-1, demain à 5\u00a0h\u00a030');
   assert.equal(texteMessage({ jalon: 0, jour: AUJ }, t(4)), "Jour J, aujourd'hui à 5\u00a0h\u00a030");
   assert.equal(texteMessage(null, t()), '');
-});
-
-test('par console : seulement les jeux de cette console, triés par date, avec les autres consoles où ils sortent', () => {
-  const a = jeu(1, [s('Switch 2', ajouterJours(AUJ, 20)), s('PC', ajouterJours(AUJ, 40))]);
-  const b = jeu(2, [s('Switch 2', ajouterJours(AUJ, 5))]);
-  const c = jeu(3, [s('PC', ajouterJours(AUJ, 3))]);
-  const e = entreesParConsole([a, b, c], M, 'Switch 2', t(), {});
-  assert.deepEqual(e.map((x) => x.jeu.igdbId), [2, 1], 'le jeu PC seul est absent ; tri par date de la console choisie');
-  assert.deepEqual(e.map((x) => x.aussi), [[], ['PC']]);
-  assert.equal(e[1].ligne.date, ajouterJours(AUJ, 20), 'la ligne est celle de la console choisie, pas la plus proche toutes consoles');
-  assert.deepEqual(entreesParConsole([a, b, c], M, 'Xbox Series', t(), {}), []);
 });
 
 test('héros : jamais plus de trois sorties, même si quatre tombent dans les 30 jours', () => {
