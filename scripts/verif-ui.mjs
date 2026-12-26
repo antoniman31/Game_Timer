@@ -940,6 +940,15 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
       await page.getByRole('button', { name: /^Filtres/ }).click();
       const choix = (await page.getByRole('radiogroup', { name: 'Trier par' }).getByRole('radio').allInnerTexts()).map((t) => t.trim());
       if (choix.join() !== 'Récents,Anciens,Titre,Ajout') signaler(ou, `choix de tri de Sortis : « ${choix.join(', ')} »`, []);
+      // Un mot de segment ne se coupe jamais en deux lignes (constat d'Antoni le 26/12/2026 : « Récent / s » dans la feuille Filtres de Sortis).
+      const coupes = await page.evaluate(() => [...document.querySelectorAll('[role="radiogroup"][aria-label="Trier par"] .segment')].flatMap((b) => {
+        const mots = b.innerText.trim().split(/\s+/); const noeud = [...b.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+        if (!noeud) return [];
+        const r = document.createRange(); r.selectNodeContents(noeud);
+        const lignes = new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
+        return mots.length === 1 && lignes > 1 ? [b.innerText.trim()] : [];
+      }));
+      if (coupes.length) signaler(ou, `mot coupé en deux lignes dans le tri de Sortis : ${coupes.join(', ')}`, []);
       await page.keyboard.press('Escape');
       await choisir('Anciens');
       await ordre(['Hotel Released', 'Lima Récent'], 'tri « Anciens »');

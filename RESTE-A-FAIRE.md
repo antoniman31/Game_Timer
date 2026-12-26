@@ -150,3 +150,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 - [ ] **S26 (tri de Sortis)** : dans « Sortis », la dernière sortie est en haut (Récents) ; Filtres propose Récents, Anciens, Titre, Ajout ; régler le filtre de console dans « Sortis » ne change pas celui d'« À venir », et inversement ; le point sur « Filtres » compte bien l'écart au défaut de l'écran affiché.
 
 - [ ] **S26 (dates vagues)** : dans « À venir » en liste, un jeu à date vague (par exemple « Mars 2027 ») est en bas de son mois, un trimestre (« T2 2027 ») et une année (« 2028 ») ont leur propre repère après la fin de leur période ; « Date à préciser » ne garde que les jeux sans date.
+
+- [ ] **S26 (segments sans coche)** : dans Filtres de « Sortis », « Récents » tient sur une ligne ; le choix du thème, de la région et du tri se lit sans coche (fond d'accent et gras) ; assez lisible ?
