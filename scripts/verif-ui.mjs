@@ -949,6 +949,19 @@ for (const [largeur, theme, echelle, policeLarge] of ECRANS) {
         return mots.length === 1 && lignes > 1 ? [b.innerText.trim()] : [];
       }));
       if (coupes.length) signaler(ou, `mot coupé en deux lignes dans le tri de Sortis : ${coupes.join(', ')}`, []);
+      // Sans coche, le segment choisi se distingue par son fond (1,34:1 en sombre, 1,15:1 en clair : sous les 3:1 de WCAG 1.4.11) : il porte donc un
+      // liseré d'accent d'au moins 3 px, au contraste de 3:1 au moins avec le fond de la barre (audit du 26/12/2026).
+      const lis = await page.evaluate(() => {
+        const lum = (c) => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        return [...document.querySelectorAll('.segments')].filter((b) => b.getClientRects().length).map((barre) => {
+          const choisi = barre.querySelector('[role="radio"][aria-checked="true"]'); if (!choisi) return { nom: barre.getAttribute('aria-label') || '?', absent: true };
+          const m = getComputedStyle(choisi).boxShadow.match(/(rgba?\([^)]+\))\s+0px\s+-(\d+)px[^,]*inset/);
+          if (!m) return { nom: barre.getAttribute('aria-label') || '?', sans: true };
+          const a = lum(m[1]), f = lum(getComputedStyle(barre).backgroundColor);
+          return { nom: barre.getAttribute('aria-label') || '?', epaisseur: Number(m[2]), contraste: (Math.max(a, f) + 0.05) / (Math.min(a, f) + 0.05) };
+        });
+      });
+      for (const l of lis) if (l.absent || l.sans || l.epaisseur < 3 || l.contraste < 3) signaler(ou, `segment choisi de « ${l.nom} » : ${l.absent ? 'aucun choix' : l.sans ? 'pas de liseré' : `liseré ${l.epaisseur} px, contraste ${l.contraste.toFixed(2)}:1`} (attendu : 3 px et 3:1 au moins)`, []);
       await page.keyboard.press('Escape');
       await choisir('Anciens');
       await ordre(['Hotel Released', 'Lima Récent'], 'tri « Anciens »');

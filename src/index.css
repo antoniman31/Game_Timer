@@ -718,7 +718,9 @@ input[type='file'] { font-size: 1rem; }
 .segment { flex: 1 1 0; min-width: 0; min-height: var(--tap); display: inline-flex; align-items: center; justify-content: center; gap: var(--e-1); padding: 0 var(--e-2); font: inherit; color: var(--text); background: transparent; border: 0; border-left: 1px solid var(--bordure-champ); cursor: pointer; overflow-wrap: anywhere; }
 .segment:first-child { border-left: 0; }
 .segment:focus-visible { outline-offset: -3px; }
-.segment[aria-checked='true'] { background: var(--accent-conteneur); color: var(--sur-accent-conteneur); font-weight: 700; }
+/* Le fond seul ne suffit pas à marquer le choix (1,34:1 en sombre, 1,15:1 en clair, sous les 3:1 de WCAG 1.4.11 depuis le retrait des coches) :
+   un liseré d'accent de 3 px sous le segment choisi (4,6:1 sur la barre en sombre, 5,1:1 en clair, mesurés). */
+.segment[aria-checked='true'] { background: var(--accent-conteneur); color: var(--sur-accent-conteneur); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent); }
 .segments[hidden] { display: none; }
 /* Avec une icône par option (affichage, façon d'ajouter) : l'icône passe au-dessus du libellé, et la barre passe à la ligne en grille quand quatre segments
    ne tiennent plus (206 px, texte à 200 %). Les segments se touchent (une seule commande découpée, comme le thème) : le filet est la bordure haute et

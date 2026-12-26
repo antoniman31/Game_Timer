@@ -152,3 +152,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 - [ ] **S26 (dates vagues)** : dans « À venir » en liste, un jeu à date vague (par exemple « Mars 2027 ») est en bas de son mois, un trimestre (« T2 2027 ») et une année (« 2028 ») ont leur propre repère après la fin de leur période ; « Date à préciser » ne garde que les jeux sans date.
 
 - [ ] **S26 (segments sans coche)** : dans Filtres de « Sortis », « Récents » tient sur une ligne ; le choix du thème, de la région et du tri se lit sans coche (fond d'accent et gras) ; assez lisible ?
+
+- [ ] **S26 (liseré des segments)** : le choix en cours dans Filtres, Réglages (thème, région) et la barre d'affichage se repère-t-il d'un coup d'œil, en sombre et en clair ? Le liseré bleu de 3 px sous le segment choisi est-il assez net ?

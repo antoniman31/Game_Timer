@@ -813,3 +813,9 @@ Constat d'Antoni sur son S26 : « Récents » se coupait en « Récent / s » da
 - `index.css` : `.filtres` devient un conteneur ; sous 22 rem de large (360 px, 206 px, texte à 200 % ; 19 rem coupait encore « Récents » à 360 px sur la police de la CI), `segments--quatre` passe en deux lignes de deux, pour qu'un mot ne se coupe jamais.
 - `scripts/verif-ui.mjs` : aucun mot du tri de Sortis ne tient sur deux lignes, à toutes les tailles ; vu échouer d'abord (412 et 360 px), puis encore à 206 px et texte 200 % avant la grille de repli.
 - Pas touché : les coches des cartes à cocher (« Mes machines », « Précommandé »), qui sont l'état d'un interrupteur, pas un choix exclusif.
+
+### Liseré sous le segment choisi — 26/12/2026
+
+Audit du reste de l'appli (26/12/2026) : depuis le retrait des coches des segments (PR #110), le segment choisi ne se distingue plus que par son fond : 1,34:1 contre la barre en sombre, 1,15:1 en clair (mesuré sur `--accent-conteneur` et `--elevated`), sous les 3:1 de WCAG 1.4.11 ; le gras est un repère faible. Je ne l'avais pas mesuré en proposant l'option sans coche.
+- `index.css` : `.segment[aria-checked='true']` porte un liseré d'accent de 3 px en bas (`inset 0 -3px 0 var(--accent)`), 4,6:1 sur la barre en sombre et 5,1:1 en clair (mesurés). Vaut pour tous les segments (thème, région, tri, affichage).
+- `scripts/verif-ui.mjs` : tout choix visible porte un liseré d'au moins 3 px à 3:1 au moins du fond de la barre ; vu échouer d'abord (« Trier par » et « Affichage », en sombre et en clair).
