@@ -863,3 +863,7 @@ Demande d'Antoni, maquette validée.
 Choix d'Antoni (les coches restent).
 - Allumée, la carte « Précommandé » de la fiche a contour, fond et icône à la couleur de la console d'achat (gris sans choix) au lieu de l'accent.
 - `verif:ui` : contour attendu gris puis rouge (Switch 2 choisie), vu échouer d'abord (bleu). La mesure de contraste lisait mal `color(srgb …)` (le résultat d'un `color-mix`) et voyait un fond presque noir : elle met maintenant les composantes à l'échelle. Aucun seuil baissé.
+
+### Validation sur le S26 : PC jaune, teintes « précommandé », panier d'achat prévu — 26/12/2026
+
+Réponses d'Antoni : pastille PC jaune bien distincte de l'orange du J-1 ; vignettes et interrupteur « Précommandé » teintés bons ; panier d'achat prévu clair sous le filtre. Les quatre essais S26 correspondants sont cochés. Les questions portaient sur ces points, pas sur chaque détail des listes. Le PC n'est pas vérifié. Aucun code touché.
