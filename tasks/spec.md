@@ -149,7 +149,10 @@ PWA (GitHub Pages) ──/igdb───▶ Worker Cloudflare ──▶ api.igdb.
   | Xbox One | `#0a5c0a` | 8,24:1 | 2,37:1 |
   | Switch 2 | `#e4000f` | 4,88:1 | 4,00:1 |
   | Switch | `#b3000c` | 7,19:1 | 2,71:1 |
-  | PC | `#4b5563` | 7,56:1 | 2,58:1 |
+  | PC (jaune d'or, 26/12/2026) | `#f5c400` | noir : 12,78:1 | 11,86:1 |
+
+  Le PC a quitté le gris de game-library (Antoni, 26/12/2026) : jaune d'or à **texte noir** ; en thème clair, son liseré est un or
+  plus foncé, `#a17c00` (3,04:1 sur une carte cochée), le jaune pur ne tenant pas 3:1 contre le fond clair.
 
   Plateforme inconnue : gris neutre, nom tel quel. La couleur de console dit **quelle
   machine** ; la couleur de palier dit **si c'est bientôt** : les deux ne se mélangent

@@ -4,7 +4,7 @@ import { Compteur, Tuiles } from './Compteur.jsx'
 import Ephemeride from './Ephemeride.jsx'
 import Icone from './Icone.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
-import { couleurDe } from '../lib/plateformes.js'
+import { couleurDe, texteDe } from '../lib/plateformes.js'
 import { aujourdhuiParis, libelleDate, texteDate } from '../lib/dates.js'
 import { signeReport } from '../lib/actualiser.js'
 
@@ -14,8 +14,9 @@ function Carte({ entree, maintenant, onOuvrir }) {
   const signe = signeReport(jeu, ligne, maintenant)
   const url = jaquetteDe(jeu, 'cover_big_2x')
   const seule = ligne.cles.length === 1
-  // Bandeau du mois : la console quand la sortie n'en a qu'une, un gris sombre (texte blanc à 4,5:1 au moins) quand plusieurs se la partagent.
+  // Bandeau du mois : la console quand la sortie n'en a qu'une, un gris sombre (texte blanc à 4,5:1 au moins) quand plusieurs se la partagent ; texte noir sur le jaune du PC.
   const bandeau = seule ? couleurDe(ligne.cles[0]) : 'var(--feuille-neutre)'
+  const texteBandeau = seule ? texteDe(ligne.cles[0]) : undefined
   return (
     <li className="hero__carte etire">
       {/* Haut de la carte : le fond presque net de la jaquette, dans la carte (la jaquette, elle, dépasse un peu). Décoratif. */}
@@ -32,7 +33,7 @@ function Carte({ entree, maintenant, onOuvrir }) {
         {/* Billet : la feuille d'éphéméride à gauche (décorative, la date complète en lettres est lue en texte masqué), le compte à rebours
             en tuiles à droite ; sous un écran étroit ou à texte agrandi, les tuiles passent sous la feuille. */}
         <span className="billet">
-          <Ephemeride iso={ligne.date} maintenant={maintenant} bandeau={bandeau} />
+          <Ephemeride iso={ligne.date} maintenant={maintenant} bandeau={bandeau} texte={texteBandeau} />
           <span className="cache">{texteDate(ligne)}</span>
           <span className="billet__reste">
             {/* Le jour J, plus de compte à rebours : « Sort aujourd'hui » à sa place. */}

@@ -6,7 +6,7 @@ import ImageGrande from './ImageGrande.jsx'
 import { Compteur } from './Compteur.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
 import { lignesJeu } from '../lib/lignes.js'
-import { consoleRetenue, couleurDe } from '../lib/plateformes.js'
+import { consoleRetenue, styleConsole } from '../lib/plateformes.js'
 import { prochainMessage, texteMessage } from '../lib/agenda.js'
 import { chargerJeux } from '../lib/api.js'
 import { urlTrailer } from '../lib/trailer.js'
@@ -151,7 +151,7 @@ export default function Fiche({ jeu, relais, machines, region, maintenant, onFer
           {parConsole.length > 0 && (
             <ul className="fiche__consoles" aria-label="Sorties par console">
               {parConsole.map((l) => (
-                <li key={l.cles[0]} className={`pastille${l.cles[0] === prevue ? ' pastille--prevue' : ''}`} style={{ '--console': couleurDe(l.cles[0]) }}>
+                <li key={l.cles[0]} className={`pastille${l.cles[0] === prevue ? ' pastille--prevue' : ''}`} style={styleConsole(l.cles[0])}>
                   <span>{l.cles[0]}</span> <b>{libelleDate(l, maintenant)}</b>{l.cles[0] === prevue && <span className="cache"> (console prévue)</span>}
                 </li>
               ))}
