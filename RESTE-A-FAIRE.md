@@ -52,8 +52,6 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 - **Jeux modifiés** : un jeu IGDB dont les dates ont été corrigées à la main garde ses dates (le cron ne le relit plus) ; sa fiche
   propose « Reprendre les dates d'IGDB » (demande le relais). Un changement de titre seul ne fige rien : le message Discord garde
   alors le titre d'IGDB.
-- **Console et filtre** : les boutons de l'affichage Console écrivent le même réglage que le filtre par console ; en revenant à
-  Liste, la console choisie reste filtrée (la pastille de « Filtres » le montre).
 - **RAWG, conditions d'usage** : l'attribution « Source : RAWG » est affichée sans lien ; un lien est peut-être exigé par leurs
   conditions (page illisible ici). `description_raw`, `developers`, `publishers`, `tags`, `platforms`, `tba` et `background_image` ne
   sont pas confirmés par leur doc.
@@ -83,7 +81,7 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 
 **Affiche de la fiche** (13/12/2026) : à regarder sur le S26 et le PC, en sombre et en clair : la jaquette de 168 px est-elle nette (image `cover_big_2x`) ? Le titre et le compte à rebours se lisent-ils sur le fond flou ? Téléphone couché : l'en-tête redevient-il compact (jaquette de 64 px, seuil de 650 px de haut) ? Jeu sans jaquette : l'en-tête reste compact. Le flou est un `filter: blur` sur une image : à juger sur un téléphone modeste si l'ouverture de la fiche saccade.
 
-**Jaquette de la liste à 56 px** (13/12/2026) : à regarder sur le S26 et le PC, dans « À venir » (liste et par console) et dans « Sortis » : la jaquette est-elle assez grande pour reconnaître le jeu, et la ligne (97 px au lieu de 75 à 412 px) reste-t-elle assez dense ? Texte au maximum : la jaquette reste à 40 px.
+**Jaquette de la liste à 56 px** (13/12/2026) : à regarder sur le S26 et le PC, dans « À venir » (liste) et dans « Sortis » : la jaquette est-elle assez grande pour reconnaître le jeu, et la ligne (97 px au lieu de 75 à 412 px) reste-t-elle assez dense ? Texte au maximum : la jaquette reste à 40 px.
 
 **Titre « Game_Timer »** (13/12/2026) : à regarder sur le S26 : le titre en police pixel est-il lisible à taille normale et à texte agrandi, et le « _ » bleu se voit-il bien en thème clair comme en sombre ? Le nom de l'appli installée et le titre de l'onglet restent « Game Timer » (non changés).
 
@@ -154,3 +152,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 - [ ] **S26 (segments sans coche)** : dans Filtres de « Sortis », « Récents » tient sur une ligne ; le choix du thème, de la région et du tri se lit sans coche (fond d'accent et gras) ; assez lisible ?
 
 - [ ] **S26 (liseré des segments)** : le choix en cours dans Filtres, Réglages (thème, région) et la barre d'affichage se repère-t-il d'un coup d'œil, en sombre et en clair ? Le liseré bleu de 3 px sous le segment choisi est-il assez net ?
+
+- [ ] **S26 (mode Console retiré)** : la barre d'affichage de « À venir » montre trois icônes puis Filtres ; si ton appli était sur l'ancien mode Console, elle s'ouvre en liste ; le filtre de console de la feuille Filtres suffit-il ?

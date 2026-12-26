@@ -43,9 +43,9 @@ function reglagesDuFichier(r) {
   if (r.region === 'monde' || r.region === 'europe') sortie.region = r.region;
   if (typeof r.tri === 'string' && triValide(r.tri) === r.tri) sortie.tri = r.tri;
   if (TRIS_SORTIS.includes(r.triSortis)) sortie.triSortis = r.triSortis;
-  // Un fichier d'avant la séparation des écrans porte « agenda » : il se restaure en liste au lieu d'être refusé. « Sortis » n'a ni
-  // console ni agenda, une valeur refusée n'y est pas reprise.
-  if (r.affichage === 'agenda') sortie.affichage = 'liste';
+  // Un fichier d'avant la séparation des écrans porte « agenda », un fichier d'avant le 26/12/2026 peut porter « console » : ils se restaurent en liste
+  // au lieu d'être refusés. « Sortis » n'a ni console ni agenda, une valeur refusée n'y est pas reprise.
+  if (r.affichage === 'agenda' || r.affichage === 'console') sortie.affichage = 'liste';
   else if (AFFICHAGES.avenir.includes(r.affichage)) sortie.affichage = r.affichage;
   if (AFFICHAGES.sortis.includes(r.affichageSortis)) sortie.affichageSortis = r.affichageSortis;
   if (typeof r.theme === 'string' && choixValide(r.theme) === r.theme) sortie.theme = r.theme;

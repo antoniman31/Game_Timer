@@ -6,7 +6,7 @@ import { FICHE_LIMITES } from './fiche.js';
 
 const MACHINES = ['Switch 2', 'Xbox Series', 'PC'];
 const jeu = (id, plateformes = ['PC'], extra = {}) => ({ igdbId: id, titre: `Jeu ${id}`, jaquette: 'co4jni', source: 'igdb', ajouteLe: '2026-12-01T10:00:00.000Z', horsMachines: false, sorties: plateformes.map((p) => ({ plateforme: p, date: '2027-03-01', precision: 'jour', region: 'Europe' })), ...extra });
-const REGLAGES = { machines: MACHINES, region: 'monde', tri: 'titre', triSortis: 'anciens', affichage: 'console', affichageSortis: 'liste', theme: 'sombre' };
+const REGLAGES = { machines: MACHINES, region: 'monde', tri: 'titre', triSortis: 'anciens', affichage: 'grille3', affichageSortis: 'liste', theme: 'sombre' };
 const MS = Date.parse('2026-12-10T08:00:00Z');
 const fichier = (jeux, reglages = REGLAGES) => JSON.stringify(construireSauvegarde({ jeux, reglages, maintenantMs: MS }));
 
@@ -193,7 +193,8 @@ test('taille lisible : octets sous 1 Ko, sinon Ko arrondis au-dessus', () => {
 test('affichage : un fichier d\'avant la séparation des écrans se restaure sans erreur, « agenda » devient « liste »', () => {
   const brut = (reglages) => JSON.stringify({ format: FORMAT, version: VERSION, jeux: [jeu(1)], reglages });
   assert.deepEqual(lireSauvegarde(brut({ affichage: 'agenda', tri: 'titre' })).reglages, { affichage: 'liste', tri: 'titre' });
-  assert.deepEqual(lireSauvegarde(brut({ affichage: 'console', affichageSortis: 'liste' })).reglages, { affichage: 'console', affichageSortis: 'liste' });
+  // La console a disparu (26/12/2026) : un fichier qui la porte se restaure en liste, sans erreur.
+  assert.deepEqual(lireSauvegarde(brut({ affichage: 'console', affichageSortis: 'liste' })).reglages, { affichage: 'liste', affichageSortis: 'liste' });
   // « Sortis » n'a ni console ni agenda : une valeur refusée n'est pas reprise.
   assert.equal(lireSauvegarde(brut({ affichageSortis: 'console', tri: 'titre' })).reglages.affichageSortis, undefined);
   assert.equal(lireSauvegarde(brut({ affichageSortis: 'agenda', tri: 'titre' })).reglages.affichageSortis, undefined);
