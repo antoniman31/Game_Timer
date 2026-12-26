@@ -819,3 +819,9 @@ Constat d'Antoni sur son S26 : « Récents » se coupait en « Récent / s » da
 Audit du reste de l'appli (26/12/2026) : depuis le retrait des coches des segments (PR #110), le segment choisi ne se distingue plus que par son fond : 1,34:1 contre la barre en sombre, 1,15:1 en clair (mesuré sur `--accent-conteneur` et `--elevated`), sous les 3:1 de WCAG 1.4.11 ; le gras est un repère faible. Je ne l'avais pas mesuré en proposant l'option sans coche.
 - `index.css` : `.segment[aria-checked='true']` porte un liseré d'accent de 3 px en bas (`inset 0 -3px 0 var(--accent)`), 4,6:1 sur la barre en sombre et 5,1:1 en clair (mesurés). Vaut pour tous les segments (thème, région, tri, affichage).
 - `scripts/verif-ui.mjs` : tout choix visible porte un liseré d'au moins 3 px à 3:1 au moins du fond de la barre ; vu échouer d'abord (« Trier par » et « Affichage », en sombre et en clair).
+
+### Mises à jour mineures des outils — 26/12/2026
+
+Audit du 26/12/2026 : quatre outils de développement avaient des versions plus récentes, sans correctif de sécurité en jeu (`npm audit` : aucune vulnérabilité avant comme après). Versions vérifiées auprès du registre npm (dates de publication : vite 8.4.6 le 24/12, plugin-react 6.4.0 le 22/12, oxlint 1.99.0 le 21/12, playwright 1.66.1 le 17/12).
+- `package.json` et `package-lock.json` : vite 8.4.2 → 8.4.6, `@vitejs/plugin-react` 6.3.1 → 6.4.0, oxlint 1.97.0 → 1.99.0, playwright 1.65.2 → 1.66.1. Aucune dépendance ajoutée.
+- Vérifié en local : lint, 335 tests, construction et `verif:ui` complet passent (Chromium du bac à sable, hors Playwright installé).
