@@ -154,3 +154,5 @@ Rien de ceci n'a tourné pour de vrai, seulement contre un Discord simulé :
 - [ ] **S26 (liseré des segments)** : le choix en cours dans Filtres, Réglages (thème, région) et la barre d'affichage se repère-t-il d'un coup d'œil, en sombre et en clair ? Le liseré bleu de 3 px sous le segment choisi est-il assez net ?
 
 - [ ] **S26 (mode Console retiré)** : la barre d'affichage de « À venir » montre trois icônes puis Filtres ; si ton appli était sur l'ancien mode Console, elle s'ouvre en liste ; le filtre de console de la feuille Filtres suffit-il ?
+
+- [ ] **S26 (achat prévu ailleurs)** : filtre Switch 2 dans « À venir » sur un jeu dont l'achat est prévu sur une autre console : la date Switch 2 s'affiche (plus « Aucune sortie annoncée »), un petit panier de la console d'achat est dans le coin bas droit de la jaquette (liste, grille 2, grille 3), la carte n'a pas changé de hauteur ; sans filtre, la ligne montre la console d'achat et aucun panier.

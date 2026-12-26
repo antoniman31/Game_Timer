@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lignesJeu, texteEcartees, resumerLignes } from './lignes.js';
+import { lignesJeu, texteEcartees, resumerLignes, achatAilleurs } from './lignes.js';
 
 const s = (plateforme, date, precision = 'jour', region = 'europe') => ({ plateforme, date, precision, region });
 const jeu = { source: 'igdb', horsMachines: false, sorties: [s('Switch 2', '2027-03-12'), s('PC', '2027-03-12'), s('Xbox Series', '2027-04-01', 'mois', 'monde'), s('PS5', '2027-02-01')] };
@@ -68,4 +68,22 @@ test('console prévue : `toutes` la met de côté (la fiche montre toutes les da
 test('console prévue ignorée si elle n\'est plus cochée ou n\'a plus de sortie : on ne cache jamais un jeu', () => {
   assert.equal(lignesJeu({ ...jeuPlusieurs, consolePrevue: 'PC' }, ['Switch 2', 'Xbox Series']).flatMap((x) => x.cles).length, 2);
   assert.equal(lignesJeu({ ...jeuPlusieurs, consolePrevue: 'PS5' }, MACHINES).flatMap((x) => x.cles).length, 3);
+});
+
+test('filtre actif : il prime sur la console prévue, le jeu montre la date de la console filtrée (vu le 26/12/2026 : « Aucune sortie annoncée » à tort)', () => {
+  const j = { ...jeuPlusieurs, consolePrevue: 'PC' };
+  const l = lignesJeu(j, MACHINES, { filtre: 'Switch 2' });
+  assert.deepEqual(l.map((x) => [x.cles, x.date]), [[['Switch 2'], '2027-03-12']]);
+  // Sans filtre, la console prévue reste la référence ; filtre = console prévue : même résultat qu'avant.
+  assert.deepEqual(lignesJeu(j, MACHINES).map((x) => x.cles), [['PC']]);
+  assert.deepEqual(lignesJeu(j, MACHINES, { filtre: 'PC' }).map((x) => [x.cles, x.date]), [[['PC'], '2027-05-20']]);
+});
+
+test('achat ailleurs : la console prévue, seulement sous un filtre qui en désigne une autre', () => {
+  const j = { ...jeuPlusieurs, consolePrevue: 'PC' };
+  assert.equal(achatAilleurs(j, MACHINES, 'Switch 2'), 'PC');
+  assert.equal(achatAilleurs(j, MACHINES, ''), '', 'sans filtre, la ligne montre déjà la console prévue');
+  assert.equal(achatAilleurs(j, MACHINES, 'PC'), '', 'le filtre est la console prévue');
+  assert.equal(achatAilleurs(jeuPlusieurs, MACHINES, 'Switch 2'), '', 'pas de console prévue');
+  assert.equal(achatAilleurs({ ...jeuPlusieurs, consolePrevue: 'PS5' }, MACHINES, 'Switch 2'), '', 'console prévue non cochée : ignorée comme partout');
 });

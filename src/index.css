@@ -189,6 +189,10 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .puce-pre { display: inline-flex; align-items: center; gap: var(--e-1); padding: 2px var(--e-2); border: 1px solid var(--accent); border-radius: var(--r-s); font: 800 0.75rem/1.4 var(--police-marque); letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; color: var(--sur-accent-conteneur); background: var(--accent-conteneur); }
 .pre-rond { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--accent); border-radius: var(--r-pilule); color: var(--sur-accent-conteneur); background: var(--accent-conteneur); box-shadow: 0 0 0 2px var(--panel); }
 .ligne-jeu__t1 .pre-rond { align-self: center; }
+/* Achat prévu sur une autre console (sous un filtre) : un panier teinté de cette console, dans le coin bas droit de la jaquette (liste et grille), sur un disque
+   sombre : il ne prend aucune place dans la ligne, donc aucune hauteur. Teinte claire de la console, comme son liseré en thème sombre. */
+.achat { position: absolute; right: 2px; bottom: 2px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--r-pilule); background: var(--voile-plein); color: var(--console-lisere-sombre, var(--console, var(--dim))); }
+.ligne-jeu .jaquette { position: relative; }
 .ligne-jeu__titre { flex: 1 1 4.5rem; min-width: 0; overflow-wrap: anywhere; }
 .ligne-jeu__chevron { flex: none; display: grid; color: var(--dim); }
 .ligne-jeu__chevron svg { transform: rotate(-90deg); }
@@ -441,8 +445,11 @@ h3 { font-family: var(--police-marque); font-size: 0.8125rem; margin: var(--e-4)
 .grille__jaquette { container-type: inline-size; }
 .grille__bas { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: stretch; }
 .grille__bas .grille__bandeau { position: static; }
-.grille__bas .pre-rond { align-self: flex-end; width: 28px; height: 28px; margin: 0 var(--e-1) var(--e-1) 0; }
-@container (max-width: 5rem) { .grille__bas .pre-rond { display: none; } }
+/* Marques du bas de la jaquette, sur une seule rangée : achat prévu à gauche, précommandé à droite (empilées, elles rejoignaient les pastilles de console). */
+.grille__marques { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--e-1); padding: 0 var(--e-1) var(--e-1); }
+.grille__bas .pre-rond { width: 28px; height: 28px; margin-left: auto; }
+.grille__bas .achat { position: static; width: 28px; height: 28px; }
+@container (max-width: 5rem) { .grille__bas .pre-rond, .grille__bas .achat { display: none; } }
 /* Bandeau de la fiche : le titre dit tout (« Reporté de 43 jours »), le détail donne les dates, la console et le jour du constat. */
 .bandeau-report { --signe: var(--report); --signe-fond: var(--report-fond); display: grid; gap: var(--e-1); padding: var(--e-2) var(--e-3); text-align: left; color: var(--signe); background: var(--signe-fond); border: 1px solid var(--signe); border-radius: var(--r-m); }
 .bandeau-report--avance { --signe: var(--avance); --signe-fond: var(--avance-fond); }

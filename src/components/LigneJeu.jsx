@@ -1,5 +1,6 @@
 import Pastille from './Pastille.jsx'
 import Icone from './Icone.jsx'
+import Achat from './Achat.jsx'
 import { jaquetteDe } from '../lib/igdb.js'
 import { styleConsole } from '../lib/plateformes.js'
 import { aCompteARebours, compteur, dateNumerique, ilYa, jalon, libelleDate, repereVague, texteDate } from '../lib/dates.js'
@@ -12,7 +13,7 @@ import { signeReport } from '../lib/actualiser.js'
 // sortie à venir (le compte à rebours exact est dans le héros et la fiche), « SORTI » en vert pour une sortie passée, languette pointillée
 // « MARS / 2027 » pour une date vague, languette hachurée « TBD » sans date. La languette est décorative (aria-hidden) : son sens est
 // aussi dans le texte de la ligne, lisible par un lecteur d'écran (date écrite, « Sorti le … », ou texte masqué `.cache` pour une date vague).
-export default function LigneJeu({ jeu, ligne, plus = 0, consoleUnique = '', note = '', maintenant, onOuvrir }) {
+export default function LigneJeu({ jeu, ligne, plus = 0, consoleUnique = '', achat = '', note = '', maintenant, onOuvrir }) {
   const exacte = ligne ? aCompteARebours(ligne) : false
   const url = jaquetteDe(jeu, 'cover_big')
   const repere = exacte ? jalon(ligne.date, maintenant) : null
@@ -22,7 +23,11 @@ export default function LigneJeu({ jeu, ligne, plus = 0, consoleUnique = '', not
   const signe = ligne ? signeReport(jeu, ligne, maintenant) : null
   return (
     <li className="ligne-jeu etire" style={consoleUnique ? styleConsole(consoleUnique) : undefined}>
-      <div className="jaquette jaquette--petite">{url ? <img src={url} alt="" loading="lazy" /> : null}</div>
+      <div className="jaquette jaquette--petite">
+        {url ? <img src={url} alt="" loading="lazy" /> : null}
+        {/* Dans le coin de la jaquette et non dans la ligne des pastilles : à 360 px ou à texte agrandi, un élément de plus dans la ligne faisait passer la date à la ligne (+10 px, mesuré). */}
+        {achat && <Achat cle={achat} />}
+      </div>
       <div className="ligne-jeu__corps">
         <span className="ligne-jeu__t1">
           <button type="button" className="lien-etire ligne-jeu__titre" onClick={() => onOuvrir(jeu)} aria-label={`Ouvrir la fiche de ${jeu.titre}`}>{jeu.titre}</button>
