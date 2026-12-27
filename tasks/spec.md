@@ -100,11 +100,13 @@ message** même pour plusieurs jeux, rien si rien à dire. Uniquement les machin
 
 ## Architecture
 
-```
-PWA (GitHub Pages) ──/igdb───▶ Worker Cloudflare ──▶ api.igdb.com (+ id.twitch.tv)
-       │            ──/liste──▶    │  KV : listes, état des notifications, jeton
-       │                           │  cron 03:30 et 04:30 UTC ──▶ webhook Discord
-       └──── direct ─────────────────────────────────▶ api.rawg.io (repli, clé d'Antoni)
+```mermaid
+flowchart LR
+  P["PWA (GitHub Pages)"] -->|/igdb| W["Worker Cloudflare<br/>KV : listes, état des notifications, jeton"]
+  P -->|/liste| W
+  W --> I["api.igdb.com (+ id.twitch.tv)"]
+  W -->|"cron 03:30 et 04:30 UTC"| D["webhook Discord"]
+  P -->|"direct : repli, clé d'Antoni"| R["api.rawg.io"]
 ```
 
 - **IGDB n'accepte pas d'appel depuis un navigateur** et demande un secret Twitch : le

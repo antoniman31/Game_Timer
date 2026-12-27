@@ -871,3 +871,7 @@ Réponses d'Antoni : pastille PC jaune bien distincte de l'orange du J-1 ; vigne
 ### Règles communes mises à jour — 27/12/2026
 
 Bloc commun de `CLAUDE.md` aligné sur `regles-communes` (BLOC.md, commit ee8accc), par la propagation automatique.
+
+### Plus de dessins en caractères dans les documents — 27/12/2026
+
+Demande d'Antoni (règle commune : jamais d'ASCII). Les schémas sont en Mermaid, que GitHub affiche en image, les arborescences en listes. Les anciennes entrées de ce journal restent telles quelles.
