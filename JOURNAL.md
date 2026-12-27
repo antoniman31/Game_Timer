@@ -867,3 +867,7 @@ Choix d'Antoni (les coches restent).
 ### Validation sur le S26 : PC jaune, teintes « précommandé », panier d'achat prévu — 26/12/2026
 
 Réponses d'Antoni : pastille PC jaune bien distincte de l'orange du J-1 ; vignettes et interrupteur « Précommandé » teintés bons ; panier d'achat prévu clair sous le filtre. Les quatre essais S26 correspondants sont cochés. Les questions portaient sur ces points, pas sur chaque détail des listes. Le PC n'est pas vérifié. Aucun code touché.
+
+### Plus de dessins en caractères dans les documents — 27/12/2026
+
+Demande d'Antoni (règle commune : jamais d'ASCII). Les schémas sont en Mermaid, que GitHub affiche en image, les arborescences en listes. Les anciennes entrées de ce journal restent telles quelles.

@@ -22,12 +22,17 @@ démarre avec la PR 1.
 
 ## Graphe de dépendances
 
-```
-T0 socle ─▶ T1 dates ─┬─▶ T3 recherche + machines ─▶ T4 liste ─▶ T5 tri/filtre ─┬─▶ T5b grille
-            T2 /igdb ─┘                                                          ├─▶ T5c fiche
-                                                                                 └─▶ T5d Sortis
-T3 ─▶ T6 réglages + repli RAWG
-T2 ─▶ T7 /liste (KV) ─▶ T8 message Discord (pur) ─▶ T9 cron + essai TEST ─▶ T10 mise en service
+```mermaid
+flowchart LR
+  T0["T0 socle"] --> T1["T1 dates"]
+  T1 --> T3["T3 recherche + machines"]
+  T2["T2 /igdb"] --> T3
+  T3 --> T4["T4 liste"] --> T5["T5 tri/filtre"]
+  T5 --> T5b["T5b grille"]
+  T5 --> T5c["T5c fiche"]
+  T5 --> T5d["T5d Sortis"]
+  T3 --> T6["T6 réglages + repli RAWG"]
+  T2 --> T7["T7 /liste (KV)"] --> T8["T8 message Discord (pur)"] --> T9["T9 cron + essai TEST"] --> T10["T10 mise en service"]
 ```
 
 T1 et T2 sont indépendantes. Le risque le plus fort (champs IGDB, date d'annonce, jeton)
